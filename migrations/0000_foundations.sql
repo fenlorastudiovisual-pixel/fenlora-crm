@@ -59,6 +59,17 @@ create policy api_tokens_auth_read on api_tokens
 do $$
 begin
   if to_regrole('crm_app') is not null then
+    -- Neon crea el rol de consola con BYPASSRLS y CREATEROLE encendidos. Con BYPASSRLS el rol del
+    -- Worker se salta TODAS las politicas de RLS y el aislamiento entre negocios es decorativo, asi
+    -- que se apaga aqui. Si el rol dueno no tiene potestad para alterar roles, no se aborta la
+    -- migracion: check-rls.mjs mide el atributo y CI falla con el nombre de la causa.
+    begin
+      alter role crm_app nobypassrls nocreaterole nocreatedb;
+      raise notice 'crm_app endurecido: sin BYPASSRLS, sin CREATEROLE, sin CREATEDB';
+    exception when others then
+      raise warning 'No se pudo endurecer crm_app (%). Si conserva BYPASSRLS el RLS no aplica, y check-rls.mjs lo rechaza en CI.', sqlerrm;
+    end;
+
     grant usage on schema public to crm_app;
     grant select, insert on audit_log to crm_app;
     grant select on api_tokens to crm_app;

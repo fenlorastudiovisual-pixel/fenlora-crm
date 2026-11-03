@@ -38,6 +38,7 @@ const app = neon(appUrl);
 const who = await app.query(`
   select current_user as rol,
          (select rolsuper from pg_roles where rolname = current_user) as super,
+         (select rolbypassrls from pg_roles where rolname = current_user) as bypass,
          (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
            where n.nspname = 'public'
              and c.relowner = (select usesysid from pg_user where usename = current_user)) as propias
@@ -45,6 +46,10 @@ const who = await app.query(`
 const rol = who[0];
 if (rol.super) {
   console.error(`El rol del Worker (${rol.rol}) es superusuario: ahi el RLS no aplica.`);
+  process.exit(1);
+}
+if (rol.bypass) {
+  console.error(`El rol del Worker (${rol.rol}) tiene BYPASSRLS: se salta todas las politicas y el aislamiento entre negocios es decorativo. La migracion 0000 lo apaga; si sigue aqui, el ALTER no tuvo permiso y hay que hacerlo a mano con el dueno.`);
   process.exit(1);
 }
 if (rol.propias > 0) {
