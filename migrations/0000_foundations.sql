@@ -2,14 +2,6 @@
 -- Rol de aplicación: lo crea el dueño en Neon (Settings → Roles) y su contraseña vive solo en
 -- Neon y en `wrangler secret put DATABASE_URL`. Nunca en el repo ni en una migración.
 
-do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'crm_app') then
-    raise notice 'El rol crm_app todavia no existe. Creelo en Neon y reejecutar: los GRANT se omiten.';
-  end if;
-end
-$$;
-
 create table if not exists crm_migrations (
   id          text primary key,
   applied_at  timestamptz not null default now()
@@ -62,10 +54,20 @@ drop policy if exists api_tokens_auth_read on api_tokens;
 create policy api_tokens_auth_read on api_tokens
   for select using (revoked_at is null);
 
-grant usage on schema public to crm_app;
-grant select, insert on audit_log to crm_app;
-grant select on api_tokens to crm_app;
-grant select on crm_migrations to crm_app;
-
-revoke update, delete, truncate on audit_log from crm_app;
-revoke insert, update, delete, truncate on api_tokens from crm_app;
+-- Los permisos del rol del Worker van condicionados: si todavia no existe, la migracion no aborta
+-- (check-rls.mjs es el que exige que exista antes de desplegar).
+do $$
+begin
+  if to_regrole('crm_app') is not null then
+    grant usage on schema public to crm_app;
+    grant select, insert on audit_log to crm_app;
+    grant select on api_tokens to crm_app;
+    grant select on crm_migrations to crm_app;
+    revoke update, delete, truncate on audit_log from crm_app;
+    revoke insert, update, delete, truncate on api_tokens from crm_app;
+    raise notice 'Permisos aplicados a crm_app';
+  else
+    raise notice 'Falta el rol crm_app: crea-lo en Neon y reejecuta npm run db:migrate';
+  end if;
+end
+$$;
