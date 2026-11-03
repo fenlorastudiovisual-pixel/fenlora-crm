@@ -723,8 +723,20 @@ contraseña del rol. Un ejemplo copiado al pie de la letra ahora sale con una l�
 pantallazos de stack, y `test/arranque.test.ts` fija esa conducta. La puerta `check-no-secrets` se activó
 sobre el propio test mientras se escribía: los fixtures quedaron sin forma de credencial.
 
-**Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app`
-creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
+Tercera lección, medida sobre la base real de Neon el 2026-11-03 y **aplicable a los otros tres sistemas
+del parque**: todo rol creado desde la consola, la API o la CLI de Neon nace con `rolbypassrls = true`
+(issue abierto `neondatabase/neon#12926`). Con ese atributo el rol se salta todas las políticas, así que
+las tablas quedan con RLS habilitado y políticas creadas mientras el aislamiento entre tenants **no
+existe**. `npm run db:identidad` lo muestra en una línea. El `ALTER ROLE ... NOBYPASSRLS` de la migración
+falla con `permission denied to alter role`: PostgreSQL exige `ADMIN OPTION` sobre el rol objetivo, y la
+consola nunca se la dio a `neondb_owner`, ni para alterar ni para borrar. La secuencia que sí funciona es
+borrar el rol desde la consola y crearlo con `CREATE ROLE ... NOBYPASSRLS NOCREATEROLE NOCREATEDB` por SQL
+(`scripts/crear-rol-app.mjs`), porque un rol creado por SQL por el dueño nace limpio y queda alterable.
+Los `GRANT` los vuelve a aplicar ese script ejecutando el mismo bloque condicional de la migración, para no
+dejar una segunda versión de la lista. El gate `check-rls.mjs` ahora mide el atributo y falla nombrándolo:
+antes solo miraba superusuario y propiedad de tablas, y con eso daba verde teniendo el aislamiento apagado.
+
+**Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app`creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
 `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y los dos
 `wrangler secret put`. Con eso el pipeline queda verde y la prueba de `deploy` es real.
 

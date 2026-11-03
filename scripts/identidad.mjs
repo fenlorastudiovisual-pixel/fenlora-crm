@@ -30,9 +30,9 @@ console.log(`  puede crear tablas        : ${fila.puede_crear_en_public}`);
 
 if (fila.rol === "crm_app") {
   console.error("\nEse es el rol del Worker. DATABASE_ADMIN_URL debe llevar la cadena de neondb_owner; crm_app no puede crear tablas a proposito.");
-  process.exit(1);
+  process.exitCode = 1;
 }
 if (!fila.puede_crear_en_public) {
   console.error("\nEl rol no puede crear en el schema public: ahi ninguna migracion va a pasar.");
-  process.exit(1);
+  process.exitCode = 1;
 }
