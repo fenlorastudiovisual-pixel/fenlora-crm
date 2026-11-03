@@ -1,0 +1,27 @@
+{
+  "name": "fenlora-crm",
+  "version": "0.0.0-etapa0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:token": "node scripts/issue-token.mjs",
+    "check:rls": "node scripts/check-rls.mjs",
+    "check:secrets": "node scripts/check-no-secrets.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261103.1",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.120.0"
+  }
+}

@@ -1,0 +1,8 @@
+# Copiar a .dev.vars y rellenar con valores de desarrollo. .dev.vars esta ignorada por git:
+# los valores reales no se suben ni se pegan en un chat.
+DATABASE_URL=postgresql://crm_app:CONTRASENA@ep-XXXX-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+TOKEN_PEPPER=reemplazar-por-32-bytes-aleatorios
+
+# Solo para scripts/migrate.mjs y scripts/check-rls.mjs (los usan como variables del comando,
+# nunca como binding del Worker):
+DATABASE_ADMIN_URL=postgresql://neondb_owner:CONTRASENA@ep-XXXX-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
