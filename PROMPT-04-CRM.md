@@ -695,17 +695,34 @@ con un scope de escritura queda inhabilitada aunque la fila exista. Rotación co
 segunda y se revoca la primera con `--revoke`. No hay `x-admin-key` en el código; el verificador de
 secretos de CI falla si aparece.
 
-Medido en local sobre el código real, no afirmado: 23 pruebas en verde, `tsc --noEmit` limpio, y el
-Worker respondiendo con `wrangler dev`. Con la base inaccesible, `/api/health` devuelve **200 con
+Medido en local sobre el código real, no afirmado: 28 pruebas en verde en cuatro archivos (`alcances`,
+`honestidad`, `endpoints`, `sentencias`), `tsc --noEmit` limpio, y el Worker respondiendo con
+`wrangler dev`. Con la base inaccesible, `/api/health` devuelve **200 con
 `status: "degraded"` y un motivo del catálogo** (`base_inaccesible`, `base_no_resuelve`,
 `credenciales_invalidas`, `base_no_existe`); el motivo es un código, nunca el mensaje del driver, porque
 ese mensaje puede traer la cadena de conexión. La verificación de `md5sum` del contrato se hace con
 `grep` de las secciones, no con el hash solo.
 
+Lección de driver, medida tras el primer fallo: `neon(url)` en `@neondatabase/serverless` 1.x **solo se
+llama como plantilla etiquetada**; la forma `sql(text, params)` de la 0.x lanza `TypeError` antes de tocar
+la red. Los scripts usan `sql.query(texto, params)`, y como el HTTP driver de Neon acepta **una sentencia
+por petición**, `scripts/sql-split.mjs` parte cada archivo de migración respetando cadenas, comentarios y
+cuerpos `$tag$…$tag$` (`0000_foundations.sql` → 14 sentencias) y `scripts/migrate.mjs` las aplica dentro de
+un único `sql.transaction([...])`: o entran todas, o ninguna. El Worker no cambia: Drizzle ya llama a
+`client.query` cuando existe.
+
 **Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app`
 creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
 `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y los dos
 `wrangler secret put`. Con eso el pipeline queda verde y la prueba de `deploy` es real.
+
+Primera corrida real del pipeline (commit `943d99b`, 2026-11-03): `npm ci`, `typecheck`, `test` y
+`check-no-secrets` **en verde**; falla el paso `Migraciones` y por eso `RLS y aislamiento` queda `skipped`
+y el job `desplegar` no corre. No es un fallo de código: `scripts/migrate.mjs` sale 1 en su primera línea
+cuando `DATABASE_ADMIN_URL` llega vacío, y un secret que el repo aún no tiene llega vacío por diseño de
+GitHub. La puerta se deja estricta —un deploy sin migraciones verificadas es peor que un rojo— y se le
+puso delante un paso `Preflight · secretos de base presentes` que nombra los secrets que faltan, para que
+el rojo diga «falta configuración» en lugar de parecer una migración rota.
 
 El campo `vence` (§9.2 pregunta 2 del contrato de Agenda) se declara aquí, no se inventa: **todavía no
 hay fuente**. Se guarda al alta del tenant en la etapa 13, cuando exista el plan con período, y hasta

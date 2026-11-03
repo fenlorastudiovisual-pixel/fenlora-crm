@@ -18,6 +18,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: node scripts/check-no-secrets.mjs
+      - name: Preflight · secretos de base presentes
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.DATABASE_ADMIN_URL }}
+          DATABASE_URL_APP: ${{ secrets.DATABASE_URL_APP }}
+        run: |
+          node -e 'const need=["DATABASE_ADMIN_URL","DATABASE_URL_APP"]; const miss=need.filter((k)=>!process.env[k]); if (miss.length){ console.error("Faltan los secrets del repo: " + miss.join(", ") + ". Sin ellos las puertas de migraciones y RLS no pueden correr, y no es un fallo de codigo. Settings -> Secrets and variables -> Actions."); process.exit(1); } console.log("Secrets de base presentes: se puede migrar y medir RLS.");'
       - name: Migraciones
         env:
           DATABASE_ADMIN_URL: ${{ secrets.DATABASE_ADMIN_URL }}
