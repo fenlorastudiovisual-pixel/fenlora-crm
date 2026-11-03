@@ -52,6 +52,12 @@ Límites de responsabilidad (regla anti-duplicado, contrato compartido §9.4):
 Si una necesidad de un nicho exige tablas, roles o flujos que los demás nichos no van a usar, **no
 se construye en el CRM**: se documenta como candidato a sistema aparte.
 
+El reparto del catálogo con Ultra Admin (nombre, precio, funciones y topes por plan) se fijó campo por
+campo en `CONTRATO-CMR-conexion.md` de este repo, bajo la regla **un campo, un escritor**: Ultra Admin
+escribe nombre, precio y el plan asignado al tenant; el CRM escribe el mapa de funciones y los topes, y
+lee lo demás sin espejarlo. Las claves `inicio` / `pro` / `equipo` quedan congeladas ahí **antes de la
+etapa 1**, que es el primer punto donde un valor de plan sobrevive en una fila.
+
 Datos de entorno del parque (confirmar antes de desplegar):
 - `slug`: `crm` · Nombre: `FENLORA CRM`
 - URL base propuesta: `https://crm.fenloravisual.com` (misma convención que `pos.fenloravisual.com`)
@@ -733,3 +739,9 @@ el rojo diga «falta configuración» en lugar de parecer una migración rota.
 El campo `vence` (§9.2 pregunta 2 del contrato de Agenda) se declara aquí, no se inventa: **todavía no
 hay fuente**. Se guarda al alta del tenant en la etapa 13, cuando exista el plan con período, y hasta
 entonces `/api/businesses` lo devuelve `null` con `reason: "sin_fuente"`.
+
+Con la misma fecha se abre `CONTRATO-CMR-conexion.md` en este repo, porque hasta ahora no existía contrato
+de conexión Ultra Admin ↔ CRM: el documento responde a–e con lo medido, deja las claves de plan congeladas,
+lista las funciones con id estable (núcleo y negociables) y fija la validación en los dos sentidos. Quedan
+tres decisiones del dueño que el código espera pero no inventa: los niveles y sus nombres, qué funciones
+trae cada nivel, y los topes con su precio de exceso.
