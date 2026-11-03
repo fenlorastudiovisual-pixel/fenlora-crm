@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { createHash, randomBytes } from "node:crypto";
+import { requirePgUrl } from "./connection-url.mjs";
 
 const READ_SCOPE = /^[a-z0-9][a-z0-9-]*:read$/;
 
@@ -14,10 +15,10 @@ function parse(argv) {
 }
 
 const args = parse(process.argv.slice(2));
-const url = process.env.DATABASE_ADMIN_URL;
+const url = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
 const pepper = process.env.TOKEN_PEPPER;
-if (!url || !pepper) {
-  console.error("Faltan DATABASE_ADMIN_URL o TOKEN_PEPPER (se pasan como variables de entorno al comando).");
+if (!pepper) {
+  console.error("Falta TOKEN_PEPPER (se pasa como variable de entorno al comando, nunca en el repo).");
   process.exit(1);
 }
 

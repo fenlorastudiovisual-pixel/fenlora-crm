@@ -695,8 +695,8 @@ con un scope de escritura queda inhabilitada aunque la fila exista. Rotación co
 segunda y se revoca la primera con `--revoke`. No hay `x-admin-key` en el código; el verificador de
 secretos de CI falla si aparece.
 
-Medido en local sobre el código real, no afirmado: 28 pruebas en verde en cuatro archivos (`alcances`,
-`honestidad`, `endpoints`, `sentencias`), `tsc --noEmit` limpio, y el Worker respondiendo con
+Medido en local sobre el código real, no afirmado: 32 pruebas en verde en cinco archivos (`alcances`,
+`honestidad`, `endpoints`, `sentencias`, `arranque`), `tsc --noEmit` limpio, y el Worker respondiendo con
 `wrangler dev`. Con la base inaccesible, `/api/health` devuelve **200 con
 `status: "degraded"` y un motivo del catálogo** (`base_inaccesible`, `base_no_resuelve`,
 `credenciales_invalidas`, `base_no_existe`); el motivo es un código, nunca el mensaje del driver, porque
@@ -710,6 +710,12 @@ por petición**, `scripts/sql-split.mjs` parte cada archivo de migración respet
 cuerpos `$tag$…$tag$` (`0000_foundations.sql` → 14 sentencias) y `scripts/migrate.mjs` las aplica dentro de
 un único `sql.transaction([...])`: o entran todas, o ninguna. El Worker no cambia: Drizzle ya llama a
 `client.query` cuando existe.
+
+Segunda lección, medida en la terminal del dueño: `scripts/connection-url.mjs` valida la **forma** de la
+cadena antes de abrir el driver y **no imprime nunca el valor recibido**, porque una cadena real lleva la
+contraseña del rol. Un ejemplo copiado al pie de la letra ahora sale con una línea accionable en vez de
+pantallazos de stack, y `test/arranque.test.ts` fija esa conducta. La puerta `check-no-secrets` se activó
+sobre el propio test mientras se escribía: los fixtures quedaron sin forma de credencial.
 
 **Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app`
 creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets

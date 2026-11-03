@@ -1,11 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
+import { requirePgUrl } from "./connection-url.mjs";
 
-const adminUrl = process.env.DATABASE_ADMIN_URL;
-if (!adminUrl) {
-  console.error("Falta DATABASE_ADMIN_URL para auditar RLS.");
-  process.exit(1);
-}
+const adminUrl = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
 
 const admin = neon(adminUrl);
 
@@ -34,11 +31,7 @@ if (offenders.length) {
   process.exit(1);
 }
 
-const appUrl = process.env.DATABASE_URL_APP;
-if (!appUrl) {
-  console.error("Falta DATABASE_URL_APP: sin el rol del Worker no se puede probar el aislamiento.");
-  process.exit(1);
-}
+const appUrl = requirePgUrl(process.env.DATABASE_URL_APP, "DATABASE_URL_APP");
 
 const app = neon(appUrl);
 
