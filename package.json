@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:identidad": "node scripts/identidad.mjs",
     "db:token": "node scripts/issue-token.mjs",
     "check:rls": "node scripts/check-rls.mjs",
     "check:secrets": "node scripts/check-no-secrets.mjs"
