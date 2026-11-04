@@ -3,14 +3,15 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { splitStatements } from "./sql-split.mjs";
-import { requirePgUrl } from "./connection-url.mjs";
+import { urlAdmin } from "./pedir.mjs";
+import { ROL_APP } from "./connection-url.mjs";
 
 // Neon concede BYPASSRLS a todo rol creado desde su consola, y el rol del dueno no tiene ADMIN OPTION
 // sobre el, asi que ni ALTER ni DROP se pueden hacer por SQL (queda medido en endurecer-rol.mjs).
 // La salida es borrarlo desde la consola y crearlo aqui con CREATE ROLE: los roles que neondb_owner
 // crea por SQL nacen con NOBYPASSRLS y quedan alterables despues.
-const url = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
-const rol = "crm_app";
+const url = await urlAdmin();
+const rol = ROL_APP;
 const sql = neon(url);
 
 const atributos = async () =>
@@ -76,5 +77,5 @@ if (despues?.rolbypassrls || !privilegios.lee_audit || !privilegios.escribe_audi
   console.error("\nEl rol no quedo como lo exige el contrato: sin BYPASSRLS, sin CREATE en public, y con UPDATE/DELETE negados en audit_log.");
   process.exitCode = 1;
 } else {
-  console.log("\nRol del Worker conforme. Correr npm run check:rls para medir el aislamiento entre dos negocios.");
+  console.log("\nRol del Worker conforme. Corre npm run check:rls: te pedira la cadena del dueno y esta contrasena, nada que escribir a mano.");
 }

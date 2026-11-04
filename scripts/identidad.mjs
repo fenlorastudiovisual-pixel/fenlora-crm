@@ -1,8 +1,9 @@
 import { neon } from "@neondatabase/serverless";
-import { requirePgUrl } from "./connection-url.mjs";
+import { urlAdmin } from "./pedir.mjs";
+import { ROL_APP } from "./connection-url.mjs";
 
 // Diagnostico de identidad: con que rol se conecta realmente, sin imprimir la contrasena.
-const url = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
+const url = await urlAdmin();
 const mascarada = url.replace(/\/\/([^:/@]+):([^@]+)@/, "//$1:***@");
 
 console.log(`cadena (contrasena oculta): ${mascarada}`);

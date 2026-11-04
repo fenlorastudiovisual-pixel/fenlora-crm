@@ -1,8 +1,11 @@
 import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
-import { requirePgUrl } from "./connection-url.mjs";
+import { urlAdmin, urlAppOEnv } from "./pedir.mjs";
 
-const adminUrl = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
+const adminUrl = await urlAdmin();
+
+// Se piden las dos cadenas seguidas, antes de trabajar: preguntar en medio del informe confunde.
+const appUrl = await urlAppOEnv("DATABASE_URL_APP", adminUrl);
 
 const admin = neon(adminUrl);
 
@@ -30,8 +33,6 @@ if (offenders.length) {
   console.error(`\nRLS incompleta en: ${offenders.map((r) => r.table_name).join(", ")}`);
   process.exit(1);
 }
-
-const appUrl = requirePgUrl(process.env.DATABASE_URL_APP, "DATABASE_URL_APP");
 
 const app = neon(appUrl);
 

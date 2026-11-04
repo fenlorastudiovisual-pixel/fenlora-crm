@@ -2,9 +2,9 @@ import { neon } from "@neondatabase/serverless";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { splitStatements } from "./sql-split.mjs";
-import { requirePgUrl } from "./connection-url.mjs";
+import { urlAdmin } from "./pedir.mjs";
 
-const url = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
+const url = await urlAdmin();
 
 const dir = resolve(import.meta.dirname, "../migrations");
 const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
