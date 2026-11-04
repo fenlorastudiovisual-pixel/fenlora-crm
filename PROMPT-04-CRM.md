@@ -749,8 +749,9 @@ Matiz medido el mismo día: el lector oculto de Node (`scripts/pedir.mjs`, modo 
 en la consola integrada de VS Code** —la contraseña llegaba truncada y `check-rls` fallaba por
 autenticación, no por RLS—. Para esa comprobación existe `scripts/check-rls.ps1`, que lee con
 `Read-Host -AsSecureString` (ahí el pegado funciona), admite que se le pegue la contraseña **o** la cadena
-completa de `crm_app` copiada de la consola de Neon, e imprime cuántos caracteres leyó (el generador
-escribe 32). Regla general: al dueño se le entrega el envoltorio de PowerShell, no `npm run check:rls`
+completa de `crm_app` copiada de la consola de Neon, e imprime cuántos caracteres leyó. Ojo: la contraseña
+que genera **Neon** al hacer *Reset password* es corta, y la que genera `crear-rol-app.mjs` sale de 32; las
+dos son válidas, la que importa es la que está viva en el rol. Regla general: al dueño se le entrega el envoltorio de PowerShell, no `npm run check:rls`
 directo.
 
 **Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app` creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets

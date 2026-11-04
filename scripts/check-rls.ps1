@@ -25,7 +25,7 @@ if ($env:DATABASE_URL_APP) {
     # La consola de Neon ya arma la cadena del rol: copiarla entera evita reconstruirla a mano.
     $app = $pass
   } else {
-    Write-Host "  leidos $($pass.Length) caracteres (el generador escribe 32)"
+    Write-Host "  leidos $($pass.Length) caracteres"
     $inicio = $admin.IndexOf('://') + 3
     $arroba = $admin.IndexOf('@', $inicio)
     if ($arroba -lt 0) { Write-Error 'La cadena del dueno no trae @: no es una cadena de conexion.'; exit 1 }
