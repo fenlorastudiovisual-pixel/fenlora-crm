@@ -745,6 +745,14 @@ comandos de base (`db:migrate`, `db:crear-rol`, `check:rls`, `db:identidad`) pre
 no viene puesta; en CI vienen de los secretos del repo y no se pregunta nada, así que el pipeline no
 cambia. Un rol ya existente sin BYPASSRLS se reendurece sin regenerar contraseña.
 
+Matiz medido el mismo día: el lector oculto de Node (`scripts/pedir.mjs`, modo raw) **no recibe el pegado
+en la consola integrada de VS Code** —la contraseña llegaba truncada y `check-rls` fallaba por
+autenticación, no por RLS—. Para esa comprobación existe `scripts/check-rls.ps1`, que lee con
+`Read-Host -AsSecureString` (ahí el pegado funciona), admite que se le pegue la contraseña **o** la cadena
+completa de `crm_app` copiada de la consola de Neon, e imprime cuántos caracteres leyó (el generador
+escribe 32). Regla general: al dueño se le entrega el envoltorio de PowerShell, no `npm run check:rls`
+directo.
+
 **Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app` creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
 `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y los dos
 `wrangler secret put`. Con eso el pipeline queda verde y la prueba de `deploy` es real.
