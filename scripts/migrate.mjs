@@ -3,6 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { splitStatements } from "./sql-split.mjs";
 import { urlAdmin } from "./pedir.mjs";
+import { reportarFracaso } from "./fracaso.mjs";
+
+reportarFracaso("db:migrate");
 
 const url = await urlAdmin();
 

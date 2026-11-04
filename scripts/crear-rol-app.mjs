@@ -5,6 +5,9 @@ import { resolve } from "node:path";
 import { splitStatements } from "./sql-split.mjs";
 import { urlAdmin } from "./pedir.mjs";
 import { ROL_APP } from "./connection-url.mjs";
+import { reportarFracaso } from "./fracaso.mjs";
+
+reportarFracaso("db:crear-rol");
 
 // Neon concede BYPASSRLS a todo rol creado desde su consola, y el rol del dueno no tiene ADMIN OPTION
 // sobre el, asi que ni ALTER ni DROP se pueden hacer por SQL (queda medido en endurecer-rol.mjs).

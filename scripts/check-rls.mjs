@@ -1,6 +1,9 @@
 import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
 import { urlAdmin, urlAppOEnv } from "./pedir.mjs";
+import { reportarFracaso } from "./fracaso.mjs";
+
+reportarFracaso("check-rls");
 
 const adminUrl = await urlAdmin();
 

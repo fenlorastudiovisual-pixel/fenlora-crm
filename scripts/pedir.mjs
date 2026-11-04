@@ -75,7 +75,10 @@ export async function pedirUrl(texto) {
 // terminal del dueno, donde nadie quiere reconstruir cadenas a mano.
 export async function urlAdmin(varName = "DATABASE_ADMIN_URL") {
   const valor = process.env[varName];
-  if (valor) return requirePgUrl(valor, varName);
+  if (valor) {
+    console.log(`${varName}: ya estaba puesta en esta terminal, no se pregunta.`);
+    return requirePgUrl(valor, varName);
+  }
   return pedirUrl("Pega la cadena del dueno de Neon (se escribe oculta): ");
 }
 
@@ -83,7 +86,10 @@ export async function urlAdmin(varName = "DATABASE_ADMIN_URL") {
 // dueno: mismo endpoint y misma base, cambiando solo usuario y contrasena.
 export async function urlAppOEnv(varName = "DATABASE_URL_APP", urlDueno) {
   const valor = process.env[varName];
-  if (valor) return requirePgUrl(valor, varName);
+  if (valor) {
+    console.log(`${varName}: ya estaba puesta en esta terminal, no se pregunta.`);
+    return requirePgUrl(valor, varName);
+  }
   const contrasena = await preguntar(`Contrasena del rol ${ROL_APP} (la que salio al crearlo): `);
   if (!contrasena) {
     console.error(`Falta la contrasena de ${ROL_APP}: sin ella no hay nada que comprobar.`);

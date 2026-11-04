@@ -1,6 +1,9 @@
 import { neon } from "@neondatabase/serverless";
 import { urlAdmin } from "./pedir.mjs";
 import { ROL_APP } from "./connection-url.mjs";
+import { reportarFracaso } from "./fracaso.mjs";
+
+reportarFracaso("db:identidad");
 
 // Diagnostico de identidad: con que rol se conecta realmente, sin imprimir la contrasena.
 const url = await urlAdmin();
@@ -29,8 +32,8 @@ console.log(`  dueno de la base          : ${fila.dueno_de_la_base}`);
 console.log(`  dueno del schema public   : ${fila.dueno_del_schema_public}`);
 console.log(`  puede crear tablas        : ${fila.puede_crear_en_public}`);
 
-if (fila.rol === "crm_app") {
-  console.error("\nEse es el rol del Worker. DATABASE_ADMIN_URL debe llevar la cadena de neondb_owner; crm_app no puede crear tablas a proposito.");
+if (fila.rol === ROL_APP) {
+  console.error(`\nEse es el rol del Worker (${ROL_APP}): ahi ninguna migracion pasa, porque no puede crear tablas a proposito. La cadena que se pide es la del dueno.`);
   process.exitCode = 1;
 }
 if (!fila.puede_crear_en_public) {
