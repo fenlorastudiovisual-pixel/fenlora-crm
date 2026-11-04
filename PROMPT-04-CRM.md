@@ -736,7 +736,16 @@ Los `GRANT` los vuelve a aplicar ese script ejecutando el mismo bloque condicion
 dejar una segunda versión de la lista. El gate `check-rls.mjs` ahora mide el atributo y falla nombrándolo:
 antes solo miraba superusuario y propiedad de tablas, y con eso daba verde teniendo el aislamiento apagado.
 
-**Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app`creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
+Cuarta lección, de uso y no de base: exigir las cadenas por `$env:` obligaba al dueño a reconstruir a mano
+la URL del rol `crm_app` —Neon no la genera, porque el rol nació por SQL— y se equivocaba de credencial.
+`scripts/pedir.mjs` lee el valor **oculto** en la terminal y `connection-url.mjs:conCredenciales()` deriva
+la cadena del rol app desde la del dueño cambiando solo usuario y contraseña, conservando endpoint, base y
+opciones (`test/arranque.test.ts` lo fija, incluida el alta de caracteres que rompen la URL). Los cuatro
+comandos de base (`db:migrate`, `db:crear-rol`, `check:rls`, `db:identidad`) preguntan cuando la variable
+no viene puesta; en CI vienen de los secretos del repo y no se pregunta nada, así que el pipeline no
+cambia. Un rol ya existente sin BYPASSRLS se reendurece sin regenerar contraseña.
+
+**Pendiente del dueño para cerrar la etapa (nada de esto es código):** base en Neon, rol `crm_app` creado desde la consola de Neon, DNS de `crm.fenloravisual.com`, repo en GitHub con los secrets
 `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y los dos
 `wrangler secret put`. Con eso el pipeline queda verde y la prueba de `deploy` es real.
 
