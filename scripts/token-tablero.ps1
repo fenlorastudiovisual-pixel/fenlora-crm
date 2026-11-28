@@ -1,37 +1,52 @@
-# Genera la clave del tablero y la deja en el portapapeles.
-# No hay nada que reemplazar: tenant y usuario ya estan fijos aqui dentro.
-# Te pregunta los dos secretos de forma oculta y borra las variables al terminar.
-# La clave no se guarda en el repo ni se envia a ningun sitio.
+# Orden correcto: primero cuadrar los secretos, luego generar la clave.
+# Los secretos se toman del historial de PowerShell; no se escriben, no se imprimen,
+# no se guardan en el repo. Tenant y usuario ya estan fijos aqui dentro.
 
 $ErrorActionPreference = "Stop"
 
 $raiz = Split-Path -Parent $PSScriptRoot
 $emisor = Join-Path $raiz "scripts/issue-token.mjs"
+$historial = Join-Path $env:APPDATA "Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt"
 
 $tenantId = "16d2cfc1-0128-4e13-9485-d193926cb197"
 $userId = "7bfb0d11-6574-44a8-8484-37d444c25e9d"
 $scopes = "negocios:read,negocios:write,actividades:read,actividades:write"
 
-# Los valores que hubiera en la terminal se ignoran: los placeholders "<tu ...>" no sirven.
-$env:DATABASE_ADMIN_URL = ""
-$env:TOKEN_PEPPER = ""
-
-function Convertir-Secreto([System.Security.SecureString]$valor) {
-    $puntero = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($valor)
-    try {
-        return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($puntero)
-    } finally {
-        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($puntero)
-    }
+if (-not (Test-Path $historial)) {
+    throw "No encuentro el historial de PowerShell en: $historial"
 }
 
-Write-Host "Pregunta 1 de 2: la cadena de conexion del dueno de Neon (no se ve lo que escribas)."
-$cadena = Convertir-Secreto (Read-Host -AsSecureString "Cadena postgresql://")
-Write-Host "Pregunta 2 de 2: el TOKEN_PEPPER (no se ve lo que escribas)."
-$pepper = Convertir-Secreto (Read-Host -AsSecureString "TOKEN_PEPPER")
+function Extraer-Valor([string]$linea, [string]$nombre) {
+    $valor = $linea -replace ".*$nombre\s*=\s*", ''
+    $valor = $valor.Trim() -replace '^["'']+|["'']+$', ''
+    return $valor.Trim()
+}
 
-$env:DATABASE_ADMIN_URL = $cadena.Trim()
-$env:TOKEN_PEPPER = $pepper.Trim()
+# Se recorre de la ultima linea hacia atras y se toma la ultima entrada VALIDA.
+# Así los placeholders "<tu ...>" que pegaste antes quedan descartados.
+$url = $null
+foreach ($m in @(Select-String -Path $historial -Pattern 'DATABASE_ADMIN_URL\s*=')) {
+    $valor = Extraer-Valor $m.Line 'DATABASE_ADMIN_URL'
+    if ($valor -match '^postgres(ql)?://') { $url = $valor }
+}
+
+$pepper = $null
+foreach ($m in @(Select-String -Path $historial -Pattern 'TOKEN_PEPPER\s*=')) {
+    $valor = Extraer-Valor $m.Line 'TOKEN_PEPPER'
+    if ($valor -and $valor -notmatch '^<.*>$') { $pepper = $valor }
+}
+
+if (-not $url) {
+    throw "No hay cadena postgresql valida en el historial. Pegala una vez en tu terminal con: `$env:DATABASE_ADMIN_URL = 'postgresql://...'"
+}
+if (-not $pepper) {
+    throw "No hay TOKEN_PEPPER valido en el historial. Pegalo una vez en tu terminal con: `$env:TOKEN_PEPPER = '...'"
+}
+
+Write-Host "OK · secretos cuadrados desde el historial (valores no mostrados)."
+
+$env:DATABASE_ADMIN_URL = $url
+$env:TOKEN_PEPPER = $pepper
 
 try {
     $anterior = $ErrorActionPreference
@@ -42,7 +57,7 @@ try {
 
     if ($codigo -ne 0) {
         $salida | ForEach-Object { Write-Host $_ }
-        throw "No se pudo emitir la clave (codigo $codigo). Revisa los dos valores pegados."
+        throw "No se pudo emitir la clave (codigo $codigo)."
     }
 
     $linea = $salida | Where-Object { "$_" -match 'clave\s*:\s*crm_' } | Select-Object -First 1
@@ -67,6 +82,6 @@ try {
 } finally {
     $env:DATABASE_ADMIN_URL = ""
     $env:TOKEN_PEPPER = ""
-    $cadena = $null
+    $url = $null
     $pepper = $null
 }
