@@ -2560,7 +2560,7 @@ y secuencias. El calendario declara `sincronizacion_externa: "no_implementada"`:
 sincronización con Google Calendar ni Outlook. El OpenAPI se validó con parser: 51 paths, 62 métodos,
 sin claves duplicadas y método publicado para cada `ROUTE`.
 
-**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **148/148 en 13
+**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **149/149 en 13
 archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js-yaml` parsea el
 contrato; `npx wrangler deploy --dry-run` terminó sin publicar. Se añadió
 `scripts/verificar-etapa3.mjs` (recorrido de punta a punta con tenant aislado, token temporal y
@@ -2590,16 +2590,22 @@ El token se revocó al final. El agente reprodujo el fallo en local y encontró 
 regex de UUID de `src/routes/embudo.ts` tenía `[89ab]` duplicado en el último grupo (13 caracteres
 en vez de 12), así que cualquier id de etapa se rechazaba antes de tocar la base. Corregido con
 pruebas de regresión sobre el manejador y sobre los siete regex de UUID del proyecto; la corrección
-está **verificada en local** (`148/148`) y **desplegada** con autorización del dueño: versión
+está **verificada en local** (`149/149`) y **desplegada** con autorización del dueño: versión
 `73c8972f-5ddc-4f02-80fd-e3e60c7c343b`, `APP_VERSION` `0.4.1-etapa3`; `GET /api/health` responde
-`200` con esa versión. Por eso el recorrido completo sigue **NO VERIFICADO** hasta que se repita
-`check:etapa3`.
+`200` con esa versión.
+
+**verificado**: el dueño repitió `check:etapa3` con la versión corregida. Pasaron 23 comprobaciones
+seguidas: dos etapas, probabilidad inicial del 20%, resumen ponderado 10.000 × 20% = 2.000,
+movimiento con historial, tarea vencida, calendario UTC y secuencia con paso materializado. Falló
+`POST /api/v1/negocios/{id}/ganar` con `503 {"ok":false,"error":"base_inaccesible"}`. El token se
+revocó al final. Se añadió `scripts/diagnosticar-cierre.mjs` para separar si el fallo está en la
+función SQL, en los permisos de `crm_app` o en la inserción de la outbox; su ejecución está **NO
+VERIFICADA**.
 
 **NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
 que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
-las llamadas posteriores al fallo (kanban, movimientos, tareas, calendario, secuencias y cierre), ni
-la latencia de arrastre, la carga del tablero o la capacidad de negocios. No se afirma ninguna de esas
-cifras.
+el cierre ni las comprobaciones posteriores a él (reabrir y perder), ni la latencia de arrastre, la
+carga del tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de

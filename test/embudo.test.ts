@@ -226,6 +226,13 @@ describe("verificación de punta a punta en la terminal del dueño", () => {
     expect(script).not.toMatch(/console\.(log|error)\([^)]*\btoken\b\s*\)/);
   });
 
+  it("el diagnóstico del cierre pide secretos ocultos y no imprime credenciales", () => {
+    const script = leer("scripts/diagnosticar-cierre.mjs");
+    expect(script).toContain("urlAdmin()");
+    expect(script).toContain("urlAppOEnv(");
+    expect(script).not.toMatch(/console\.(log|error)\([^)]*(adminUrl|appUrl|contrasena)/);
+  });
+
   it("recorre las rutas de la etapa 3 y comprueba los efectos declarados", () => {
     const script = leer("scripts/verificar-etapa3.mjs");
     for (const ruta of [
