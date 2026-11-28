@@ -29,7 +29,7 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
 | `npm run test` | Vitest: 159 pruebas en 14 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre, las puertas de los scripts y la migración 0008 autorizada de la Etapa 4 |
-| `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban y revoca el token |
+| `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban, verifica la cadena de auditoría de la Etapa 4 y revoca el token |
 | `npm run diag:cierre` | `scripts/diagnosticar-cierre.mjs`, diagnóstico del cierre en tu terminal: prueba la función SQL como dueño y como `crm_app`, y la inserción en la outbox, sin imprimir secretos |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
 | `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0–3) |

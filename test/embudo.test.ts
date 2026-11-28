@@ -248,6 +248,7 @@ describe("verificación de punta a punta en la terminal del dueño", () => {
     expect(script).toContain("la clave no se imprime");
     expect(script).toContain("cerrado.negocio.valorCents");
     expect(script).toContain("FALLO: ${error.message}");
+    expect(script).toContain("crm_verificar_cadena_auditoria");
     expect(script).not.toMatch(/console\.(log|error)\([^)]*\btoken\b\s*\)/);
   });
 

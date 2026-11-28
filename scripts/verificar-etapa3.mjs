@@ -164,6 +164,13 @@ try {
   afirmar(perdido.cierre.estado === "perdido" && perdido.evento?.tipo === "deal.lost",
     "perder guardó el motivo y registró deal.lost");
 
+  // Etapa 4: la cadena de auditoría se verifica sobre el mismo tenant de prueba, con el admin.
+  const cadena = await admin`
+    select crm_verificar_cadena_auditoria(${tenantId}::uuid) as resultado
+  `;
+  afirmar(cadena[0]?.resultado?.ok === true && Number(cadena[0]?.resultado?.registros) >= 1,
+    "la cadena de auditoría quedó íntegra");
+
   console.log("\nVERIFICACION_ETAPA3_OK · la ruta completa respondió como está declarado.");
 } catch (error) {
   console.error(`\nFALLO: ${error.message}`);

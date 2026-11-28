@@ -2656,9 +2656,9 @@ pasen `check:rls`. La decisión de **qué campos** se auditan, los **días de re
 de liberación** de `legal_hold` siguen abiertas y no se inventaron.
 
 **Siguiente paso con autorización ya dada**: correr `npm run db:migrate` y `npm run check:rls` en la
-terminal del dueño, y añadir una comprobación de `crm_verificar_cadena_auditoria` al recorrido de
-verificación. Solo con esa salida estas afirmaciones podrán cambiar de **NO VERIFICADO** a
-**verificado**.
+terminal del dueño, y repetir `npm run check:etapa3`, que ahora también llama a
+`crm_verificar_cadena_auditoria` sobre el tenant de prueba. Solo con esa salida estas afirmaciones
+podrán cambiar de **NO VERIFICADO** a **verificado**.
 
 
 
