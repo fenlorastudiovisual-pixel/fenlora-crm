@@ -155,7 +155,12 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   exigía 13 caracteres, por eso **`POST /api/v1/embudos` funcionaba** (no valida UUID en el cuerpo)
   pero **`POST /api/v1/embudos/{id}/etapas` devolvía `400 parametros_invalidos`**. Corregido; el
   manejador acepta el UUID y el cuerpo exactos del script y hay guardarraíles sobre los siete regex de
-  UUID del proyecto. La corrección está **verificada en local**, no desplegada todavía.
+  UUID del proyecto. La corrección está **verificada en local y desplegada**; el recorrido completo
+  aún debe repetirse en la terminal del dueño.
+- **verificado**: el dueño autorizó el redeploy de la corrección. `npm run deploy` publicó la versión
+  `73c8972f-5ddc-4f02-80fd-e3e60c7c343b` con `APP_VERSION` `0.4.1-etapa3`. `GET /api/health` responde
+  `200` con `status: "ok"` y esa versión; esquemas `deal.won`/`deal.lost` `200`, inexistente `404`,
+  rutas nuevas `401` sin token y ruta inexistente `404`.
 - **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
   respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
   El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
@@ -247,8 +252,9 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño: versión `b1975b72-adfe-4380-8ba7-c628a069cdba`, `APP_VERSION`
-   `0.4.0-etapa3`. Incluye las Etapas 2 y 3. La versión anterior era `b8c8dcf5-…`.
+   autorización del dueño: versión `73c8972f-5ddc-4f02-80fd-e3e60c7c343b`, `APP_VERSION`
+   `0.4.1-etapa3`. Incluye las Etapas 2 y 3 y el fix del regex de UUID. Versiones anteriores:
+   `b1975b72-…` (`0.4.0-etapa3`) y `b8c8dcf5-…`.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
    `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con

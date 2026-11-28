@@ -2590,8 +2590,10 @@ El token se revocó al final. El agente reprodujo el fallo en local y encontró 
 regex de UUID de `src/routes/embudo.ts` tenía `[89ab]` duplicado en el último grupo (13 caracteres
 en vez de 12), así que cualquier id de etapa se rechazaba antes de tocar la base. Corregido con
 pruebas de regresión sobre el manejador y sobre los siete regex de UUID del proyecto; la corrección
-está **verificada en local** (`148/148`), pero todavía **NO está desplegada**: requiere autorización
-explícita del dueño. Por eso el recorrido completo sigue **NO VERIFICADO**.
+está **verificada en local** (`148/148`) y **desplegada** con autorización del dueño: versión
+`73c8972f-5ddc-4f02-80fd-e3e60c7c343b`, `APP_VERSION` `0.4.1-etapa3`; `GET /api/health` responde
+`200` con esa versión. Por eso el recorrido completo sigue **NO VERIFICADO** hasta que se repita
+`check:etapa3`.
 
 **NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
 que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
