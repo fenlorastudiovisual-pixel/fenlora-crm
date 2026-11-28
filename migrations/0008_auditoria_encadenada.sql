@@ -1,6 +1,6 @@
--- PROPUESTA 0008 · NO APLICADA. No está en migrations/: npm run db:migrate NO la ejecutará.
--- Etapa 4 preparada a petición del dueño. Requiere autorización explícita para moverla a
--- migrations/0008_auditoria_encadenada.sql y correr la migración en Neon.
+-- 0008 · ETAPA 4 AUTORIZADA POR EL DUEÑO · PENDIENTE DE APLICAR EN NEON.
+-- Autorizada el 2026-11-28 y movida a migrations/. npm run db:migrate la ejecutará cuando el dueño
+-- corra el script en su terminal. Hasta entonces NO está aplicada: no se afirma su efecto en datos.
 --
 -- Alcance propuesto, sin inventar decisiones de negocio:
 --   * auditoría encadenada: `audit_log` recibe secuencia por tenant, hash anterior y hash del registro.

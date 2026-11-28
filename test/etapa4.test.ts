@@ -5,14 +5,14 @@ import { splitStatements } from "../scripts/sql-split.mjs";
 
 const raiz = resolve(import.meta.dirname, "..");
 const leer = (archivo: string) => readFileSync(resolve(raiz, archivo), "utf8");
-const sql = leer("propuestas/0008_auditoria_encadenada.sql");
+const sql = leer("migrations/0008_auditoria_encadenada.sql");
 
-describe("Etapa 4 propuesta · auditoría encadenada", () => {
-  it("queda fuera de migrations: db:migrate no la aplica sola", () => {
-    expect(existsSync(resolve(raiz, "propuestas/0008_auditoria_encadenada.sql"))).toBe(true);
-    expect(existsSync(resolve(raiz, "migrations/0008_auditoria_encadenada.sql"))).toBe(false);
-    expect(sql).toContain("NO APLICADA");
-    expect(sql).toContain("Requiere autorización explícita");
+describe("Etapa 4 autorizada · auditoría encadenada", () => {
+  it("está en migrations y dice explícitamente que aún no está aplicada", () => {
+    expect(existsSync(resolve(raiz, "migrations/0008_auditoria_encadenada.sql"))).toBe(true);
+    expect(existsSync(resolve(raiz, "propuestas/0008_auditoria_encadenada.sql"))).toBe(false);
+    expect(sql).toContain("AUTORIZADA POR EL DUEÑO");
+    expect(sql).toContain("PENDIENTE DE APLICAR EN NEON");
   });
 
   it("se parte en sentencias completas y no contiene borrado ni tarifas", () => {
