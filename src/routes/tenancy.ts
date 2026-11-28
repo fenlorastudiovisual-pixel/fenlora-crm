@@ -1,0 +1,90 @@
+import { sql } from "drizzle-orm";
+import type { Env } from "../lib/env";
+import { codigoDb, filaPlataforma, type Database } from "../lib/db";
+import { jsonBody, read, readError } from "../lib/http";
+import { esPlan } from "../lib/plans";
+import type { TenantState } from "./contratos";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function texto(valor: unknown, max = 200): string | null {
+  if (typeof valor !== "string") return null;
+  const limpio = valor.trim();
+  return limpio.length > 0 && limpio.length <= max ? limpio : null;
+}
+
+function falloDb(env: Env, error: unknown): Response {
+  const codigo = codigoDb(error);
+  if (codigo === "23505") return readError(env, "external_ref_duplicado", 409);
+  if (codigo === "22023") return readError(env, "parametros_invalidos", 400);
+  if (codigo === "P0002") return readError(env, "tenant_no_existe", 404);
+  if (codigo === "23514") return readError(env, "transicion_no_permitida", 409);
+  return readError(env, "base_inaccesible", 503);
+}
+
+type Provision = {
+  id: string;
+  external_ref: string;
+  nombre: string;
+  plan: string;
+  estado: string;
+  idempotente: boolean;
+};
+
+type Cambio = { id: string; antes: string; estado: string; idempotente: boolean };
+
+export async function provision(env: Env, db: Database, request: Request, trace: string): Promise<Response> {
+  const cuerpo = await jsonBody(request);
+  if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
+
+  const tenant = texto(cuerpo.valor.tenant_id, 36);
+  const ref = texto(cuerpo.valor.external_ref);
+  const nombre = texto(cuerpo.valor.nombre);
+  const plan = cuerpo.valor.plan;
+  const nicho = cuerpo.valor.niche_id === undefined || cuerpo.valor.niche_id === null
+    ? null
+    : texto(cuerpo.valor.niche_id, 80);
+
+  if (!tenant || !UUID.test(tenant) || !ref || !nombre || !esPlan(plan) || nicho === undefined) {
+    return readError(env, "parametros_invalidos", 400);
+  }
+
+  try {
+    const fila = await filaPlataforma<{ resultado: Provision }>(
+      db,
+      sql`select crm_provision_tenant(
+        ${tenant}::uuid, ${ref}::text, ${nombre}::text, ${plan}::text,
+        ${nicho}::text, ${trace}::text
+      ) as resultado`,
+    );
+    if (!fila?.resultado) return readError(env, "provision_sin_resultado", 503);
+    const r = fila.resultado;
+    return read(env, { ok: true, tenant: r }, r.idempotente ? 200 : 201);
+  } catch (error) {
+    return falloDb(env, error);
+  }
+}
+
+export async function cambiarEstado(
+  env: Env,
+  db: Database,
+  request: Request,
+  trace: string,
+  estado: Extract<TenantState, "activo" | "suspendido" | "baja">,
+): Promise<Response> {
+  const cuerpo = await jsonBody(request);
+  if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
+  const tenant = texto(cuerpo.valor.tenant_id, 36);
+  if (!tenant || !UUID.test(tenant)) return readError(env, "parametros_invalidos", 400);
+
+  try {
+    const fila = await filaPlataforma<{ resultado: Cambio }>(
+      db,
+      sql`select crm_set_tenant_estado(${tenant}::uuid, ${estado}::text, ${trace}::text) as resultado`,
+    );
+    if (!fila?.resultado) return readError(env, "cambio_sin_resultado", 503);
+    return read(env, { ok: true, tenant: fila.resultado });
+  } catch (error) {
+    return falloDb(env, error);
+  }
+}

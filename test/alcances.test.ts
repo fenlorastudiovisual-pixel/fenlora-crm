@@ -5,7 +5,8 @@ const ultraAdmin: TokenRecord = {
   id: "t1",
   name: "Ultra Admin",
   kind: "service",
-  scopes: ["health:read", "status:read", "businesses:read", "metrics:read"],
+  scopes: ["health:read", "status:read", "businesses:read", "metrics:read", "usage:read"],
+  tenantId: null,
 };
 
 describe("alcances de los tokens", () => {
@@ -16,7 +17,7 @@ describe("alcances de los tokens", () => {
   });
 
   it("el token de Ultra Admin no abre ninguna ruta de escritura", () => {
-    for (const needed of ["contacto:write", "deal:delete", "tenant:admin", "provision:write"]) {
+    for (const needed of ["contacto:write", "deal:delete", "tenant:admin", "provision:write", "usage:write"]) {
       expect(accepts(ultraAdmin, needed)).toBe(false);
     }
   });
@@ -32,7 +33,7 @@ describe("alcances de los tokens", () => {
   });
 
   it("un token de usuario si puede escribir", () => {
-    const vendedor: TokenRecord = { id: "t2", name: "duena", kind: "user", scopes: ["deal:write", "contacto:write"] };
+    const vendedor: TokenRecord = { id: "t2", name: "duena", kind: "user", scopes: ["deal:write", "contacto:write"], tenantId: null };
     expect(accepts(vendedor, "deal:write")).toBe(true);
     expect(accepts(vendedor, "status:read")).toBe(false);
   });

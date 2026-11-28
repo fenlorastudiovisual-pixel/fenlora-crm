@@ -1,0 +1,628 @@
+openapi: 3.1.0
+info:
+  title: FENLORA CRM API
+  version: 0.3.0-etapa2-p1
+  description: |
+    CRM multi-tenant de ventas y servicio. Contrato de la etapa 2: tenencia, aislamiento, lecturas
+    agregadas para Ultra Admin, RBAC enforcementado, idempotencia HTTP, rate limiting, rotación de
+    credenciales, eventos versionados, outbox con lease/backoff/DLQ y webhooks firmados. Todo lo que
+    no tiene fuente se devuelve como `null` acompañado de una razón; nunca como cero.
+
+    Convención de verdad: los planes `inicio`, `pro` y `equipo` y sus topes están marcados
+    `provisional_no_acordado` hasta que el dueño cierre el catálogo. El precio no vive en este CRM.
+    Las tarifas de Meta en COP están **NO VERIFICADAS** y no se publican aquí.
+  contact:
+    name: FENLORA
+servers:
+  - url: https://crm.fenloravisual.com
+  - url: http://127.0.0.1:8787
+security:
+  - bearerAuth: []
+tags:
+  - name: salud
+  - name: tenencia
+  - name: lectura para Ultra Admin
+  - name: dominio
+  - name: seguridad
+  - name: eventos
+paths:
+  /api/health:
+    get:
+      tags: [salud]
+      summary: Videz y latencia de base, sin credencial
+      security: []
+      responses:
+        "200":
+          description: Siempre 200; con la base caída informa `degraded` y un motivo del catálogo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, status, version, reason]
+                properties:
+                  ok: { type: boolean, const: true }
+                  status: { type: string, enum: [ok, degraded] }
+                  version: { type: string }
+                  db_latency_ms: { type: integer }
+                  reason:
+                    type: [string, "null"]
+                    description: base_inaccesible | base_no_resuelve | base_no_existe | credenciales_invalidas | null
+                  meta: { $ref: "#/components/schemas/Meta" }
+  /api/status:
+    get:
+      tags: [salud]
+      summary: Dimensiones separadas; lo no medible es `unknown` con razón
+      security:
+        - bearerAuth: ["status:read"]
+      responses:
+        "200":
+          description: Estado por dimensión
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/provision:
+    post:
+      tags: [tenencia]
+      summary: Alta idempotente de negocio por `tenant_id`
+      description: |
+        Llamado por el Worker `pagos-suscripciones` con un token de **usuario** y scope
+        `tenant:admin`. El panel Ultra Admin nunca da de alta negocios por HTTP y sus tokens de
+        servicio son de solo lectura. Repetir la misma llamada no cambia la fila y devuelve
+        `idempotente: true`.
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProvisionRequest" }
+      responses:
+        "200":
+          description: El negocio ya existía; no se modificó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProvisionResponse" }
+        "201":
+          description: Negocio creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProvisionResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: `external_ref` duplicado }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/suspend:
+    post:
+      tags: [tenencia]
+      summary: Suspender un negocio
+      description: Con `estado='suspendido'`, el CRM bloquea toda lectura del negocio; el worker puede reanudarlo.
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantRef" }
+      responses:
+        "200":
+          description: Estado cambiado, o `idempotente:true` si ya estaba en ese estado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CambioResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: `tenant_no_existe` }
+        "409": { description: `transicion_no_permitida` }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/resume:
+    post:
+      tags: [tenencia]
+      summary: Reanudar un negocio suspendido
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantRef" }
+      responses:
+        "200":
+          description: Estado `activo`, o `idempotente:true` si ya lo estaba
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CambioResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: `tenant_no_existe` }
+        "409": { description: `transicion_no_permitida` }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/deprovision:
+    post:
+      tags: [tenencia]
+      summary: Dar de baja un negocio (baja lógica)
+      description: No borra filas. La supresión física y de copias se decide en la etapa 15.
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantRef" }
+      responses:
+        "200":
+          description: Estado `baja`, o `idempotente:true` si ya estaba dado de baja
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CambioResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: `tenant_no_existe` }
+        "409": { description: `transicion_no_permitida` }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/businesses:
+    get:
+      tags: [lectura para Ultra Admin]
+      summary: Negocios con contadores, sin datos personales
+      description: `vence` sale `null` con `vence_reason: sin_fuente` porque el CRM no factura la mensualidad.
+      security:
+        - bearerAuth: ["businesses:read"]
+      responses:
+        "200":
+          description: Listado agregado
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/businesses/{external_ref}:
+    get:
+      tags: [lectura para Ultra Admin]
+      summary: Ficha agregada de un negocio por su referencia natural
+      parameters:
+        - name: external_ref
+          in: path
+          required: true
+          schema: { type: string, maxLength: 200 }
+      security:
+        - bearerAuth: ["businesses:read"]
+      responses:
+        "200": { description: Ficha agregada }
+        "400": { description: `referencia_invalida` }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: `negocio_no_encontrado` }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/metrics:
+    get:
+      tags: [lectura para Ultra Admin]
+      summary: Agregados sin datos personales
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [today, month, 7d, 30d, 90d, all], default: month }
+        - name: negocio
+          in: query
+          required: false
+          description: Si se envía, se reporta `aplicado:false` con razón hasta la etapa 10.
+          schema: { type: string }
+      security:
+        - bearerAuth: ["metrics:read"]
+      responses:
+        "200": { description: Métricas agregadas; lo no medido es null con razón }
+        "400": { description: `periodo_invalido` }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+  /api/usage:
+    get:
+      tags: [lectura para Ultra Admin]
+      summary: Consumo del período por recurso y fuente
+      description: |
+        `fuente` distingue `medido`, `simulado` y `no_medido`. `demos` es `null` con razón hasta
+        la etapa 12. Los mensajes de Meta se reportan, nunca se facturan desde este CRM.
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [today, month, 7d, 30d, 90d, all], default: month }
+      security:
+        - bearerAuth: ["usage:read"]
+      responses:
+        "200": { description: Consumo del período }
+        "400": { description: `periodo_invalido` }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+  /api/v1/contactos:
+    post:
+      tags: [dominio]
+      summary: Alta de contacto con RBAC, idempotencia y límite de escritura
+      description: |
+        Primera escritura de dominio. El rol se resuelve desde `users` dentro del tenant; sin rol
+        efectivo la petición se niega. Con `Idempotency-Key`, la misma clave devuelve el primer
+        status y cuerpo. El contador de escrituras vive en Neon y produce `429` con `Retry-After`.
+      security:
+        - bearerAuth: ["contacto:write"]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,200}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactoRequest" }
+      responses:
+        "201":
+          description: Contacto creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactoResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: `external_ref_duplicado` o `idempotencia_en_curso` (con `Retry-After`) }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/tokens/rotate:
+    post:
+      tags: [seguridad]
+      summary: Rotar la credencial presentada y auditar ambos extremos
+      description: |
+        La credencial anterior queda revocada y la nueva se devuelve una sola vez. El cambio ocurre
+        en una sola transacción de base. Se puede cortar con `FEATURE_ROTACION_TOKENS=off` sin deploy.
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        "201": { description: Credencial rotada; la clave nueva aparece una sola vez }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/tokens/revoke:
+    post:
+      tags: [seguridad]
+      summary: Revocar otra credencial; la propia no puede revocarse
+      security:
+        - bearerAuth: ["tenant:admin"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token_id]
+              properties:
+                token_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Resultado de la revocación }
+        "400": { description: `parametros_invalidos` o `revocacion_no_permitida` }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: `token_no_activo` }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/webhooks/endpoints:
+    post:
+      tags: [eventos]
+      summary: Registrar o actualizar un endpoint de entrega saliente
+      description: |
+        La URL debe ser HTTPS y los tipos deben pertenecer al catálogo de eventos. El secreto de
+        firma **no** vive aquí: se configura con `wrangler secret` y se identifica por `kid`, con el
+        actual y el anterior disponibles durante la rotación.
+      security:
+        - bearerAuth: ["eventos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookEndpointRequest" }
+      responses:
+        "201":
+          description: Endpoint registrado o actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookEndpointResponse" }
+        "400": { description: `url_invalida` o `event_types_invalidos` }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/webhooks/inbound:
+    post:
+      tags: [eventos]
+      summary: Recibir un evento firmado de otro sistema
+      description: |
+        Sin token del CRM: la identidad se prueba con HMAC-SHA256 y el tenant viaja dentro del
+        cuerpo firmado. Material firmado: `${timestamp}.${cuerpo}`. La firma usa `v1=<64 hex>`;
+        `x-fenlora-timestamp` tiene 10 dígitos y tolerancia de 300 s. Un `event_id` repetido no
+        ejecuta dos veces el efecto. Nace apagado con `FEATURE_WEBHOOKS_ENTRANTES=off`.
+      security: []
+      parameters:
+        - name: x-fenlora-signature
+          in: header
+          required: true
+          schema: { type: string, pattern: "^v1=[0-9a-f]{64}$" }
+        - name: x-fenlora-timestamp
+          in: header
+          required: true
+          schema: { type: string, pattern: "^[0-9]{10}$" }
+        - name: x-fenlora-kid
+          in: header
+          required: false
+          schema: { type: string, enum: [v0, v1] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInboundRequest" }
+      responses:
+        "200": { description: Duplicado idempotente o publicación sin cambios }
+        "202": { description: Evento aceptado y republicado en la outbox }
+        "400": { description: `parametros_invalidos`, `cuerpo_debe_ser_objeto` o `cuerpo_demasiado_grande` }
+        "401": { description: `firma_mal_formada`, `timestamp_mal_formado`, `timestamp_fuera_de_tolerancia` o `firma_invalida` }
+        "403": { description: `funcion_desactivada` }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/outbox/relay:
+    post:
+      tags: [eventos]
+      summary: Procesar un lote de la outbox con lease, backoff y DLQ
+      description: |
+        Requiere `FEATURE_OUTBOX_RELAY=on` y un secreto de firma en `wrangler secret`. El lote se
+        acota a 100 eventos. El lease es de 120 s, el backoff `min(2^n, 86400)` segundos y un evento
+        entra en DLQ tras 10 intentos. Sin secreto responde `secreto_no_configurado`.
+      security:
+        - bearerAuth: ["eventos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limite: { type: integer, minimum: 1, maximum: 100, default: 10 }
+      responses:
+        "200": { description: Resumen del lote procesado }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { description: `funcion_desactivada` o `alcance_insuficiente` }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { description: `secreto_no_configurado` o `base_inaccesible` }
+  /api/v1/outbox/metrics:
+    get:
+      tags: [eventos]
+      summary: Pendientes, en proceso y profundidad de DLQ de la outbox
+      security:
+        - bearerAuth: ["eventos:read"]
+      responses:
+        "200": { description: Conteos por estado; nunca se inventan cifras }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Token con nombre y scopes. Los tokens de servicio solo pueden tener scopes `:read`; un
+        token de servicio con cualquier scope de escritura queda inhabilitado en tiempo de ejecución.
+  schemas:
+    Meta:
+      type: object
+      required: [source, at]
+      properties:
+        source: { type: string, example: crm }
+        at: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [ok, error]
+      properties:
+        ok: { type: boolean, const: false }
+        error: { type: string }
+    TenantRef:
+      type: object
+      required: [tenant_id]
+      properties:
+        tenant_id: { type: string, format: uuid }
+    ProvisionRequest:
+      allOf:
+        - $ref: "#/components/schemas/TenantRef"
+        - type: object
+          required: [external_ref, nombre, plan]
+          properties:
+            external_ref:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Clave natural estable entre sistemas del parque.
+            nombre: { type: string, minLength: 1, maxLength: 200 }
+            plan: { type: string, enum: [inicio, pro, equipo] }
+            niche_id: { type: [string, "null"], maxLength: 80 }
+    CambioResponse:
+      type: object
+      required: [ok, tenant, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        tenant:
+          type: object
+          required: [id, antes, estado, idempotente]
+          properties:
+            id: { type: string, format: uuid }
+            antes: { type: string, enum: [activo, suspendido, baja] }
+            estado: { type: string, enum: [activo, suspendido, baja] }
+            idempotente: { type: boolean }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ProvisionResponse:
+      type: object
+      required: [ok, tenant, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        tenant:
+          type: object
+          required: [id, external_ref, nombre, plan, estado, idempotente]
+          properties:
+            id: { type: string, format: uuid }
+            external_ref: { type: string }
+            nombre: { type: string }
+            plan: { type: string, enum: [inicio, pro, equipo] }
+            estado: { type: string, enum: [activo, suspendido, baja] }
+            idempotente: { type: boolean }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ContactoRequest:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 160 }
+        email: { type: [string, "null"], maxLength: 160 }
+        telefono: { type: [string, "null"], maxLength: 40 }
+        empresa_id: { type: [string, "null"], format: uuid }
+        external_ref: { type: [string, "null"], maxLength: 120 }
+        origen: { type: [string, "null"], maxLength: 80 }
+        consentimiento:
+          type: [object, "null"]
+          description: Procedencia y base legal; se guarda tal cual, no se inventa.
+    ContactoResponse:
+      type: object
+      required: [ok, contacto, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        contacto:
+          type: object
+          required: [id, tenant_id, nombre]
+          properties:
+            id: { type: string, format: uuid }
+            tenant_id: { type: string, format: uuid }
+            nombre: { type: string }
+            email: { type: [string, "null"] }
+            telefono: { type: [string, "null"] }
+            external_ref: { type: [string, "null"] }
+        meta: { $ref: "#/components/schemas/Meta" }
+    EventEnvelope:
+      type: object
+      required: [event_id, event_version, tenant_id, type, occurred_at, schema_url, data]
+      properties:
+        event_id: { type: string, format: uuid }
+        event_version: { type: integer, minimum: 1 }
+        tenant_id: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [lead.created, lead.qualified, deal.won, deal.lost, contact.updated, quote.sent, quote.accepted, campaign.completed, ticket.resolved, demo.created, demo.opened, demo.engaged, demo.expired, alert.raised]
+        occurred_at: { type: string, format: date-time }
+        schema_url: { type: string, description: Ruta versionada; el endpoint público de esquemas aún no está implementado }
+        data: { type: object }
+        trace_id: { type: [string, "null"] }
+        causation_id: { type: [string, "null"], format: uuid }
+        correlation_id: { type: [string, "null"] }
+    WebhookEndpointRequest:
+      type: object
+      required: [url, event_types]
+      properties:
+        url: { type: string, format: uri, pattern: "^https://" }
+        event_types:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/EventEnvelope/properties/type" }
+    WebhookEndpointResponse:
+      type: object
+      required: [ok, endpoint, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        endpoint:
+          type: object
+          required: [id, url, event_types]
+          properties:
+            id: { type: string, format: uuid }
+            url: { type: string, format: uri }
+            event_types:
+              type: array
+              items: { type: string }
+        meta: { $ref: "#/components/schemas/Meta" }
+    WebhookInboundRequest:
+      type: object
+      required: [tenant_id, event_id, tipo, payload]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        tipo: { $ref: "#/components/schemas/EventEnvelope/properties/type" }
+        payload: { type: object }
+        trace_id: { type: string, maxLength: 200 }
+    OutboxRelayResponse:
+      type: object
+      required: [ok, relay, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        relay:
+          type: object
+          required: [procesados, entregados, reintentos, dlq]
+          properties:
+            procesados: { type: integer, minimum: 0 }
+            entregados: { type: integer, minimum: 0 }
+            reintentos: { type: integer, minimum: 0 }
+            dlq: { type: integer, minimum: 0 }
+            razon: { type: string, enum: [desactivado, sin_secreto] }
+        meta: { $ref: "#/components/schemas/Meta" }
+    OutboxMetricsResponse:
+      type: object
+      required: [ok, outbox, meta]
+      properties:
+        ok: { type: boolean, const: true }
+        outbox:
+          type: object
+          required: [por_estado, dlq_depth, pendientes, en_proceso]
+          properties:
+            por_estado: { type: object, additionalProperties: { type: integer } }
+            dlq_depth: { type: integer, minimum: 0 }
+            pendientes: { type: integer, minimum: 0 }
+            en_proceso: { type: integer, minimum: 0 }
+        meta: { $ref: "#/components/schemas/Meta" }
+  responses:
+    LimiteExcedido:
+      description: limite_excedido o base_inaccesible; incluye `Retry-After` en segundos
+      headers:
+        Retry-After:
+          schema: { type: integer }
+        X-RateLimit-Limit:
+          schema: { type: integer }
+        X-RateLimit-Remaining:
+          schema: { type: integer }
+        X-RateLimit-Reset:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TokenInvalido:
+      description: token_invalido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { ok: false, error: token_invalido }
+    AlcanceInsuficiente:
+      description: alcance_insuficiente
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { ok: false, error: alcance_insuficiente }
+    BaseInaccesible:
+      description: base_inaccesible
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { ok: false, error: base_inaccesible }
+    ParametrosInvalidos:
+      description: parametros_invalidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { ok: false, error: parametros_invalidos }

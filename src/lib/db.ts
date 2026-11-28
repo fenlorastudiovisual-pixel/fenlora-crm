@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { Env } from "./env";
 
 export type Database = ReturnType<typeof createDatabase>;
@@ -10,6 +10,20 @@ export function createDatabase(env: Env) {
 }
 
 export type Latency = { ok: boolean; latency_ms: number; reason?: string };
+
+// Código de error del driver, nunca su mensaje: el mensaje de Neon puede traer la cadena de conexión.
+export function codigoDb(error: unknown): string | null {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return e.code ?? e.cause?.code ?? null;
+}
+
+export async function filaPlataforma<T extends Record<string, unknown>>(
+  db: Database,
+  query: SQL,
+): Promise<T | null> {
+  const res = await db.execute<T>(query);
+  return res.rows[0] ?? null;
+}
 
 // El motivo es un codigo, nunca el mensaje del driver: un mensaje de Neon puede traer la cadena
 // de conexion y eso no sale por un endpoint publico.

@@ -70,16 +70,35 @@ describe("GET /api/status", () => {
   });
 });
 
-describe("rutas que todavia no existen", () => {
-  it("devuelven 404 con codigo, no una pagina vacia", async () => {
+describe("rutas de la etapa 1", () => {
+  it("/api/businesses ya existe y exige credencial", async () => {
     const res = await get("/api/businesses");
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ ok: false, error: "ruta_no_encontrada" });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: "token_invalido" });
   });
 
-  it("la raiz se autodeclara como crm del parque", async () => {
+  it("/api/metrics y /api/usage tambien existen y exigen credencial", async () => {
+    expect((await get("/api/metrics")).status).toBe(401);
+    expect((await get("/api/usage")).status).toBe(401);
+  });
+
+  it("/provision no se abre con GET", async () => {
+    const res = await get("/api/v1/provision");
+    expect(res.status).toBe(405);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+  });
+
+  it("la raiz autodeclara las rutas nuevas", async () => {
     const body = await (await get("/")).json();
     expect(body.name).toBe("FENLORA CRM");
     expect(body.rutas).toContain("GET /api/health");
+    expect(body.rutas).toContain("POST /api/v1/provision");
+    expect(body.rutas).toContain("GET /api/businesses/{external_ref}");
+  });
+
+  it("una ruta inexistente sigue siendo 404 con codigo", async () => {
+    const res = await get("/api/no-existe");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ ok: false, error: "ruta_no_encontrada" });
   });
 });

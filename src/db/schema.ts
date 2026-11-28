@@ -1,4 +1,7 @@
-import { pgTable, text, uuid, timestamp, jsonb, index } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+// Espejo de migrations/0000_foundations.sql y 0001_tenancy.sql. Si cambia aquí, cambia primero en
+// la migración: la migración es la fuente de verdad y Drizzle solo describe la forma para el Worker.
 
 export const apiTokens = pgTable("api_tokens", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -7,10 +10,43 @@ export const apiTokens = pgTable("api_tokens", {
   scopes: jsonb("scopes").$type<string[]>().notNull(),
   tokenHash: text("token_hash").notNull().unique(),
   tenantId: uuid("tenant_id"),
+  userId: uuid("user_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });
+
+// Etapa 2. Espejo de migrations/0002_plataforma.sql. La llave de idempotencia es por tenant: dos
+// negocios pueden reutilizar la misma clave sin verse la respuesta del otro.
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    clave: text("clave").notNull(),
+    metodo: text("metodo").notNull(),
+    ruta: text("ruta").notNull(),
+    estado: text("estado").$type<"en_proceso" | "completado">().notNull().default("en_proceso"),
+    status: integer("status"),
+    respuesta: jsonb("respuesta"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    lockedAt: timestamp("locked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_idempotency_keys_tenant").on(t.tenantId)],
+);
+
+// Contador en Neon, no en memoria: dos instancias del Worker comparten la misma ventana.
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    ventana: text("ventana").$type<"write_minuto" | "read_minuto">().notNull(),
+    inicio: timestamp("inicio", { withTimezone: true }).notNull(),
+    cantidad: bigint("cantidad", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [index("idx_rate_limits_tenant").on(t.tenantId)],
+);
 
 export const auditLog = pgTable(
   "audit_log",
@@ -24,5 +60,267 @@ export const auditLog = pgTable(
     traceId: text("trace_id"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at)],
+  (t) => [index("audit_log_tenant_at").on(t.tenantId, t.at.desc())],
+);
+
+export const tenants = pgTable(
+  "tenants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id"),
+    externalRef: text("external_ref").notNull().unique(),
+    nombre: text("nombre").notNull(),
+    plan: text("plan").$type<"inicio" | "pro" | "equipo">().notNull(),
+    estado: text("estado").$type<"activo" | "suspendido" | "baja">().notNull().default("activo"),
+    nicheId: text("niche_id"),
+    planProvenance: text("plan_provenance").notNull().default("provisional_no_acordado"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    deprovisionedAt: timestamp("deprovisioned_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_tenants_tenant").on(t.tenantId)],
+);
+
+export const planCatalog = pgTable("plan_catalog", {
+  planKey: text("plan_key").primaryKey(),
+  nombreVisible: text("nombre_visible").notNull(),
+  funciones: jsonb("funciones").$type<string[]>().notNull(),
+  topes: jsonb("topes").$type<Record<string, number>>().notNull(),
+  provenance: text("provenance").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const usage = pgTable(
+  "usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    periodo: text("periodo").notNull(),
+    recurso: text("recurso").$type<"contactos" | "mensajes" | "tokens_ia" | "usuarios" | "numeros_wa" | "correos" | "almacenamiento">().notNull(),
+    cantidad: bigint("cantidad", { mode: "number" }).notNull().default(0),
+    fuente: text("fuente").$type<"medido" | "simulado" | "no_medido">().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_usage_tenant").on(t.tenantId)],
+);
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    email: text("email").notNull(),
+    nombre: text("nombre").notNull(),
+    rol: text("rol").$type<"dueno" | "admin" | "vendedor" | "agente" | "lector">().notNull(),
+    estado: text("estado").$type<"activo" | "inactivo">().notNull().default("activo"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_users_tenant").on(t.tenantId)],
+);
+
+export const empresas = pgTable(
+  "empresas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    nit: text("nit"),
+    externalRef: text("external_ref"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_empresas_tenant").on(t.tenantId)],
+);
+
+export const contactos = pgTable(
+  "contactos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id"),
+    nombre: text("nombre").notNull(),
+    email: text("email"),
+    telefono: text("telefono"),
+    origen: text("origen"),
+    consentimiento: jsonb("consentimiento"),
+    externalRef: text("external_ref"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_contactos_tenant").on(t.tenantId)],
+);
+
+export const negocios = pgTable(
+  "negocios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id"),
+    empresaId: uuid("empresa_id"),
+    titulo: text("titulo").notNull(),
+    etapa: text("etapa").notNull().default("nuevo"),
+    valorCents: bigint("valor_cents", { mode: "number" }),
+    moneda: text("moneda").notNull().default("COP"),
+    probabilidad: integer("probabilidad"),
+    ganado: boolean("ganado").notNull().default(false),
+    perdido: boolean("perdido").notNull().default(false),
+    motivoPerdida: text("motivo_perdida"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_negocios_tenant").on(t.tenantId)],
+);
+
+export const actividades = pgTable(
+  "actividades",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    negocioId: uuid("negocio_id"),
+    contactoId: uuid("contacto_id"),
+    tipo: text("tipo").notNull(),
+    descripcion: text("descripcion"),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_actividades_tenant").on(t.tenantId)],
+);
+
+export const cotizaciones = pgTable(
+  "cotizaciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    negocioId: uuid("negocio_id"),
+    numero: text("numero").notNull(),
+    estado: text("estado").notNull().default("borrador"),
+    totalCents: bigint("total_cents", { mode: "number" }),
+    moneda: text("moneda").notNull().default("COP"),
+    emitidaAt: timestamp("emitida_at", { withTimezone: true }),
+    aceptadaAt: timestamp("aceptada_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_cotizaciones_tenant").on(t.tenantId)],
+);
+
+export const tickets = pgTable(
+  "tickets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id"),
+    asunto: text("asunto").notNull(),
+    estado: text("estado").notNull().default("abierto"),
+    prioridad: text("prioridad").notNull().default("normal"),
+    cola: text("cola"),
+    slaDueAt: timestamp("sla_due_at", { withTimezone: true }),
+    resueltoAt: timestamp("resuelto_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_tickets_tenant").on(t.tenantId)],
+);
+
+export const mensajes = pgTable(
+  "mensajes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id"),
+    contactoId: uuid("contacto_id"),
+    canal: text("canal").notNull().default("whatsapp"),
+    direccion: text("direccion").$type<"entrante" | "saliente">().notNull(),
+    plantillaId: text("plantilla_id"),
+    categoria: text("categoria"),
+    cswId: text("csw_id"),
+    estado: text("estado").notNull().default("pendiente"),
+    costoCents: bigint("costo_cents", { mode: "number" }),
+    costoReason: text("costo_reason"),
+    externalId: text("external_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_mensajes_tenant").on(t.tenantId)],
+);
+
+export const campanas = pgTable(
+  "campanas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    estado: text("estado").notNull().default("borrador"),
+    segmento: jsonb("segmento"),
+    programadaAt: timestamp("programada_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_campanas_tenant").on(t.tenantId)],
+);
+
+export const eventosOutbox = pgTable(
+  "eventos_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    tipo: text("tipo").notNull(),
+    payload: jsonb("payload").notNull(),
+    traceId: text("trace_id"),
+    dedupeKey: text("dedupe_key").notNull(),
+    estado: text("estado").notNull().default("pendiente"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    // P1: envelope versionado, lease, backoff y DLQ. Espejo de 0003_events_v2.sql.
+    eventId: uuid("event_id"),
+    eventVersion: integer("event_version").notNull().default(1),
+    schemaUrl: text("schema_url"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }),
+    causationId: uuid("causation_id"),
+    correlationId: text("correlation_id"),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    dlqAt: timestamp("dlq_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_eventos_outbox_tenant").on(t.tenantId)],
+);
+
+export const eventosRecibidos = pgTable(
+  "eventos_recibidos",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    eventId: uuid("event_id").notNull(),
+    tipo: text("tipo").notNull(),
+    traceId: text("trace_id"),
+    processedAt: timestamp("processed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_eventos_recibidos_tenant").on(t.tenantId)],
+);
+
+export const webhookEndpoints = pgTable(
+  "webhook_endpoints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    url: text("url").notNull(),
+    eventTypes: jsonb("event_types").$type<string[]>().notNull(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_webhook_endpoints_tenant").on(t.tenantId)],
+);
+
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    endpointId: uuid("endpoint_id").notNull(),
+    eventId: uuid("event_id").notNull(),
+    status: text("status").$type<"ok" | "reintentando" | "dlq">().notNull(),
+    responseCode: integer("response_code"),
+    signatureKid: text("signature_kid").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_webhook_deliveries_tenant").on(t.tenantId)],
 );

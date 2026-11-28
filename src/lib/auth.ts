@@ -1,5 +1,6 @@
 import type { Env } from "./env";
 import { readError } from "./http";
+import type { Rol } from "./rbac";
 
 export const READ_SCOPE = /^[a-z0-9][a-z0-9-]*:read$/;
 export const WRITE_SCOPE = /^[a-z0-9][a-z0-9-]*:(write|delete|admin)$/;
@@ -11,6 +12,11 @@ export type TokenRecord = {
   name: string;
   kind: TokenKind;
   scopes: string[];
+  // Null en el token de plataforma (Ultra Admin). Las rutas de negocio lo exigen no nulo.
+  tenantId: string | null;
+  // Enlace opcional con `users`. El guard resuelve aquí el rol efectivo; sin él, fail closed.
+  userId?: string | null;
+  role?: Rol | null;
 };
 
 export async function tokenHash(env: Env, raw: string): Promise<string> {

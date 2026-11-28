@@ -3,8 +3,11 @@
 CRM multi-tenant de ventas, servicio al cliente y campañas. Sistema independiente del parque
 Fenlora: **Ultra Admin no es un cliente al que llamamos, es un panel que nos lee.**
 
-El documento maestro es `PROMPT-04-CRM.md`. Se construye por etapas; la etapa 0 (fundaciones) es la que
-está aquí.
+El documento maestro es `PROMPT-04-CRM.md` y el informe de referencia es `ANALISIS-CRM-REFERENTES.md`.
+Se construye por etapas: la etapa 0 (fundaciones), la etapa 1 (tenencia y RLS) y la etapa 2 (RBAC
+enforcementado, idempotencia, rate limiting, rotación de credenciales, eventos versionados, outbox
+con lease/backoff/DLQ y webhooks firmados) están construidas en local.
+**No hay migración aplicada en Neon ni deploy autorizado.**
 
 ## Puesta en marcha
 
@@ -23,10 +26,10 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest (alcances, honestidad, endpoints) |
+| `npm run test` | Vitest: 116 pruebas en 11 archivos (alcances, honestidad, endpoints, sentencias, arranque, planes, RBAC, eventos, etapa 1, etapa 2 y etapa 2 P1) |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
-| `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` |
-| `npm run check:rls` | CI: toda tabla con `tenant_id` tiene RLS y política, y prueba el aislamiento real |
+| `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0, 1, 2 y P1) |
+| `npm run check:rls` | CI: exige RLS y políticas SELECT/INSERT/UPDATE/DELETE en cada tabla con `tenant_id`, revisa GRANTs y `SECURITY DEFINER` de las diecisiete funciones de plataforma, y prueba el aislamiento real |
 | `npm run db:token` | `scripts/issue-token.mjs`, emite y revoca credenciales con scopes |
 | `npm run deploy` | `wrangler deploy` |
 
@@ -35,12 +38,40 @@ binding del Worker: **el rol dueño nunca llega a la aplicación.**
 
 ## Rutas expuestas hoy
 
+El contrato completo está en `openapi/openapi.yaml`.
+
 | Ruta | Credencial | Estado |
 |---|---|---|
 | `GET /api/health` | ninguna | vive; con la base caída responde 200 y `status: "degraded"` con el motivo |
 | `GET /api/status` | `status:read` | siete dimensiones separadas; lo no medible es `unknown` con `reason`, nunca `0` |
-| `GET /api/businesses` | `businesses:read` | no construido (etapa 1) → `ruta_no_encontrada` |
-| `GET /api/metrics` | `metrics:read` | no construido (etapa 10) → `ruta_no_encontrada` |
+| `POST /api/v1/provision` | `tenant:admin` | alta idempotente de negocio; token de **usuario** del worker de suscripciones |
+| `POST /api/v1/suspend` · `/resume` · `/deprovision` | `tenant:admin` | baja lógica; nunca borra filas |
+| `GET /api/businesses` · `/api/businesses/{external_ref}` | `businesses:read` | contadores agregados, sin datos personales |
+| `GET /api/metrics` | `metrics:read` | lo no medido sale `null` con `reason`, nunca `0` |
+| `GET /api/usage` | `usage:read` | consumo por recurso y fuente (`medido`/`simulado`/`no_medido`) |
+| `POST /api/v1/contactos` | `contacto:write` | primera escritura de dominio: RBAC, `Idempotency-Key` y 429 con `Retry-After` |
+| `POST /api/v1/tokens/rotate` · `/revoke` | `tenant:admin` | rotación en una transacción y revocación acotada al tenant |
+| `POST /api/v1/webhooks/endpoints` | `eventos:write` | alta de destino HTTPS; el secreto de firma no se guarda en la base |
+| `POST /api/v1/webhooks/inbound` | ninguno; HMAC | recepción firmada, `event_id` repetido = `duplicado:true`; nace `off` |
+| `POST /api/v1/outbox/relay` | `eventos:write` | lote con lease de 120 s, backoff `min(2^n, 86400)` y DLQ en el intento 10 |
+| `GET /api/v1/outbox/metrics` | `eventos:read` | pendientes, en proceso y profundidad de DLQ |
+
+Toda respuesta lleva `x-trace-id` y `x-ratelimit-scope`. Cuando hay tenant y el contador está activo,
+también lleva `x-ratelimit-limit`, `x-ratelimit-remaining` y `x-ratelimit-reset`. Los topes por defecto
+son 60 escrituras y 300 lecturas por minuto y se pueden cambiar con `RATE_LIMIT_WRITES` y
+`RATE_LIMIT_READS`. Los kill switches `FEATURE_OUTBOX_RELAY`, `FEATURE_WEBHOOKS_SALIENTES`,
+`FEATURE_WEBHOOKS_ENTRANTES`, `FEATURE_IDEMPOTENCIA`, `FEATURE_RATE_LIMIT` y
+`FEATURE_ROTACION_TOKENS` aceptan `on`/`off` sin deploy; los tres canales de eventos empiezan `off`.
+Ningún flag sustituye a scopes ni a la matriz RBAC.
+
+Los eventos viajan en un envelope versionado (`event_id`, `event_version`, `tenant_id`, `type`,
+`occurred_at`, `schema_url`, `data`). La firma es `v1=<HMAC-SHA256>` sobre `${timestamp}.${cuerpo}`,
+con `x-fenlora-kid` para rotar secretos y tolerancia de 300 s. `schema_url` apunta a
+`/schemas/events/v1/{tipo}.json`: **el endpoint público de esquemas no está implementado**.
+
+La tenencia, el catálogo de planes y los topes quedan persistidos en la migración `0001_tenancy.sql`,
+con `provenance: 'provisional_no_acordado'`: **no son precios acordados**. Las tarifas de Meta en COP
+siguen **NO VERIFICADAS** y no aparecen en el contrato.
 
 ## Credenciales del panel
 
@@ -53,5 +84,86 @@ Ultra Admin.
 cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
 $env:DATABASE_ADMIN_URL = "<cadena de dueño>"
 $env:TOKEN_PEPPER = "<32 bytes aleatorios>"
-node scripts/issue-token.mjs --name "Ultra Admin" --kind service --scopes "health:read,status:read,businesses:read,metrics:read"
+node scripts/issue-token.mjs --name "Ultra Admin" --kind service --scopes "health:read,status:read,businesses:read,metrics:read,usage:read,eventos:read"
 ```
+
+Para un token de **usuario** (las rutas de negocio exigen rol resuelto en `users`) hay que crear antes
+la fila de usuario y pasar ambos UUID. El rol sale de `users`, no del token:
+
+```powershell
+node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
+  --scopes "contacto:write,eventos:write,eventos:read,tenant:admin" `
+  --tenant-id "<uuid del tenant>" --user-id "<uuid de la fila en users>"
+```
+
+## Lo que solo puedes hacer tú
+
+No ejecuto nada de esto: ni migraciones en Neon, ni secretos de producción, ni deploy. Orden sugerido:
+
+1. **Cerrar decisiones de negocio** (ninguna se ha inventado): catálogo definitivo, nombres, topes y
+   precio del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**);
+   salida para negocios sin merchant Wompi; modelo de holding y `entidad_legal_id`; sharing rules, FLS,
+   territorios y `tipo_cambio`; aprobaciones y auditoría encadenada; `field_audit`, retención y
+   `legal_hold`; región de datos.
+
+2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
+   aquí). Es idempotente: `0000`, `0001`, `0002` y `0003` se registran en `crm_migrations`.
+
+   ```powershell
+   cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
+   npm run db:migrate
+   npm run check:rls
+   ```
+
+   `check:rls` pide además la contraseña del rol `crm_app`. Debe terminar con
+   `Funciones de plataforma verificadas: 17` y con el aislamiento A=1/B=0.
+
+3. **Crear el rol `crm_app` en Neon** (Settings → Roles) antes de `check:rls`, con
+   `LOGIN`, sin `SUPERUSER`, sin `BYPASSRLS`, sin propiedad de tablas. La contraseña solo vive en Neon
+   y en secretos del Worker.
+
+4. **Subir secretos al Worker**. Si aún no estás autenticado en Cloudflare, ejecuta primero
+   `npx wrangler login`. Cada valor se pega cuando el comando lo pide; no escribirlos en
+   `wrangler.toml` ni en este repo.
+
+   ```powershell
+   npx wrangler secret put DATABASE_URL
+   npx wrangler secret put TOKEN_PEPPER
+   npx wrangler secret put WEBHOOK_SIGNING_SECRET
+   npx wrangler secret put WEBHOOK_SIGNING_SECRET_PREVIOUS
+   npx wrangler secret put WEBHOOK_INBOUND_SECRET
+   npx wrangler secret put WEBHOOK_INBOUND_SECRET_PREVIOUS
+   ```
+
+   `TOKEN_PEPPER` debe ser aleatorio y estable: rotarlo invalida todas las credenciales emitidas.
+
+5. **Emitir tokens** con los comandos de la sección anterior. Guardar la clave solo en el gestor de
+   secretos de Ultra Admin; aparece una sola vez.
+
+6. **DNS en Cloudflare**: apuntar `crm.fenloravisual.com` al Worker (la ruta ya está declarada en
+   `wrangler.toml`). Este paso no tiene comando seguro universal: hazlo en el panel de Cloudflare.
+
+7. **Activar canales solo cuando quieras**, sin deploy (valores `on`/`off`):
+
+   ```powershell
+   npx wrangler secret put FEATURE_OUTBOX_RELAY
+   npx wrangler secret put FEATURE_WEBHOOKS_SALIENTES
+   npx wrangler secret put FEATURE_WEBHOOKS_ENTRANTES
+   npx wrangler secret put FEATURE_IDEMPOTENCIA
+   npx wrangler secret put FEATURE_RATE_LIMIT
+   npx wrangler secret put FEATURE_ROTACION_TOKENS
+   ```
+
+   Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
+
+8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`.
+
+9. **Comprobación posterior** al deploy, ya con token:
+
+   ```powershell
+   curl.exe https://crm.fenloravisual.com/api/health
+   curl.exe -H "Authorization: Bearer <token>" https://crm.fenloravisual.com/api/v1/outbox/metrics
+   ```
+
+   `health` debe responder 200; con la base caída responde 200 con `status: "degraded"` y un motivo.
+   Si `check:rls` o las pruebas fallan, no sigas: el fallo es una puerta de seguridad, no un aviso.

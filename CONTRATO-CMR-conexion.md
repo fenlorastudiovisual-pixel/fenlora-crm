@@ -5,17 +5,22 @@ Abierto el 2026-11-03 a pedido del chat de Ultra Admin. Todo lo de abajo está m
 `sin_construir`, nunca se infiere. No se cita código por número de línea: se ancla por ruta, tabla,
 campo o función.
 
-## 1. Estado medido hoy (etapa 0 cerrada, etapa 1 sin empezar)
+## 1. Estado medido hoy (etapas 0 y 1 construidas; sin migrar ni desplegar en producción)
 
 | Cosa | Estado |
 |---|---|
 | `GET /api/health` | **viva**, sin credencial. Con la base inaccesible devuelve 200 con `status:"degraded"` y `reason` del catálogo |
 | `GET /api/status` | **viva**, scope `status:read`. Dimensiones no construidas salen `unknown` con `reason` |
-| `GET /api/businesses` | `sin_construir` · responde `ruta_no_encontrada`, no `0` |
-| `GET /api/metrics` | `sin_construir` · idem |
-| `POST /provision`, `/suspend`, `/resume`, `/deprovision` | `sin_construir` · etapa 1 |
-| Tablas en Neon | `crm_migrations`, `api_tokens`, `audit_log` — nada más |
-| Tabla de precios, columna de plan, catálogo de funciones | **no existen** en código ni en base |
+| `GET /api/businesses` · `/api/businesses/{external_ref}` | **viva**, scope `businesses:read`. Devuelve contadores, `vence:null` con `vence_reason:"sin_fuente"` |
+| `GET /api/metrics` · `/api/usage` | **vivas**, scopes `metrics:read` y `usage:read`. Lo sin fuente es `null` con `reason`, nunca `0` |
+| `POST /api/v1/provision`, `/suspend`, `/resume`, `/deprovision` | **vivas**, scope `tenant:admin`; Token de servicio inhabilitado por `accepts()` |
+| Tablas declaradas en migraciones | etapa 0: `crm_migrations`, `api_tokens`, `audit_log`; etapa 1: `tenants`, `plan_catalog`, `usage`, `users` y el esquema de dominio |
+| Clave de plan, catálogo de funciones y topes | **persistidos** en `plan_catalog` y `tenants.plan`, con `provenance:'provisional_no_acordado'` |
+| Contrato HTTP | `openapi/openapi.yaml`; `npm run typecheck` limpio y 69 pruebas en verde |
+| Base real / deploy | **PENDIENTE**: `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `TOKEN_PEPPER` y DNS de Cloudflare sin configurar |
+
+El código está listo para la etapa 1, pero **no hay evidencia de migración aplicada ni de deploy**:
+`check:rls` solo se ha reforzado en repositorio, no ejecutado contra Neon. No se afirma lo contrario.
 
 La credencial del panel es un token de servicio de solo lectura emitido por
 `node scripts/issue-token.mjs --kind service`: el script **rechaza** cualquier scope que no termine en
@@ -42,9 +47,10 @@ funciones y topes, y deriva lo que cada negocio puede usar a partir del `plan` q
 
 ## 3. Claves de plan (respuesta a su punto a)
 
-En código **no hay ninguna clave persistida todavía** (no hay tabla de tenants ni columna de plan). La
-decisión se congela ahora, antes de etapa 1, porque etapa 1 es el primer punto donde un valor de plan
-sobrevive en una fila.
+Las claves se congelaron antes de la etapa 1 y hoy sobreviven en `tenants.plan` y en
+`plan_catalog.plan_key` (`migrations/0001_tenancy.sql`), validadas por `esPlan()` en
+`src/lib/plans.ts`. La composición y los topes son los provisionales de este contrato, con
+`provenance:'provisional_no_acordado'`: están centralizados, no son precio acordado.
 
 Tres niveles, no uno:
 
@@ -110,11 +116,16 @@ al cliente directo y el CRM solo lo reporta; en el JSON eso va con `costo: null`
 
 ## 6. Lectura del dato (respuesta a sus puntos d y e)
 
-Hoy no vive en ninguna parte: `src/db/schema.ts` solo declara `api_tokens` y `auditLog`, y
-`migrations/0000_foundations.sql` crea `crm_migrations`, `api_tokens` y `audit_log`. Búsqueda de
-`plan`, `precio`, `price`, `funcion`, `feature`, `catalog`, `tope`, `max` sobre `src/` y `migrations/`:
-**cero coincidencias**. El cable no está tendido, la fila no existe. No vamos a llegar al caso del POS
-con un JSON vacío.
+Ahora vive en `plan_catalog` (funciones y topes por plan) y en `tenants.plan`; el espejo Drizzle está
+en `src/db/schema.ts` y las validaciones en `src/lib/plans.ts`. Lo que **sigue sin existir** es un
+precio: el CRM no factura, y `PROMPT-04-CRM.md` §4.3 marca 79.000 / 149.000 / 279.000 COP como
+provisional no acordado. No se copió ninguna de esas cifras al código ni a las migraciones.
+
+Aislamiento: las doce tablas con `tenant_id` tienen RLS y políticas para cuatro operaciones;
+`crm_app` no tiene DELETE ni TRUNCATE, `audit_log` no tiene UPDATE y `api_tokens` no tiene
+INSERT/UPDATE. Las funciones de plataforma son `SECURITY DEFINER` con `search_path=public` fijo y
+`EXECUTE` revocado a `PUBLIC`. `scripts/check-rls.mjs` exige todo eso, pero **no se ha ejecutado
+contra la base real**: ahí sigue pendiente.
 
 Precio: el CRM **no mantiene constante propia**. La tabla de límites de `PROMPT-04-CRM.md` dice «Catálogo
 y precios vigentes · dueño FENLORA CATÁLOGOS · el CRM lee para cotizar, no mantiene tabla de precios
