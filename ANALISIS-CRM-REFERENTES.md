@@ -2452,14 +2452,18 @@ con version ID `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`. `GET /api/health` respond
 token respondió `401 {"ok":false,"error":"token_invalido"}`, lo que confirma que la autenticación está
 activa en producción.
 
-**NO VERIFICADO**: respuesta `200` autenticada de `/api/v1/outbox/metrics` (la clave de `Ultra Admin`
-vive solo en el gestor de secretos del dueño y no se pega en el repo), entrega real a un endpoint,
-existencia del endpoint público de esquemas (`schema_url` hoy es solo una ruta declarada), región de
-datos, titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se ha inventado.
+**verificado (28 nov 2026)**: con un token de servicio temporal emitido en la terminal del dueño y
+revocado en la misma corrida, `GET /api/v1/outbox/metrics` respondió `200` con
+`{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`. El token no se
+imprimió ni se pegó en el repo.
+
+**NO VERIFICADO**: entrega real a un endpoint de webhook, existencia del endpoint público de esquemas
+(`schema_url` hoy es solo una ruta declarada), región de datos, titularidad de Meta y tarifas de Meta en
+COP. Ninguna cifra de entrega se ha inventado.
 
 El dueño tiene la checklist manual con comandos concretos en `README.md` → «Lo que solo puedes hacer
-tú». Quedan para el dueño las decisiones abiertas y, si quiere, el `curl` autenticado con su clave.
-El código y esta documentación están subidos a `origin/main`.
+tú». Quedan para el dueño las decisiones abiertas. El código y esta documentación están subidos a
+`origin/main`.
 
 
 

@@ -118,14 +118,16 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `status: "ok"`, `version: 0.3.0-etapa2-p1` y `db_latency_ms` medido. Sin token,
   `GET /api/v1/outbox/metrics` responde `401 {"ok":false,"error":"token_invalido"}`: la puerta de
   autenticación está activa en producción.
-- **NO VERIFICADO**: respuesta `200` autenticada de `/api/v1/outbox/metrics` (requiere la clave guardada
-  en Ultra Admin, que no se pega en este repo), entrega real a un endpoint, y las decisiones de negocio
-  abiertas de la lista siguiente.
+- **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
+  respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
+  El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
+- **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
+  lista siguiente.
 
 ## Lo que solo puedes hacer tú
 
-Quedan para el dueño las decisiones de negocio y, si quiere ver el `200` autenticado, ejecutar el `curl`
-con su clave. El orden sugerido, con lo ya ejecutado marcado arriba, es:
+Quedan para el dueño las decisiones de negocio. El orden sugerido, con lo ya ejecutado marcado arriba,
+es:
 
 1. **Cerrar decisiones de negocio** (ninguna se ha inventado): catálogo definitivo, nombres, topes y
    precio del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**);
@@ -187,7 +189,8 @@ con su clave. El orden sugerido, con lo ya ejecutado marcado arriba, es:
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
    autorización del dueño.
 
-9. **Comprobación posterior** al deploy: `health` y el `401` sin token ya están verificados. Con token:
+9. **Comprobación posterior** al deploy: `health`, el `401` sin token y el `200` con token ya están
+   verificados. Comandos de referencia:
 
    ```powershell
    curl.exe https://crm.fenloravisual.com/api/health
