@@ -175,7 +175,8 @@
     const codigo = /^[A-Za-z]{3}$/.test(moneda || "") ? moneda.toUpperCase() : "";
     if (!codigo) return `${n.toLocaleString("es-CO", { maximumFractionDigits: 0 })} ${esc(moneda || "")}`.trim();
     try {
-      return new Intl.NumberFormat("es-CO", { style: "currency", currency: codigo, maximumFractionDigits: 0 }).format(n);
+      const formato = new Intl.NumberFormat("es-CO", { style: "currency", currency: codigo, maximumFractionDigits: 0 }).format(n);
+      return `${formato} ${codigo}`;
     } catch {
       return `${n.toLocaleString("es-CO", { maximumFractionDigits: 0 })} ${codigo}`;
     }

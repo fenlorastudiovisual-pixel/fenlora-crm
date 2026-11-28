@@ -43,6 +43,7 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("valor_ponderado_cents");
     expect(html).toContain("(valor × probabilidad de la etapa + 50) / 100");
     expect(html).toContain("No se convierten monedas ni se inventan tarifas.");
+    expect(html).toContain("return `${formato} ${codigo}`;");
   });
 
   it("el HTML generado coincide con su fuente y se sirve desde /app", () => {
