@@ -96,9 +96,29 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   --tenant-id "<uuid del tenant>" --user-id "<uuid de la fila en users>"
 ```
 
+## Estado de ejecución (verificado el 28 de noviembre de 2026)
+
+- **verificado**: migraciones `0000`–`0003` aplicadas en Neon; `npm run check:rls` terminó en verde con
+  19 tablas (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin
+  `BYPASSRLS` y sin propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en
+  `pg_policy.polcmd`, UPDATE se codifica como `w`, no como `u`; hay prueba de regresión.
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **116/116 en 11
+  archivos** después de la corrección.
+- **verificado**: 12 secretos presentes en el Worker (`npx wrangler secret list`): `DATABASE_URL`,
+  `TOKEN_PEPPER`, cuatro de firma de webhooks y seis flags.
+- **verificado**: token de servicio `Ultra Admin` emitido con scopes de solo lectura; la clave se guardó
+  fuera del repo y aparece una sola vez.
+- **verificado**: `crm.fenloravisual.com` dado de alta como *custom domain* de `fenlora-crm`, con
+  certificado emitido y DNS resolviendo a Cloudflare.
+- **verificado**: flags con valor explícito; canales de eventos `off`, e idempotencia, límite de tasa y
+  rotación de tokens `on`.
+- **NO VERIFICADO**: deploy, respuestas reales de `/api/health` y `/api/v1/outbox/metrics`, entrega real
+  a un endpoint, y las decisiones de negocio abiertas de la lista siguiente.
+
 ## Lo que solo puedes hacer tú
 
-No ejecuto nada de esto: ni migraciones en Neon, ni secretos de producción, ni deploy. Orden sugerido:
+Quedan para el dueño las decisiones de negocio y la autorización explícita de deploy. El orden
+sugerido, con lo ya ejecutado marcado arriba, es:
 
 1. **Cerrar decisiones de negocio** (ninguna se ha inventado): catálogo definitivo, nombres, topes y
    precio del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**);
@@ -141,9 +161,10 @@ No ejecuto nada de esto: ni migraciones en Neon, ni secretos de producción, ni 
    secretos de Ultra Admin; aparece una sola vez.
 
 6. **DNS en Cloudflare**: apuntar `crm.fenloravisual.com` al Worker (la ruta ya está declarada en
-   `wrangler.toml`). Este paso no tiene comando seguro universal: hazlo en el panel de Cloudflare.
+   `wrangler.toml`). **Ya ejecutado**: el dominio quedó activo con certificado.
 
-7. **Activar canales solo cuando quieras**, sin deploy (valores `on`/`off`):
+7. **Activar canales solo cuando quieras**, sin deploy (valores `on`/`off`). **Ya ejecutado** con los
+   valores del bloque de estado; cambiarlos no requiere deploy:
 
    ```powershell
    npx wrangler secret put FEATURE_OUTBOX_RELAY

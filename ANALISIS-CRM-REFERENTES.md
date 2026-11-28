@@ -2432,15 +2432,27 @@ También quedó **verificado**: el espejo Drizzle de `0003_events_v2.sql`, las c
 `users` (el guard necesita `user_id` y `tenant_id` para resolver el rol; antes el script solo emitía
 tokens de servicio).
 
-**NO VERIFICADO**: migración `0003` aplicada en Neon, ejecución remota de `check:rls`, secretos de
-firma y `TOKEN_PEPPER` realmente rotados, DNS, deploy, entrega real a un endpoint, existencia del
-endpoint público de esquemas (`schema_url` hoy es solo una ruta declarada), región de datos,
-titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se ha inventado.
+**verificado (28 nov 2026)**: el dueño aplicó `0000`–`0003` en Neon y corrió `npm run check:rls` en
+remoto: 19 tablas con RLS y políticas `S1/I1/U1/D1`, 17 funciones de plataforma, rol `crm_app` sin
+superusuario, sin `BYPASSRLS` y sin propiedad de tablas, con aislamiento A=1/B=0. En esa corrida se
+encontró y corrigió un defecto de la puerta: `pg_policy.polcmd` codifica UPDATE como `w`, no como `u`;
+`test/etapa1.test.ts` impide la regresión. Tras el arreglo, `npm run typecheck` quedó limpio y
+`npm run test -- --reporter=dot` dio **116/116 en 11 archivos**.
+
+También quedó **verificado**: los 12 secretos del Worker presentes en `npx wrangler secret list`
+(`DATABASE_URL`, `TOKEN_PEPPER`, cuatro de firma y seis flags); el token de servicio `Ultra Admin`
+emitido con scopes de solo lectura y guardado fuera del repo; `crm.fenloravisual.com` dado de alta como
+*custom domain* de `fenlora-crm` con certificado emitido y DNS resolviendo a Cloudflare; y los seis
+flags con valor explícito (canales de eventos `off`; idempotencia, límite de tasa y rotación `on`).
+
+**NO VERIFICADO**: deploy, respuestas reales de `/api/health` y `/api/v1/outbox/metrics`, entrega real
+a un endpoint, existencia del endpoint público de esquemas (`schema_url` hoy es solo una ruta
+declarada), región de datos, titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se
+ha inventado.
 
 El dueño tiene la checklist manual con comandos concretos en `README.md` → «Lo que solo puedes hacer
-tú»: decisiones abiertas, rol `crm_app`, `npm run db:migrate`, `npm run check:rls`, `wrangler secret
-put`, emisión de tokens, DNS, activación de flags, deploy y comprobación con `curl`. No se ejecutó
-ninguno de esos pasos. **Sin commit, sin deploy, sin migración remota.**
+tú». Quedan para el dueño las decisiones abiertas y la autorización explícita de deploy; comprobación
+final con `curl` después del deploy. Los cambios de esta etapa se suben a GitHub en el mismo paso.
 
 
 
