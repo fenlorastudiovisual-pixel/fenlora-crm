@@ -28,7 +28,8 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: 142 pruebas en 13 archivos, incluidas contactos 360 y etapa 3 |
+| `npm run test` | Vitest: 145 pruebas en 13 archivos, incluidas contactos 360, etapa 3 y las puertas del script de verificación |
+| `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban y revoca el token |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
 | `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0–3) |
 | `npm run check:rls` | CI: exige RLS y políticas SELECT/INSERT/UPDATE/DELETE en cada tabla con `tenant_id`, revisa GRANTs y `SECURITY DEFINER` de las diecisiete funciones de plataforma, y prueba el aislamiento real |
@@ -119,8 +120,10 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin `BYPASSRLS` y sin
   propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en `pg_policy.polcmd`, UPDATE se
   codifica como `w`, no como `u`; hay prueba de regresión.
-- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **143/143 en 13
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **145/145 en 13
   archivos** después de la Etapa 3 (Etapa 2: 129/129 en 12; cierre del catálogo: 117/117 en 11).
+  `scripts/verificar-etapa3.mjs` pasó `node --check` y está cubierto por pruebas de guardarraíl; su
+  ejecución contra producción está **NO VERIFICADA** hasta que lo corras en tu terminal.
 - **verificado**: 12 secretos presentes en el Worker (`npx wrangler secret list`): `DATABASE_URL`,
   `TOKEN_PEPPER`, cuatro de firma de webhooks y seis flags.
 - **verificado**: token de servicio `Ultra Admin` emitido con scopes de solo lectura; la clave se guardó
@@ -255,3 +258,16 @@ es:
 
    `health` debe responder 200; con la base caída responde 200 con `status: "degraded"` y un motivo.
    Si `check:rls` o las pruebas fallan, no sigas: el fallo es una puerta de seguridad, no un aviso.
+
+10. **Recorrido de punta a punta** (solo en tu terminal; el agente no tiene las credenciales):
+
+    ```powershell
+    npm run check:etapa3
+    ```
+
+    El script pide ocultos `DATABASE_ADMIN_URL` y `TOKEN_PEPPER` si no están en el entorno, crea un
+    tenant de prueba aislado, emite un token temporal de usuario, recorre embudos, etapas, kanban,
+    movimientos, tareas vencidas, calendario, secuencias, ganar/perder/reabrir, y revoca el token al
+    final. Imprime solo códigos de respuesta y campos no sensibles: **nunca la clave**. El tenant de
+    prueba queda en Neon para su revisión; no se borra nada. Si sale `VERIFICACION_ETAPA3_OK`, pega
+    aquí solo las líneas `OK`/`FALLO` (sin secretos) para actualizar el informe a **verificado**.

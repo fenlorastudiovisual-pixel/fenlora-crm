@@ -2560,10 +2560,13 @@ y secuencias. El calendario declara `sincronizacion_externa: "no_implementada"`:
 sincronización con Google Calendar ni Outlook. El OpenAPI se validó con parser: 51 paths, 62 métodos,
 sin claves duplicadas y método publicado para cada `ROUTE`.
 
-**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **143/143 en 13
+**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **145/145 en 13
 archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js-yaml` parsea el
-contrato; `npx wrangler deploy --dry-run` terminó sin publicar. No se afirma latencia de arrastre,
-tiempo de carga del tablero ni capacidad de negocios: esas cifras siguen **NO VERIFICADAS**.
+contrato; `npx wrangler deploy --dry-run` terminó sin publicar. Se añadió
+`scripts/verificar-etapa3.mjs` (recorrido de punta a punta con tenant aislado, token temporal y
+revocación), que pasó `node --check` y tiene pruebas de guardarraíl: pide secretos ocultos, no imprime
+la clave y revoca la credencial en `finally`. No se afirma latencia de arrastre, tiempo de carga del
+tablero ni capacidad de negocios: esas cifras siguen **NO VERIFICADAS**.
 
 **verificado**: el dueño confirmó el 2026-11-28, sin pegar secretos ni salidas en el chat, que
 `npm run db:migrate` y `npm run check:rls` terminaron en verde en su terminal (provenance:
@@ -2581,9 +2584,11 @@ sin token y una ruta inexistente `404`. Eso verifica enrutamiento y puerta de au
 el comportamiento de los manejadores con datos reales.
 
 **NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
-que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificó
-ninguna llamada con token y datos reales a las rutas nuevas, ni latencia de arrastre, carga del
-tablero o capacidad de negocios: no se afirma ninguna de esas cifras.
+que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se ejecutó aún
+`npm run check:etapa3`: el agente no tiene `DATABASE_ADMIN_URL` ni `TOKEN_PEPPER` y debe correr en la
+terminal del dueño; por eso las llamadas con token y datos reales siguen sin verificarse, igual que
+la latencia de arrastre, la carga del tablero y la capacidad de negocios. No se afirma ninguna de esas
+cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de

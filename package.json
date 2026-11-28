@@ -14,6 +14,7 @@
     "db:crear-rol": "node scripts/crear-rol-app.mjs",
     "db:token": "node scripts/issue-token.mjs",
     "check:rls": "node scripts/check-rls.mjs",
+    "check:etapa3": "node scripts/verificar-etapa3.mjs",
     "check:secrets": "node scripts/check-no-secrets.mjs"
   },
   "dependencies": {

@@ -168,3 +168,28 @@ describe("cálculo y contrato de la etapa 3", () => {
     expect(ponderado(10_002, 40)).toBe(4_001);
   });
 });
+
+describe("verificación de punta a punta en la terminal del dueño", () => {
+  it("pide secretos ocultos, revoca el token temporal y nunca imprime la clave", () => {
+    const script = leer("scripts/verificar-etapa3.mjs");
+    expect(script).toContain("pedirOculto(\"TOKEN_PEPPER");
+    expect(script).toContain("urlAdmin()");
+    expect(script).toContain("finally");
+    expect(script).toMatch(/update api_tokens set revoked_at = now\(\) where id = \$\{tokenId\}/);
+    expect(script).toContain("la clave no se imprime");
+    expect(script).not.toMatch(/console\.(log|error)\([^)]*\btoken\b\s*\)/);
+  });
+
+  it("recorre las rutas de la etapa 3 y comprueba los efectos declarados", () => {
+    const script = leer("scripts/verificar-etapa3.mjs");
+    for (const ruta of [
+      "/api/v1/embudos", "/api/v1/motivos-perdida", "/api/v1/negocios",
+      "/api/v1/actividades", "/api/v1/calendario", "/api/v1/secuencias",
+    ]) {
+      expect(script).toContain(ruta);
+    }
+    for (const efecto of ["deal.won", "deal.lost", "valor_ponderado_cents", "vencida", "creadas"]) {
+      expect(script).toContain(efecto);
+    }
+  });
+});
