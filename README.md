@@ -201,9 +201,9 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   confirmación directa del dueño). Las Etapas 2 y 3 quedaron desplegadas en la versión indicada arriba.
 - **NO VERIFICADO**: las cifras exactas tras `0005` + `0006` (**26 tablas y 20 funciones** con
   `S1/I1/U1/D1`) siguen siendo **declaradas**: la salida del `check:rls` no se compartió en esta sesión.
-  Tampoco se verificó una llamada con token y datos reales a las rutas nuevas, ni la ejecución del SQL
-  contra un motor local (no hay Postgres ni daemon de Docker disponibles aquí). No se afirma latencia
-  ni capacidad.
+  Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker disponibles
+  aquí). En cambio, las llamadas con token y datos reales a las rutas nuevas sí quedaron **verificadas**
+  con `VERIFICACION_ETAPA3_OK`. No se afirma latencia ni capacidad.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
