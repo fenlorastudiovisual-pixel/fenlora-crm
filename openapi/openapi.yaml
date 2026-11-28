@@ -9,9 +9,9 @@ info:
     no tiene fuente se devuelve como `null` acompañado de una razón; nunca como cero.
 
     Convención de verdad: el dueño confirmó el 28-nov-2026 las funciones y los topes de los planes
-    `inicio`, `pro` y `equipo` (`confirmado_dueno_2026-11-28`). El nombre y el precio siguen siendo de
-    Ultra Admin y **NO VERIFICADOS** aquí. Las tarifas de Meta en COP están **NO VERIFICADAS** y no se
-    publican en este contrato.
+    `inicio`, `pro` y `equipo` (`confirmado_dueno_2026-11-28`). El nombre y el precio los decide el dueño
+    y están **NO VERIFICADOS** aquí; Ultra Admin es su sistema propio, no un tercero que fija tarifas.
+    Las tarifas de Meta en COP están **NO VERIFICADAS** y no se publican en este contrato.
   contact:
     name: FENLORA
 servers:

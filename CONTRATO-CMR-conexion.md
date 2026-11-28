@@ -5,6 +5,12 @@ Abierto el 2026-11-03 a pedido del chat de Ultra Admin. Todo lo de abajo está m
 `sin_construir`, nunca se infiere. No se cita código por número de línea: se ancla por ruta, tabla,
 campo o función.
 
+**Aclaración de modelo (28-nov-2026):** Ultra Admin es un **sistema propio del dueño** donde quedan
+alojados y se conectan todos sus sistemas; no es un proveedor ni un tercero que impone precios. Cuando
+`PROMPT-04-CRM.md` dice que Ultra Admin es «dueño» de planes o suscripción, significa que esos datos se
+gestionan en la plataforma del dueño. Las decisiones comerciales las toma el dueño; el CRM solo aplica
+topes y publica su catálogo para que Ultra Admin lo lea.
+
 ## 1. Estado medido hoy (etapas 0 y 1 construidas; sin migrar ni desplegar en producción)
 
 | Cosa | Estado |
@@ -15,7 +21,7 @@ campo o función.
 | `GET /api/metrics` · `/api/usage` | **vivas**, scopes `metrics:read` y `usage:read`. Lo sin fuente es `null` con `reason`, nunca `0` |
 | `POST /api/v1/provision`, `/suspend`, `/resume`, `/deprovision` | **vivas**, scope `tenant:admin`; Token de servicio inhabilitado por `accepts()` |
 | Tablas declaradas en migraciones | etapa 0: `crm_migrations`, `api_tokens`, `audit_log`; etapa 1: `tenants`, `plan_catalog`, `usage`, `users` y el esquema de dominio |
-| Clave de plan, catálogo de funciones y topes | **persistidos** en `plan_catalog` y `tenants.plan`; funciones y topes confirmados por el dueño con `provenance:'confirmado_dueno_2026-11-28'` (`0004`), nombre y precio siguen siendo de Ultra Admin |
+| Clave de plan, catálogo de funciones y topes | **persistidos** en `plan_catalog` y `tenants.plan`; funciones y topes confirmados por el dueño con `provenance:'confirmado_dueno_2026-11-28'` (`0004`), nombre y precio los decide el dueño y siguen **NO VERIFICADOS** |
 | Contrato HTTP | `openapi/openapi.yaml`; `npm run typecheck` limpio y 69 pruebas en verde |
 | Base real / deploy | **verificado**: migraciones aplicadas en Neon, `check:rls` en verde, 12 secretos en el Worker, DNS activo y Worker desplegado en `crm.fenloravisual.com` |
 
@@ -30,21 +36,23 @@ aunque la fila exista (`accepts()` en `src/lib/auth.ts`). No hay `x-admin-key` e
 
 ## 2. Reparto por campo — un campo, un escritor
 
-Objeción aceptada y resuelta: en `PROMPT-04-CRM.md` la tabla de límites dice que Ultra Admin es dueño de
-«Identidad del negocio, planes, suscripción, suspensión» y que el CRM **no tiene pantalla de planes**.
-Eso no choca con su decisión 2 porque son **objetos distintos**:
+Objeción aceptada y resuelta: en `PROMPT-04-CRM.md` la tabla de límites asigna a Ultra Admin la
+«Identidad del negocio, planes, suscripción, suspensión» y dice que el CRM **no tiene pantalla de
+planes**. Como Ultra Admin es sistema propio del dueño, eso no choca con su decisión 2: son
+**objetos distintos** y el escritor de negocio es siempre el dueño, no un tercero:
 
 | Campo | Escritor único | Lector |
 |---|---|---|
-| `nombre` y `precio` del plan | **Ultra Admin** | CRM (para cotizar, nunca para facturar) |
-| `plan` asignado a un tenant | **Ultra Admin** (llega en el cuerpo de `POST /provision` y en la lectura de la suscripción) | CRM |
+| `nombre` y `precio` del plan | **Dueño** (gestionado en Ultra Admin, su sistema propio) | CRM (para cotizar, nunca para facturar) |
+| `plan` asignado a un tenant | **Dueño**, vía Ultra Admin (llega en `POST /provision` y en la lectura de la suscripción) | CRM |
 | `funciones` por plan (el mapa id→nivel) | **CRM** (panel del CRM) | Ultra Admin en lectura, declarando origen |
 | `tope` por plan (usuarios, contactos, mensajes, tokens) | **CRM** (es el que lo aplica) | Ultra Admin en lectura |
 | `estado` del tenant (`activo`/`suspendido`) | Worker `pagos-suscripciones` | CRM, que obedece |
 
 Consecuencia que hay que decir en voz alta: el panel del CRM **no va a tener una pantalla donde se
 cuelga un plan a un cliente**, ni donde se toca un precio. Lo que edita el CRM es el catálogo propio de
-funciones y topes, y deriva lo que cada negocio puede usar a partir del `plan` que Ultra Admin escribió.
+funciones y topes, y deriva lo que cada negocio puede usar a partir del `plan` que el dueño gestiona en
+Ultra Admin, su plataforma.
 
 ## 3. Claves de plan (respuesta a su punto a)
 
@@ -52,7 +60,8 @@ Las claves se congelaron antes de la etapa 1 y hoy sobreviven en `tenants.plan` 
 `plan_catalog.plan_key` (`migrations/0001_tenancy.sql`), validadas por `esPlan()` en
 `src/lib/plans.ts`. La composición y los topes son los de este contrato; el dueño los confirmó el
 28-nov-2026 y `migrations/0004_catalogo_confirmado.sql` cambió la provenance a
-`'confirmado_dueno_2026-11-28'`. Eso **no fija precio**: nombre y precio siguen siendo de Ultra Admin.
+`'confirmado_dueno_2026-11-28'`. Eso **no fija precio**: nombre y precio los decide el dueño y están
+**NO VERIFICADOS** en este CRM.
 
 Tres niveles, no uno:
 

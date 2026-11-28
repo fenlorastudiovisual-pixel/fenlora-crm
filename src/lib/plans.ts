@@ -1,6 +1,7 @@
-// Contrato de planes. Ultra Admin es dueño de nombre y precio; el CRM es dueño de funciones y topes.
-// El dueño confirmó las funciones y los topes el 28-nov-2026. El precio sigue siendo de Ultra Admin y
-// queda NO VERIFICADO aquí: nadie factura con los valores de este archivo.
+// Ultra Admin es un sistema propio del dueño donde se alojan y conectan sus sistemas; no es un
+// tercero que fija tarifas. El dueño decide nombre y precio; el CRM administra funciones y topes.
+// Funciones y topes confirmados el 28-nov-2026; nombre y precio NO VERIFICADOS aquí: nadie factura
+// con los valores de este archivo.
 
 export const PLAN_KEYS = ["inicio", "pro", "equipo"] as const;
 export type PlanKey = (typeof PLAN_KEYS)[number];

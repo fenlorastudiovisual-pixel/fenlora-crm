@@ -1,7 +1,8 @@
 # FENLORA CRM
 
 CRM multi-tenant de ventas, servicio al cliente y campañas. Sistema independiente del parque
-Fenlora: **Ultra Admin no es un cliente al que llamamos, es un panel que nos lee.**
+Fenlora: **Ultra Admin no es un cliente al que llamamos: es el sistema propio donde quedan alojados y
+se conectan todos los sistemas del dueño.** Para el CRM es un panel que lo lee con un token de solo lectura.
 
 El documento maestro es `PROMPT-04-CRM.md` y el informe de referencia es `ANALISIS-CRM-REFERENTES.md`.
 Se construye por etapas: la etapa 0 (fundaciones), la etapa 1 (tenencia y RLS) y la etapa 2 (RBAC
@@ -71,9 +72,10 @@ con `x-fenlora-kid` para rotar secretos y tolerancia de 300 s. `schema_url` apun
 
 La tenencia y los topes iniciales quedan persistidos en `0001_tenancy.sql`; el dueño **confirmó** el
 28-nov-2026 las funciones y los topes de `inicio`, `pro` y `equipo`, y la migración `0004_catalogo_confirmado.sql`
-pasó la provenance a `'confirmado_dueno_2026-11-28'`. El nombre y el precio siguen siendo de Ultra Admin
-y **NO VERIFICADOS** en este CRM: nadie factura con esos valores. Las tarifas de Meta en COP continúan
-**NO VERIFICADAS** y no aparecen en el contrato.
+pasó la provenance a `'confirmado_dueno_2026-11-28'`. El nombre y el precio los decide el dueño y están
+**NO VERIFICADOS** en este CRM: nadie factura con esos valores. Ultra Admin es el sistema propio donde
+se gestionan y desde donde el CRM es leído; no es un tercero que fija tarifas. Las tarifas de Meta en COP
+continúan **NO VERIFICADAS** y no aparecen en el contrato.
 
 ## Credenciales del panel
 
@@ -115,8 +117,8 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: flags con valor explícito; canales de eventos `off`, e idempotencia, límite de tasa y
   rotación de tokens `on`.
 - **verificado**: el dueño confirmó funciones y topes de `inicio`, `pro` y `equipo`; la provenance pasa
-  a `confirmado_dueno_2026-11-28` con la migración `0004`. Nombre y precio siguen siendo de Ultra Admin
-  y **NO VERIFICADOS**.
+  a `confirmado_dueno_2026-11-28` con la migración `0004`. Nombre y precio los decide el dueño y están
+  **NO VERIFICADOS**.
 - **verificado**: `npm run deploy` publicó `fenlora-crm` en `crm.fenloravisual.com` y en
   `https://fenlora-crm.fenlorastudiovisual.workers.dev`; versión `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
 - **verificado**: `GET https://crm.fenloravisual.com/api/health` responde `200` con
@@ -135,7 +137,7 @@ Quedan para el dueño las decisiones de negocio. El orden sugerido, con lo ya ej
 es:
 
 1. **Cerrar decisiones de negocio** (ninguna se ha inventado): **ya confirmado** el catálogo de
-   funciones y topes por plan; siguen abiertos el nombre y precio definitivos de Ultra Admin y el precio
+   funciones y topes por plan; siguen abiertos el nombre y precio definitivos que decide el dueño y el precio
    del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**); salida para
    negocios sin merchant Wompi; modelo de holding y `entidad_legal_id`; sharing rules, FLS, territorios
    y `tipo_cambio`; aprobaciones y auditoría encadenada; `field_audit`, retención y `legal_hold`;

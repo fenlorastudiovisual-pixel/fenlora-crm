@@ -2476,9 +2476,10 @@ emite el CRM pasa de `provisional_no_acordado` a `confirmado_dueno_2026-11-28`, 
 `0004_catalogo_confirmado.sql` alinea los valores por defecto y las filas ya persistidas sin tocar
 datos de negocio ni tarifas. `test/planes.test.ts` y `test/etapa1.test.ts` cubren el cambio.
 
-**NO VERIFICADO**: el nombre visible y el precio definitivos siguen siendo competencia de Ultra Admin;
-las cifras COP que aparecen en el contrato como provisionales no se han verificado ni se usan para
-facturar. Tampoco está acordado el precio del exceso. Las secciones anteriores conservan el marcador
+**NO VERIFICADO**: el nombre visible y el precio definitivos los decide el dueño (Ultra Admin es su
+sistema propio donde se gestionan, no un tercero que fija tarifas); las cifras COP que aparecen en el
+contrato como provisionales no se han verificado ni se usan para facturar. Tampoco está acordado el
+precio del exceso. Las secciones anteriores conservan el marcador
 `provisional_no_acordado` como registro histórico del momento en que se escribieron; este apéndice es
 el estado vigente.
 
