@@ -69,9 +69,11 @@ Los eventos viajan en un envelope versionado (`event_id`, `event_version`, `tena
 con `x-fenlora-kid` para rotar secretos y tolerancia de 300 s. `schema_url` apunta a
 `/schemas/events/v1/{tipo}.json`: **el endpoint público de esquemas no está implementado**.
 
-La tenencia, el catálogo de planes y los topes quedan persistidos en la migración `0001_tenancy.sql`,
-con `provenance: 'provisional_no_acordado'`: **no son precios acordados**. Las tarifas de Meta en COP
-siguen **NO VERIFICADAS** y no aparecen en el contrato.
+La tenencia y los topes iniciales quedan persistidos en `0001_tenancy.sql`; el dueño **confirmó** el
+28-nov-2026 las funciones y los topes de `inicio`, `pro` y `equipo`, y la migración `0004_catalogo_confirmado.sql`
+pasó la provenance a `'confirmado_dueno_2026-11-28'`. El nombre y el precio siguen siendo de Ultra Admin
+y **NO VERIFICADOS** en este CRM: nadie factura con esos valores. Las tarifas de Meta en COP continúan
+**NO VERIFICADAS** y no aparecen en el contrato.
 
 ## Credenciales del panel
 
@@ -112,6 +114,9 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   certificado emitido y DNS resolviendo a Cloudflare.
 - **verificado**: flags con valor explícito; canales de eventos `off`, e idempotencia, límite de tasa y
   rotación de tokens `on`.
+- **verificado**: el dueño confirmó funciones y topes de `inicio`, `pro` y `equipo`; la provenance pasa
+  a `confirmado_dueno_2026-11-28` con la migración `0004`. Nombre y precio siguen siendo de Ultra Admin
+  y **NO VERIFICADOS**.
 - **verificado**: `npm run deploy` publicó `fenlora-crm` en `crm.fenloravisual.com` y en
   `https://fenlora-crm.fenlorastudiovisual.workers.dev`; versión `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
 - **verificado**: `GET https://crm.fenloravisual.com/api/health` responde `200` con
@@ -129,14 +134,15 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 Quedan para el dueño las decisiones de negocio. El orden sugerido, con lo ya ejecutado marcado arriba,
 es:
 
-1. **Cerrar decisiones de negocio** (ninguna se ha inventado): catálogo definitivo, nombres, topes y
-   precio del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**);
-   salida para negocios sin merchant Wompi; modelo de holding y `entidad_legal_id`; sharing rules, FLS,
-   territorios y `tipo_cambio`; aprobaciones y auditoría encadenada; `field_audit`, retención y
-   `legal_hold`; región de datos.
+1. **Cerrar decisiones de negocio** (ninguna se ha inventado): **ya confirmado** el catálogo de
+   funciones y topes por plan; siguen abiertos el nombre y precio definitivos de Ultra Admin y el precio
+   del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**); salida para
+   negocios sin merchant Wompi; modelo de holding y `entidad_legal_id`; sharing rules, FLS, territorios
+   y `tipo_cambio`; aprobaciones y auditoría encadenada; `field_audit`, retención y `legal_hold`;
+   región de datos.
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
-   aquí). Es idempotente: `0000`, `0001`, `0002` y `0003` se registran en `crm_migrations`.
+   aquí). Es idempotente: `0000`, `0001`, `0002`, `0003` y `0004` se registran en `crm_migrations`.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"

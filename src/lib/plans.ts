@@ -1,11 +1,13 @@
 // Contrato de planes. Ultra Admin es dueño de nombre y precio; el CRM es dueño de funciones y topes.
-// Los valores de abajo son los provisionales de CONTRATO-CMR-conexion.md §3-5: están centralizados
-// aquí y llevan provenance explicita. No son precio de lista y nadie debe facturar con ellos.
+// El dueño confirmó las funciones y los topes el 28-nov-2026. El precio sigue siendo de Ultra Admin y
+// queda NO VERIFICADO aquí: nadie factura con los valores de este archivo.
 
 export const PLAN_KEYS = ["inicio", "pro", "equipo"] as const;
 export type PlanKey = (typeof PLAN_KEYS)[number];
 
+// Valor heredado: solo puede aparecer en filas anteriores a la migración 0004. Ya no se emite.
 export const PROVISIONAL = "provisional_no_acordado";
+export const CATALOGO_CONFIRMADO = "confirmado_dueno_2026-11-28";
 
 export const CORE_FEATURES = [
   "contactos",
@@ -146,10 +148,10 @@ export function resolverTopes(opciones: {
   };
 
   if (validarTopes(opciones.catalogo)) {
-    return { caps: opciones.catalogo, fuente: "catalogo", provenance: PROVISIONAL };
+    return { caps: opciones.catalogo, fuente: "catalogo", provenance: CATALOGO_CONFIRMADO };
   }
   if (validarTopes(opciones.cache)) {
-    return { caps: opciones.cache, fuente: "cache", provenance: PROVISIONAL };
+    return { caps: opciones.cache, fuente: "cache", provenance: CATALOGO_CONFIRMADO };
   }
-  return { caps: topesDe("inicio"), fuente: "default_mas_bajo", provenance: PROVISIONAL };
+  return { caps: topesDe("inicio"), fuente: "default_mas_bajo", provenance: CATALOGO_CONFIRMADO };
 }

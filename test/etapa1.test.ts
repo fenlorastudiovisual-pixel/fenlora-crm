@@ -103,11 +103,19 @@ describe("migración de tenencia", () => {
     expect(sql).toContain("v_antes = v_despues");
   });
 
-  it("los topes provisionales están en la base, no en un precio inventado", () => {
+  it("los topes iniciales están en la base, no en un precio inventado", () => {
     expect(sql).toContain("'provisional_no_acordado'");
     expect(sql).toContain('"tokens_ia_mes":300000');
     expect(sql).not.toContain("79000");
     expect(sql).not.toContain("149000");
+  });
+
+  it("la migración 0004 confirma catálogo sin fijar tarifas", () => {
+    const confirmada = leer("migrations/0004_catalogo_confirmado.sql");
+    expect(confirmada).toContain("'confirmado_dueno_2026-11-28'");
+    expect(confirmada).toContain("where plan_provenance = 'provisional_no_acordado'");
+    expect(confirmada).toContain("where provenance = 'provisional_no_acordado'");
+    expect(confirmada).not.toMatch(/79\.?000|149\.?000|279\.?000/);
   });
 });
 
@@ -131,7 +139,7 @@ describe("contrato HTTP de la etapa 1", () => {
       const ruta = r.path.replace("{external_ref}", "{external_ref}");
       expect(spec).toContain(`  ${ruta}:`);
     }
-    expect(spec).toContain("provisional_no_acordado");
+    expect(spec).toContain("confirmado_dueno_2026-11-28");
     expect(spec).toContain("NO VERIFICADAS");
   });
 

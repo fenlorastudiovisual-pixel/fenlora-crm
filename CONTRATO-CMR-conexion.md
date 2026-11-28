@@ -15,12 +15,13 @@ campo o función.
 | `GET /api/metrics` · `/api/usage` | **vivas**, scopes `metrics:read` y `usage:read`. Lo sin fuente es `null` con `reason`, nunca `0` |
 | `POST /api/v1/provision`, `/suspend`, `/resume`, `/deprovision` | **vivas**, scope `tenant:admin`; Token de servicio inhabilitado por `accepts()` |
 | Tablas declaradas en migraciones | etapa 0: `crm_migrations`, `api_tokens`, `audit_log`; etapa 1: `tenants`, `plan_catalog`, `usage`, `users` y el esquema de dominio |
-| Clave de plan, catálogo de funciones y topes | **persistidos** en `plan_catalog` y `tenants.plan`, con `provenance:'provisional_no_acordado'` |
+| Clave de plan, catálogo de funciones y topes | **persistidos** en `plan_catalog` y `tenants.plan`; funciones y topes confirmados por el dueño con `provenance:'confirmado_dueno_2026-11-28'` (`0004`), nombre y precio siguen siendo de Ultra Admin |
 | Contrato HTTP | `openapi/openapi.yaml`; `npm run typecheck` limpio y 69 pruebas en verde |
-| Base real / deploy | **PENDIENTE**: `DATABASE_ADMIN_URL`, `DATABASE_URL_APP`, `TOKEN_PEPPER` y DNS de Cloudflare sin configurar |
+| Base real / deploy | **verificado**: migraciones aplicadas en Neon, `check:rls` en verde, 12 secretos en el Worker, DNS activo y Worker desplegado en `crm.fenloravisual.com` |
 
-El código está listo para la etapa 1, pero **no hay evidencia de migración aplicada ni de deploy**:
-`check:rls` solo se ha reforzado en repositorio, no ejecutado contra Neon. No se afirma lo contrario.
+El código pasó la etapa 1 y el P1 con `check:rls` ejecutado contra Neon, `health` en `200` y
+`/api/v1/outbox/metrics` verificado con token y sin token. Lo que todavía no tiene fuente se devuelve
+`null` con `reason`, nunca como cero.
 
 La credencial del panel es un token de servicio de solo lectura emitido por
 `node scripts/issue-token.mjs --kind service`: el script **rechaza** cualquier scope que no termine en
@@ -49,8 +50,9 @@ funciones y topes, y deriva lo que cada negocio puede usar a partir del `plan` q
 
 Las claves se congelaron antes de la etapa 1 y hoy sobreviven en `tenants.plan` y en
 `plan_catalog.plan_key` (`migrations/0001_tenancy.sql`), validadas por `esPlan()` en
-`src/lib/plans.ts`. La composición y los topes son los provisionales de este contrato, con
-`provenance:'provisional_no_acordado'`: están centralizados, no son precio acordado.
+`src/lib/plans.ts`. La composición y los topes son los de este contrato; el dueño los confirmó el
+28-nov-2026 y `migrations/0004_catalogo_confirmado.sql` cambió la provenance a
+`'confirmado_dueno_2026-11-28'`. Eso **no fija precio**: nombre y precio siguen siendo de Ultra Admin.
 
 Tres niveles, no uno:
 
@@ -64,8 +66,9 @@ Clave en minúscula, sin acentos, sin espacio, sin prefijo `crm-` (la fila ya vi
 `basico` **no** es una clave nuestra. El valor que midieron en `service_plans` (`basico 30000`) no
 corresponde a ningún nivel nuestro y es un placeholder de ustedes; en `PROMPT-04-CRM.md` §4.3 los tres
 niveles están en 79.000 / 149.000 / 279.000 COP y marcados **explícitamente como provisionales, precio
-no acordado por el dueño**. Reciben `provenance:'provisional_no_acordado'` hasta que el dueño cierre
-catálogo.
+no acordado por el dueño**. El dueño cerró catálogo de funciones y topes, no esos precios: la provenance
+de `plan_catalog` y `tenants` pasó a `'confirmado_dueno_2026-11-28'`; las cifras de COP siguen siendo
+**NO VERIFICADAS** y no se usan para facturar desde el CRM.
 
 ## 4. Funciones con id estable (respuesta a su punto b)
 

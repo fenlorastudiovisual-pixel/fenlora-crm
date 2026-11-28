@@ -2465,5 +2465,22 @@ El dueño tiene la checklist manual con comandos concretos en `README.md` → «
 tú». Quedan para el dueño las decisiones abiertas. El código y esta documentación están subidos a
 `origin/main`.
 
+---
+
+## V.12 · Cierre del catálogo de planes (2026-11-28)
+
+**verificado**: el dueño eligió confirmar los planes provisionales. Quedan acordadas las tres claves
+congeladas (`inicio`, `pro`, `equipo`), la composición de funciones y los topes de usuarios, números de
+WhatsApp, contactos, mensajes y tokens de IA ya centralizados en `src/lib/plans.ts`. La provenance que
+emite el CRM pasa de `provisional_no_acordado` a `confirmado_dueno_2026-11-28`, y la migración
+`0004_catalogo_confirmado.sql` alinea los valores por defecto y las filas ya persistidas sin tocar
+datos de negocio ni tarifas. `test/planes.test.ts` y `test/etapa1.test.ts` cubren el cambio.
+
+**NO VERIFICADO**: el nombre visible y el precio definitivos siguen siendo competencia de Ultra Admin;
+las cifras COP que aparecen en el contrato como provisionales no se han verificado ni se usan para
+facturar. Tampoco está acordado el precio del exceso. Las secciones anteriores conservan el marcador
+`provisional_no_acordado` como registro histórico del momento en que se escribieron; este apéndice es
+el estado vigente.
+
 
 

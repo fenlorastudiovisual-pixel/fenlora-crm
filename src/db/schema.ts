@@ -73,7 +73,7 @@ export const tenants = pgTable(
     plan: text("plan").$type<"inicio" | "pro" | "equipo">().notNull(),
     estado: text("estado").$type<"activo" | "suspendido" | "baja">().notNull().default("activo"),
     nicheId: text("niche_id"),
-    planProvenance: text("plan_provenance").notNull().default("provisional_no_acordado"),
+    planProvenance: text("plan_provenance").notNull().default("confirmado_dueno_2026-11-28"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     suspendedAt: timestamp("suspended_at", { withTimezone: true }),
