@@ -167,8 +167,14 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `crm_cerrar_negocio` como dueño y como `crm_app`, mientras el insert en `eventos_outbox` respondió
   `OK`. Causa raíz: la función de `0006` escribía `p_valor` en el historial y en la bitácora, pero el
   parámetro declarado es `p_valor_cents`. Corregido en `0006` y en la nueva migración
-  `0007_cierre_valor_cents.sql`, con guardarraíles. **0007 está NO VERIFICADA en Neon**: requiere
-  que lo apliques en tu terminal; no hay redeploy pendiente porque el Worker no cambió.
+  `0007_cierre_valor_cents.sql`, con guardarraíles.
+- **verificado**: el dueño autorizó y aplicó `0007_cierre_valor_cents.sql` en Neon (`3 sentencias en
+  una transacción`). La tercera corrida de `check:etapa3` pasó las 23 comprobaciones previas y también
+  `POST /api/v1/negocios/{id}/ganar` `200`, `deal.won` en la outbox y `GET /api/v1/negocios/{id}`
+  `200`. El token se revocó al final. No hubo redeploy: el Worker no cambió.
+- **NO VERIFICADO**: la aserción del script leyó `valor_cents` donde la ficha Drizzle devuelve
+  `valorCents`, así que se detuvo antes de `reabrir` y `perder` y no imprimió
+  `VERIFICACION_ETAPA3_OK`. Corregido y publicado (`cb3e390`); falta repetir `check:etapa3`.
 - **verificado**: el dueño autorizó el redeploy de la corrección. `npm run deploy` publicó la versión
   `73c8972f-5ddc-4f02-80fd-e3e60c7c343b` con `APP_VERSION` `0.4.1-etapa3`. `GET /api/health` responde
   `200` con `status: "ok"` y esa versión; esquemas `deal.won`/`deal.lost` `200`, inexistente `404`,
@@ -210,9 +216,9 @@ es:
    región de datos.
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
-   aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0006`, incluidas
-   `0005_contactos360.sql` y `0006_embudo_actividades.sql`. **Pendiente de tu autorización**:
-   `0007_cierre_valor_cents.sql`, que corrige el cierre atómico detectado con `diag:cierre`.
+   aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0007`, incluidas
+   `0005_contactos360.sql`, `0006_embudo_actividades.sql` y `0007_cierre_valor_cents.sql`, esta última
+   con autorización explícita y `3 sentencias en una transacción`.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"

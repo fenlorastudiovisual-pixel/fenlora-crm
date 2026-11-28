@@ -2609,11 +2609,19 @@ solo tradujo el error a `503 base_inaccesible`. Corregido en `0006` y en la nuev
 `0007_cierre_valor_cents.sql`, con pruebas que prohíben el nombre inexistente. No hace falta redeploy:
 el código del Worker no cambió.
 
-**NO VERIFICADO**: `0007_cierre_valor_cents.sql` todavía no se aplicó en Neon; requiere autorización
-del dueño. El resultado exacto del `check:rls` posterior no se compartió en esta sesión, así que
-**26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron el
-cierre ni las comprobaciones posteriores a él (reabrir y perder), ni la latencia de arrastre, la carga
-del tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
+**verificado**: el dueño autorizó y aplicó `0007` en Neon (`3 sentencias en una transacción`). La
+tercera corrida de `check:etapa3` repitió las 23 comprobaciones previas y añadió `OK` en
+`POST /api/v1/negocios/{id}/ganar` `200`, en `deal.won` en la outbox y en
+`GET /api/v1/negocios/{id}` `200`. El token se revocó al final. La aserción siguiente comparó
+`valor_cents` contra la ficha Drizzle, que devuelve `valorCents`; el script se detuvo ahí, antes de
+`reabrir` y `perder`, y no imprimió `VERIFICACION_ETAPA3_OK`. Corregido para aceptar ambos casing y
+publicado como `cb3e390`.
+
+**NO VERIFICADO**: el recorrido completo todavía no terminó con `VERIFICACION_ETAPA3_OK`; falta la
+cuarta corrida de `check:etapa3` con el script publicado. El resultado exacto del `check:rls` posterior
+no se compartió en esta sesión, así que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo
+**declarado**. Tampoco se verificaron `reabrir`, `perder` ni la latencia de arrastre, la carga del
+tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
