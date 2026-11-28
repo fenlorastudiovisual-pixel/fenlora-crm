@@ -30,10 +30,28 @@ foreach ($m in @(Select-String -Path $historial -Pattern 'DATABASE_ADMIN_URL\s*=
     if ($valor -match '^postgres(ql)?://') { $url = $valor }
 }
 
+# El Worker guardo un pepper con "wrangler secret put". Si despues se cambio la variable,
+# el valor nuevo NO sirve: hay que usar el que estaba puesto antes de ese comando.
+$todas = @(Get-Content $historial)
+$indicePut = -1
+for ($i = $todas.Count - 1; $i -ge 0; $i--) {
+    if ($todas[$i] -match 'wrangler secret put TOKEN_PEPPER') { $indicePut = $i; break }
+}
+
 $pepper = $null
-foreach ($m in @(Select-String -Path $historial -Pattern 'TOKEN_PEPPER\s*=')) {
-    $valor = Extraer-Valor $m.Line 'TOKEN_PEPPER'
-    if ($valor -and $valor -notmatch '^<.*>$') { $pepper = $valor }
+if ($indicePut -ge 0) {
+    for ($i = $indicePut; $i -ge 0; $i--) {
+        if ($todas[$i] -match 'TOKEN_PEPPER\s*=') {
+            $valor = Extraer-Valor $todas[$i] 'TOKEN_PEPPER'
+            if ($valor -and $valor -notmatch '^<.*>$') { $pepper = $valor; break }
+        }
+    }
+}
+if (-not $pepper) {
+    foreach ($m in @(Select-String -Path $historial -Pattern 'TOKEN_PEPPER\s*=')) {
+        $valor = Extraer-Valor $m.Line 'TOKEN_PEPPER'
+        if ($valor -and $valor -notmatch '^<.*>$') { $pepper = $valor }
+    }
 }
 
 if (-not $url) {
@@ -43,7 +61,8 @@ if (-not $pepper) {
     throw "No hay TOKEN_PEPPER valido en el historial. Pegalo una vez en tu terminal con: `$env:TOKEN_PEPPER = '...'"
 }
 
-Write-Host "OK · secretos cuadrados desde el historial (valores no mostrados)."
+Write-Host "OK · secretos cuadrados (valores no mostrados)."
+Write-Host $(if ($indicePut -ge 0) { "OK · pepper elegido: el que se subio al Worker." } else { "AVISO · no se encontro el put del pepper; se usa el ultimo valor del historial." })
 
 $env:DATABASE_ADMIN_URL = $url
 $env:TOKEN_PEPPER = $pepper
