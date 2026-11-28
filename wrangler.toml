@@ -13,7 +13,7 @@ custom_domain = true
 [vars]
 APP_ENV = "production"
 APP_SOURCE = "crm"
-APP_VERSION = "0.4.1-etapa3"
+APP_VERSION = "0.5.0-ui"
 
 # Secretos: NUNCA van aquí ni en el repo. Se cargan con
 #   wrangler secret put DATABASE_URL
