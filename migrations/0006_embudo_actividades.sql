@@ -219,7 +219,7 @@ begin
 
   insert into negocio_movimientos (tenant_id, negocio_id, desde_etapa, hasta_etapa, actor, detalle, trace_id)
   values (p_tenant_id, p_negocio_id, null, v_estado, coalesce(p_actor, 'sistema'),
-          jsonb_build_object('motivo', p_motivo, 'valor_cents', p_valor, 'moneda', v_moneda), p_trace_id);
+          jsonb_build_object('motivo', p_motivo, 'valor_cents', p_valor_cents, 'moneda', v_moneda), p_trace_id);
 
   update secuencia_inscripciones
      set estado = 'detenida',
@@ -230,7 +230,7 @@ begin
 
   insert into audit_log (tenant_id, actor, action, target, detail, trace_id)
   values (p_tenant_id, coalesce(p_actor, 'sistema'), 'negocio.' || v_estado, p_negocio_id::text,
-          jsonb_build_object('motivo', p_motivo, 'valor_cents', p_valor, 'secuencias_detenidas', v_detenidas),
+          jsonb_build_object('motivo', p_motivo, 'valor_cents', p_valor_cents, 'secuencias_detenidas', v_detenidas),
           p_trace_id);
 
   return jsonb_build_object('estado', v_estado, 'valor_cents', v_valor, 'moneda', v_moneda,

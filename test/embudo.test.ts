@@ -87,6 +87,29 @@ describe("migración 0006 · embudo y actividades", () => {
   });
 });
 
+describe("migración 0007 · cierre atómico", () => {
+  const sql = leer("migrations/0007_cierre_valor_cents.sql");
+  const anterior = leer("migrations/0006_embudo_actividades.sql");
+
+  it("usa el parámetro declarado en las dos escrituras del cierre", () => {
+    for (const texto of [sql, anterior]) {
+      expect(texto).not.toMatch(/\bp_valor\b(?!_cents)/);
+      expect(texto).toMatch(/jsonb_build_object\('motivo', p_motivo, 'valor_cents', p_valor_cents/);
+    }
+  });
+
+  it("recrea solo la función, con SECURITY DEFINER y permisos reconciliados", () => {
+    const sentencias = splitStatements(sql);
+    expect(sentencias.length).toBeGreaterThan(2);
+    expect(sql).toContain("create or replace function crm_cerrar_negocio(");
+    expect(sql).toContain("set search_path = public");
+    expect(sql).toContain("security definer");
+    expect(sql).toContain("revoke all on function crm_cerrar_negocio(");
+    expect(sql).toContain("grant execute on function");
+    expect(sql).not.toMatch(/drop table|delete from|truncate table/i);
+  });
+});
+
 describe("espejo Drizzle de la etapa 3", () => {
   it("declara las siete tablas y las columnas que amplían las antiguas", () => {
     const esquema = leer("src/db/schema.ts");

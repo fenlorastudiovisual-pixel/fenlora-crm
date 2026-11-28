@@ -28,7 +28,7 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: 149 pruebas en 13 archivos, incluidas contactos 360, etapa 3, la validación de UUID y las puertas de los scripts de verificación |
+| `npm run test` | Vitest: 151 pruebas en 13 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre y las puertas de los scripts de verificación |
 | `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban y revoca el token |
 | `npm run diag:cierre` | `scripts/diagnosticar-cierre.mjs`, diagnóstico del cierre en tu terminal: prueba la función SQL como dueño y como `crm_app`, y la inserción en la outbox, sin imprimir secretos |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
@@ -121,7 +121,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin `BYPASSRLS` y sin
   propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en `pg_policy.polcmd`, UPDATE se
   codifica como `w`, no como `u`; hay prueba de regresión.
-- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **149/149 en 13
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **151/151 en 13
   archivos** después de la Etapa 3 (Etapa 2: 129/129 en 12; cierre del catálogo: 117/117 en 11).
   `scripts/verificar-etapa3.mjs` pasó `node --check` y está cubierto por pruebas de guardarraíl; su
   ejecución contra producción está **NO VERIFICADA** hasta que lo corras en tu terminal.
@@ -162,7 +162,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   etapas, kanban ponderado, movimientos, tareas vencidas, calendario, secuencias) y falló en
   `POST /api/v1/negocios/{id}/ganar` con `503 base_inaccesible`. El token se revocó al final. Se añadió
   `npm run diag:cierre` para localizar si el fallo está en la función SQL, en los permisos de
-  `crm_app` o en la outbox; su resultado está **NO VERIFICADO** hasta que lo corras en tu terminal.
+  `crm_app` o en la outbox.
+- **verificado**: `diag:cierre` devolvió `42703 column "p_valor" does not exist` al llamar
+  `crm_cerrar_negocio` como dueño y como `crm_app`, mientras el insert en `eventos_outbox` respondió
+  `OK`. Causa raíz: la función de `0006` escribía `p_valor` en el historial y en la bitácora, pero el
+  parámetro declarado es `p_valor_cents`. Corregido en `0006` y en la nueva migración
+  `0007_cierre_valor_cents.sql`, con guardarraíles. **0007 está NO VERIFICADA en Neon**: requiere
+  que lo apliques en tu terminal; no hay redeploy pendiente porque el Worker no cambió.
 - **verificado**: el dueño autorizó el redeploy de la corrección. `npm run deploy` publicó la versión
   `73c8972f-5ddc-4f02-80fd-e3e60c7c343b` con `APP_VERSION` `0.4.1-etapa3`. `GET /api/health` responde
   `200` con `status: "ok"` y esa versión; esquemas `deal.won`/`deal.lost` `200`, inexistente `404`,
@@ -205,7 +211,8 @@ es:
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
    aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0006`, incluidas
-   `0005_contactos360.sql` y `0006_embudo_actividades.sql`.
+   `0005_contactos360.sql` y `0006_embudo_actividades.sql`. **Pendiente de tu autorización**:
+   `0007_cierre_valor_cents.sql`, que corrige el cierre atómico detectado con `diag:cierre`.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"

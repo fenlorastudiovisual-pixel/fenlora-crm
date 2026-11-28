@@ -2560,7 +2560,7 @@ y secuencias. El calendario declara `sincronizacion_externa: "no_implementada"`:
 sincronización con Google Calendar ni Outlook. El OpenAPI se validó con parser: 51 paths, 62 métodos,
 sin claves duplicadas y método publicado para cada `ROUTE`.
 
-**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **149/149 en 13
+**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **151/151 en 13
 archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js-yaml` parsea el
 contrato; `npx wrangler deploy --dry-run` terminó sin publicar. Se añadió
 `scripts/verificar-etapa3.mjs` (recorrido de punta a punta con tenant aislado, token temporal y
@@ -2599,13 +2599,21 @@ seguidas: dos etapas, probabilidad inicial del 20%, resumen ponderado 10.000 × 
 movimiento con historial, tarea vencida, calendario UTC y secuencia con paso materializado. Falló
 `POST /api/v1/negocios/{id}/ganar` con `503 {"ok":false,"error":"base_inaccesible"}`. El token se
 revocó al final. Se añadió `scripts/diagnosticar-cierre.mjs` para separar si el fallo está en la
-función SQL, en los permisos de `crm_app` o en la inserción de la outbox; su ejecución está **NO
-VERIFICADA**.
+función SQL, en los permisos de `crm_app` o en la inserción de la outbox.
 
-**NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
-que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
-el cierre ni las comprobaciones posteriores a él (reabrir y perder), ni la latencia de arrastre, la
-carga del tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
+**verificado**: `diag:cierre` devolvió `42703 column "p_valor" does not exist` al invocar
+`crm_cerrar_negocio` tanto como dueño como `crm_app`; el insert directo en `eventos_outbox` devolvió
+`OK`. La causa raíz es un nombre de parámetro inexistente en la función de `0006`: se escribía
+`p_valor` en el historial y en la bitácora, pero el parámetro declarado es `p_valor_cents`. El Worker
+solo tradujo el error a `503 base_inaccesible`. Corregido en `0006` y en la nueva migración
+`0007_cierre_valor_cents.sql`, con pruebas que prohíben el nombre inexistente. No hace falta redeploy:
+el código del Worker no cambió.
+
+**NO VERIFICADO**: `0007_cierre_valor_cents.sql` todavía no se aplicó en Neon; requiere autorización
+del dueño. El resultado exacto del `check:rls` posterior no se compartió en esta sesión, así que
+**26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron el
+cierre ni las comprobaciones posteriores a él (reabrir y perder), ni la latencia de arrastre, la carga
+del tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
