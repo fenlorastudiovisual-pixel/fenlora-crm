@@ -2565,13 +2565,25 @@ archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js
 contrato; `npx wrangler deploy --dry-run` terminó sin publicar. No se afirma latencia de arrastre,
 tiempo de carga del tablero ni capacidad de negocios: esas cifras siguen **NO VERIFICADAS**.
 
-**NO VERIFICADO**: `0006_embudo_actividades.sql` no está aplicada en Neon; en esta sesión no hay
-Postgres local ni daemon de Docker, así que el SQL no se ejecutó contra un motor real. `0005` tampoco
-está aplicada. El `check:rls` posterior está pendiente: tras ambas migraciones el resultado esperado
-es **26 tablas y 20 funciones** con `S1/I1/U1/D1`, cifra **declarada** y no verificada. El Worker
-desplegado sigue en `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`, por lo que las Etapas 2 y 3 **NO están
-disponibles en producción**. `APP_VERSION` local se declara en `0.4.0-etapa3`; el deploy requiere
-autorización explícita del dueño.
+**verificado**: el dueño confirmó el 2026-11-28, sin pegar secretos ni salidas en el chat, que
+`npm run db:migrate` y `npm run check:rls` terminaron en verde en su terminal (provenance:
+confirmación directa del dueño). Quedaron aplicadas `0005_contactos360.sql` y
+`0006_embudo_actividades.sql`. En esta sesión no hay Postgres local ni daemon de Docker, por lo que
+el SQL no se ejecutó contra un motor local; en Neon se ejecutó según esa confirmación.
+
+**verificado**: con autorización explícita del dueño se ejecutó `npm run deploy`. El Worker quedó en
+la versión `b1975b72-adfe-4380-8ba7-c628a069cdba`, con `APP_VERSION` `0.4.0-etapa3`, en
+`crm.fenloravisual.com` y en `fenlora-crm.fenlorastudiovisual.workers.dev`. Tras el deploy,
+`GET /api/health` responde `200` con `status: "ok"` y `version: 0.4.0-etapa3`; los esquemas
+`deal.won` y `deal.lost` responden `200`, un tipo inexistente `404`; las rutas `/api/v1/embudos`,
+`/negocios`, `/actividades`, `/calendario`, `/secuencias` y `/negocios/{id}/ganar` responden `401`
+sin token y una ruta inexistente `404`. Eso verifica enrutamiento y puerta de autenticación, **no**
+el comportamiento de los manejadores con datos reales.
+
+**NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
+que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificó
+ninguna llamada con token y datos reales a las rutas nuevas, ni latencia de arrastre, carga del
+tablero o capacidad de negocios: no se afirma ninguna de esas cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de

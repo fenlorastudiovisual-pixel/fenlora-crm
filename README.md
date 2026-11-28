@@ -132,13 +132,21 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: el dueño confirmó funciones y topes de `inicio`, `pro` y `equipo`; la migración `0004`
   está aplicada en Neon y la provenance persistida es `confirmado_dueno_2026-11-28`. Nombre y precio los
   decide el dueño y están **NO VERIFICADOS**. No se requirió redeploy: ningún endpoint consume aún esa
-  provenance en tiempo de ejecución; el Worker desplegado sigue en `b8c8dcf5-…`.
+  provenance en tiempo de ejecución; en ese momento el Worker seguía en `b8c8dcf5-…`.
 - **verificado**: `npm run deploy` publicó `fenlora-crm` en `crm.fenloravisual.com` y en
   `https://fenlora-crm.fenlorastudiovisual.workers.dev`; versión `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
 - **verificado**: `GET https://crm.fenloravisual.com/api/health` responde `200` con
   `status: "ok"`, `version: 0.3.0-etapa2-p1` y `db_latency_ms` medido. Sin token,
   `GET /api/v1/outbox/metrics` responde `401 {"ok":false,"error":"token_invalido"}`: la puerta de
   autenticación está activa en producción.
+- **verificado**: el dueño autorizó el deploy y `npm run deploy` publicó la Etapa 3 con `APP_VERSION`
+  `0.4.0-etapa3` y **Current Version ID** `b1975b72-adfe-4380-8ba7-c628a069cdba` en
+  `crm.fenloravisual.com` y en `fenlora-crm.fenlorastudiovisual.workers.dev`.
+- **verificado**: tras el deploy, `GET /api/health` responde `200` con `status: "ok"`,
+  `version: 0.4.0-etapa3` y `db_latency_ms` medido. Los esquemas `deal.won` y `deal.lost` responden
+  `200` y un tipo inexistente `404`. Las rutas nuevas (`/embudos`, `/negocios`, `/actividades`,
+  `/calendario`, `/secuencias` y `/ganar`) responden `401` sin token, mientras una ruta inexistente
+  responde `404`: el enrutamiento y la puerta de autenticación están activos en producción.
 - **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
   respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
   El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
@@ -152,11 +160,14 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   vuelve a validarse con parser: 51 paths y 62 métodos sin claves duplicadas. `npm run check:secrets`,
   `git diff --check` y `wrangler deploy --dry-run` pasaron en local; el dry-run **no publicó nada**.
   `APP_VERSION` local queda declarada en `0.4.0-etapa3`. No se afirma latencia ni capacidad.
-- **NO VERIFICADO**: `0005_contactos360.sql` y `0006_embudo_actividades.sql` en Neon, el `check:rls`
-  posterior y las Etapas 2 y 3 en producción. El Worker desplegado sigue en `b8c8dcf5-…` y no sirve
-  estas rutas. Tras aplicar ambas migraciones el resultado esperado es **26 tablas y 20 funciones**
-  con `S1/I1/U1/D1`; esa cifra es **declarada**, no verificada. La ejecución real del SQL de la Etapa 3
-  tampoco está verificada: no hay Postgres local disponible en esta sesión.
+- **verificado**: el dueño confirmó el 2026-11-28, sin pegar secretos en el chat, que
+  `npm run db:migrate` y `npm run check:rls` terminaron en verde en su terminal (provenance:
+  confirmación directa del dueño). Las Etapas 2 y 3 quedaron desplegadas en la versión indicada arriba.
+- **NO VERIFICADO**: las cifras exactas tras `0005` + `0006` (**26 tablas y 20 funciones** con
+  `S1/I1/U1/D1`) siguen siendo **declaradas**: la salida del `check:rls` no se compartió en esta sesión.
+  Tampoco se verificó una llamada con token y datos reales a las rutas nuevas, ni la ejecución del SQL
+  contra un motor local (no hay Postgres ni daemon de Docker disponibles aquí). No se afirma latencia
+  ni capacidad.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
@@ -173,9 +184,8 @@ es:
    región de datos.
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
-   aquí). **Ya ejecutado**: `0000`, `0001`, `0002`, `0003` y `0004` están registrados en
-   `crm_migrations`. **Pendiente**: `0005_contactos360.sql` y `0006_embudo_actividades.sql`, escritas
-   y verificadas en local, aún no aplicadas.
+   aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0006`, incluidas
+   `0005_contactos360.sql` y `0006_embudo_actividades.sql`.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
@@ -184,9 +194,9 @@ es:
    ```
 
    `check:rls` pide además la contraseña del rol `crm_app`. Con `0000`–`0004` terminó en
-   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Después de aplicar `0005` y `0006`,
-   el resultado esperado es **26 tablas y 20 funciones** con las mismas cuatro operaciones
-   (`S1/I1/U1/D1`); esa expectativa está **declarada**, **NO VERIFICADA** hasta que lo corras.
+   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Tras `0005` y `0006` el dueño
+   confirmó que ambas puertas terminaron en verde; el resultado esperado es **26 tablas y 20
+   funciones** con `S1/I1/U1/D1`, cifra **declarada** porque la salida exacta no se compartió aquí.
 
 3. **Crear el rol `crm_app` en Neon** (Settings → Roles) antes de `check:rls`, con
    `LOGIN`, sin `SUPERUSER`, sin `BYPASSRLS`, sin propiedad de tablas. La contraseña solo vive en Neon
@@ -228,12 +238,13 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño para la versión `b8c8dcf5-…`. Las Etapas 2 y 3 **NO están desplegadas**:
-   primero aplica `0005` y `0006` y verifica `check:rls`; después autoriza el deploy de la versión
-   que las incluye.
+   autorización del dueño: versión `b1975b72-adfe-4380-8ba7-c628a069cdba`, `APP_VERSION`
+   `0.4.0-etapa3`. Incluye las Etapas 2 y 3. La versión anterior era `b8c8dcf5-…`.
 
-9. **Comprobación posterior** al deploy: `health`, el `401` sin token y el `200` con token ya están
-   verificados. Comandos de referencia:
+9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
+   `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con
+   token y datos reales en las rutas nuevas está **NO VERIFICADO** en esta sesión. Comandos de
+   referencia:
 
    ```powershell
    curl.exe https://crm.fenloravisual.com/api/health
