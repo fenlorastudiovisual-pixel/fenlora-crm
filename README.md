@@ -156,8 +156,8 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   exigía 13 caracteres, por eso **`POST /api/v1/embudos` funcionaba** (no valida UUID en el cuerpo)
   pero **`POST /api/v1/embudos/{id}/etapas` devolvía `400 parametros_invalidos`**. Corregido; el
   manejador acepta el UUID y el cuerpo exactos del script y hay guardarraíles sobre los siete regex de
-  UUID del proyecto. La corrección está **verificada en local y desplegada**; el recorrido completo
-  aún debe repetirse en la terminal del dueño.
+  UUID del proyecto. La corrección está **verificada en local y desplegada**, y el recorrido completo
+  se repitió después con éxito en la terminal del dueño.
 - **verificado**: la segunda corrida de `check:etapa3` pasó 23 comprobaciones seguidas (embudos,
   etapas, kanban ponderado, movimientos, tareas vencidas, calendario, secuencias) y falló en
   `POST /api/v1/negocios/{id}/ganar` con `503 base_inaccesible`. El token se revocó al final. Se añadió
@@ -172,9 +172,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   una transacción`). La tercera corrida de `check:etapa3` pasó las 23 comprobaciones previas y también
   `POST /api/v1/negocios/{id}/ganar` `200`, `deal.won` en la outbox y `GET /api/v1/negocios/{id}`
   `200`. El token se revocó al final. No hubo redeploy: el Worker no cambió.
-- **NO VERIFICADO**: la aserción del script leyó `valor_cents` donde la ficha Drizzle devuelve
+- **verificado**: la aserción del script leyó `valor_cents` donde la ficha Drizzle devuelve
   `valorCents`, así que se detuvo antes de `reabrir` y `perder` y no imprimió
-  `VERIFICACION_ETAPA3_OK`. Corregido y publicado (`cb3e390`); falta repetir `check:etapa3`.
+  `VERIFICACION_ETAPA3_OK`. Corregido y publicado (`cb3e390`).
+- **verificado**: el dueño repitió `check:etapa3` con el script corregido. Todas las comprobaciones
+  respondieron `OK`, incluidas `ganar` `200` con `deal.won`, la ficha con el valor final, `reabrir`
+  `200` con el aviso de efecto no medido y `perder` `200` con `deal.lost`. El script terminó con
+  `VERIFICACION_ETAPA3_OK`; el token temporal se revocó al final y el tenant de prueba quedó en Neon.
 - **verificado**: el dueño autorizó el redeploy de la corrección. `npm run deploy` publicó la versión
   `73c8972f-5ddc-4f02-80fd-e3e60c7c343b` con `APP_VERSION` `0.4.1-etapa3`. `GET /api/health` responde
   `200` con `status: "ok"` y esa versión; esquemas `deal.won`/`deal.lost` `200`, inexistente `404`,
@@ -277,8 +281,8 @@ es:
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
    `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con
-   token y datos reales en las rutas nuevas está **NO VERIFICADO** en esta sesión. Comandos de
-   referencia:
+   token y datos reales en las rutas nuevas quedó **verificado** con `VERIFICACION_ETAPA3_OK`.
+   Comandos de referencia:
 
    ```powershell
    curl.exe https://crm.fenloravisual.com/api/health
@@ -300,5 +304,5 @@ es:
     tenant de prueba aislado, emite un token temporal de usuario, recorre embudos, etapas, kanban,
     movimientos, tareas vencidas, calendario, secuencias, ganar/perder/reabrir, y revoca el token al
     final. Imprime solo códigos de respuesta y campos no sensibles: **nunca la clave**. El tenant de
-    prueba queda en Neon para su revisión; no se borra nada. Si sale `VERIFICACION_ETAPA3_OK`, pega
-    aquí solo las líneas `OK`/`FALLO` (sin secretos) para actualizar el informe a **verificado**.
+    prueba queda en Neon para su revisión; no se borra nada. El dueño pegó la salida completa con
+    `VERIFICACION_ETAPA3_OK`; el informe quedó actualizado a **verificado** sin exponer secretos.

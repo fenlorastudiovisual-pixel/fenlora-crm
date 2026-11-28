@@ -2590,7 +2590,7 @@ El token se revocó al final. El agente reprodujo el fallo en local y encontró 
 regex de UUID de `src/routes/embudo.ts` tenía `[89ab]` duplicado en el último grupo (13 caracteres
 en vez de 12), así que cualquier id de etapa se rechazaba antes de tocar la base. Corregido con
 pruebas de regresión sobre el manejador y sobre los siete regex de UUID del proyecto; la corrección
-está **verificada en local** (`149/149`) y **desplegada** con autorización del dueño: versión
+está **verificada en local** (`151/151`) y **desplegada** con autorización del dueño: versión
 `73c8972f-5ddc-4f02-80fd-e3e60c7c343b`, `APP_VERSION` `0.4.1-etapa3`; `GET /api/health` responde
 `200` con esa versión.
 
@@ -2617,11 +2617,18 @@ tercera corrida de `check:etapa3` repitió las 23 comprobaciones previas y añad
 `reabrir` y `perder`, y no imprimió `VERIFICACION_ETAPA3_OK`. Corregido para aceptar ambos casing y
 publicado como `cb3e390`.
 
-**NO VERIFICADO**: el recorrido completo todavía no terminó con `VERIFICACION_ETAPA3_OK`; falta la
-cuarta corrida de `check:etapa3` con el script publicado. El resultado exacto del `check:rls` posterior
-no se compartió en esta sesión, así que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo
-**declarado**. Tampoco se verificaron `reabrir`, `perder` ni la latencia de arrastre, la carga del
-tablero o la capacidad de negocios. No se afirma ninguna de esas cifras.
+**verificado**: el dueño repitió `check:etapa3` con el script `cb3e390`. Todas las comprobaciones
+devolvieron `OK`, sin `FALLO`: embudos y etapas, probabilidad inicial del 20%, resumen ponderado
+10.000 × 20% = 2.000, movimiento con historial, tarea vencida, calendario UTC, secuencia con paso
+materializado, `ganar` `200` con `deal.won` en la outbox, ficha con el valor final ganado, `reabrir`
+`200` con el aviso de efecto no medido y `perder` `200` con `deal.lost`. El script terminó con
+`VERIFICACION_ETAPA3_OK`; el token temporal se revocó al final y el tenant de prueba quedó en Neon.
+El recorrido de punta a punta del kanban de la Etapa 3 queda así **verificado con datos reales**.
+
+**NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
+que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
+la latencia de arrastre, la carga del tablero ni la capacidad de negocios. No se afirma ninguna de esas
+cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
