@@ -252,10 +252,111 @@ export const negocios = pgTable(
     ganado: boolean("ganado").notNull().default(false),
     perdido: boolean("perdido").notNull().default(false),
     motivoPerdida: text("motivo_perdida"),
+    // Etapa 3: embudo configurable. Las columnas antiguas siguen intactas.
+    embudoId: uuid("embudo_id"),
+    etapaId: uuid("etapa_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("idx_negocios_tenant").on(t.tenantId)],
+);
+
+// Etapa 3 · embudos y secuencias. Espejo de migrations/0006_embudo_actividades.sql.
+export const embudos = pgTable(
+  "embudos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_embudos_tenant").on(t.tenantId)],
+);
+
+export const etapasEmbudo = pgTable(
+  "etapas_embudo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    embudoId: uuid("embudo_id").notNull(),
+    nombre: text("nombre").notNull(),
+    orden: integer("orden").notNull(),
+    probabilidad: integer("probabilidad").notNull().default(0),
+    esCierre: boolean("es_cierre").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_etapas_embudo_tenant").on(t.tenantId), index("idx_etapas_embudo_orden").on(t.embudoId, t.orden)],
+);
+
+export const motivosPerdida = pgTable(
+  "motivos_perdida",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_motivos_perdida_tenant").on(t.tenantId)],
+);
+
+export const negocioMovimientos = pgTable(
+  "negocio_movimientos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    negocioId: uuid("negocio_id").notNull(),
+    desdeEtapa: text("desde_etapa"),
+    hastaEtapa: text("hasta_etapa").notNull(),
+    actor: text("actor").notNull(),
+    detalle: jsonb("detalle"),
+    traceId: text("trace_id"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_negocio_movimientos_tenant").on(t.tenantId), index("idx_negocio_movimientos_negocio").on(t.tenantId, t.negocioId, t.at.desc())],
+);
+
+export const secuencias = pgTable(
+  "secuencias",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    activa: boolean("activa").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_secuencias_tenant").on(t.tenantId)],
+);
+
+export const secuenciaPasos = pgTable(
+  "secuencia_pasos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    secuenciaId: uuid("secuencia_id").notNull(),
+    numero: integer("numero").notNull(),
+    dias: integer("dias").notNull().default(0),
+    tipo: text("tipo").$type<"tarea" | "llamada" | "reunion" | "recordatorio">().notNull(),
+    descripcion: text("descripcion").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_secuencia_pasos_secuencia").on(t.tenantId, t.secuenciaId, t.numero)],
+);
+
+export const secuenciaInscripciones = pgTable(
+  "secuencia_inscripciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    secuenciaId: uuid("secuencia_id").notNull(),
+    negocioId: uuid("negocio_id").notNull(),
+    estado: text("estado").$type<"activa" | "detenida" | "completada">().notNull().default("activa"),
+    motivoDetencion: text("motivo_detencion"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_secuencia_inscripciones_tenant").on(t.tenantId), index("idx_secuencia_inscripciones_negocio").on(t.tenantId, t.negocioId)],
 );
 
 export const actividades = pgTable(
@@ -265,6 +366,8 @@ export const actividades = pgTable(
     tenantId: uuid("tenant_id").notNull(),
     negocioId: uuid("negocio_id"),
     contactoId: uuid("contacto_id"),
+    // Etapa 3: responsable de la tarea para «mis tareas del día».
+    responsableId: uuid("responsable_id"),
     tipo: text("tipo").notNull(),
     descripcion: text("descripcion"),
     dueAt: timestamp("due_at", { withTimezone: true }),

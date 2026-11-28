@@ -30,6 +30,33 @@ import {
   listarEtiquetas,
   revertirFusion,
 } from "./routes/contactos360";
+import {
+  calendario,
+  completarActividad,
+  crearActividad,
+  crearEmbudo,
+  crearEtapa,
+  crearMotivo,
+  crearNegocio,
+  crearPasoSecuencia,
+  crearSecuencia,
+  detenerInscripcion,
+  actualizarEtapa,
+  fichaEmbudo,
+  fichaNegocio,
+  ganarNegocio,
+  inscribirSecuencia,
+  listarActividades,
+  listarEmbudos,
+  listarInscripciones,
+  listarMotivos,
+  listarNegocios,
+  listarSecuencias,
+  moverNegocio,
+  movimientosNegocio,
+  perderNegocio,
+  reabrirNegocio,
+} from "./routes/embudo";
 import { revocar, rotar } from "./routes/tokens";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
 import { cambiarEstado, provision } from "./routes/tenancy";
@@ -161,6 +188,107 @@ export const ROUTES: readonly Route[] = [
   },
   // Esquemas públicos: sin token, porque describen el contrato, no los datos del cliente.
   { method: "GET", path: "/schemas/events/v1/{tipo}.json", scope: null, manejador: "eventoSchema" },
+  // Etapa 3 · embudos, kanban, actividades y secuencias. Recurso ya presente en la matriz RBAC.
+  {
+    method: "GET", path: "/api/v1/embudos", scope: "negocios:read", manejador: "embudoListar",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/embudos", scope: "negocios:write", manejador: "embudoCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/embudos/{id}", scope: "negocios:read", manejador: "embudoFicha",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/embudos/{id}/etapas", scope: "negocios:write", manejador: "etapaCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "PATCH", path: "/api/v1/embudos/{id}/etapas/{etapaId}", scope: "negocios:write", manejador: "etapaActualizar",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/motivos-perdida", scope: "negocios:read", manejador: "motivoListar",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/motivos-perdida", scope: "negocios:write", manejador: "motivoCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/negocios", scope: "negocios:read", manejador: "negocioListar",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/negocios", scope: "negocios:write", manejador: "negocioCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/negocios/{id}", scope: "negocios:read", manejador: "negocioFicha",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "PATCH", path: "/api/v1/negocios/{id}/etapa", scope: "negocios:write", manejador: "negocioMover",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/negocios/{id}/movimientos", scope: "negocios:read", manejador: "negocioMovimientos",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/negocios/{id}/ganar", scope: "negocios:write", manejador: "negocioGanar",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/negocios/{id}/perder", scope: "negocios:write", manejador: "negocioPerder",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/negocios/{id}/reabrir", scope: "negocios:write", manejador: "negocioReabrir",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/actividades", scope: "actividades:read", manejador: "actividadListar",
+    recurso: "actividades", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/actividades", scope: "actividades:write", manejador: "actividadCrear",
+    recurso: "actividades", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/actividades/{id}/completar", scope: "actividades:write", manejador: "actividadCompletar",
+    recurso: "actividades", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/calendario", scope: "actividades:read", manejador: "calendario",
+    recurso: "actividades", accion: "read",
+  },
+  {
+    method: "GET", path: "/api/v1/secuencias", scope: "negocios:read", manejador: "secuenciaListar",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/secuencias", scope: "negocios:write", manejador: "secuenciaCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/secuencias/{id}/pasos", scope: "negocios:write", manejador: "pasoCrear",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/secuencias/{id}/inscribir", scope: "negocios:write", manejador: "secuenciaInscribir",
+    recurso: "negocios", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/secuencias/{id}/inscripciones", scope: "negocios:read", manejador: "inscripcionListar",
+    recurso: "negocios", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/secuencias/inscripciones/{id}/detener", scope: "negocios:write", manejador: "inscripcionDetener",
+    recurso: "negocios", accion: "write",
+  },
   {
     method: "POST", path: "/api/v1/tokens/rotate", scope: "tenant:admin", manejador: "tokenRotar",
     recurso: "users", accion: "admin",
@@ -290,6 +418,56 @@ async function despachar(
       return crearCampo(env, db, request, token!);
     case "eventoSchema":
       return esquemaEvento(env, parametros.tipo ?? "");
+    case "embudoListar":
+      return listarEmbudos(env, db, token!);
+    case "embudoCrear":
+      return crearEmbudo(env, db, request, token!);
+    case "embudoFicha":
+      return fichaEmbudo(env, db, parametros.id ?? "", token!);
+    case "etapaCrear":
+      return crearEtapa(env, db, request, parametros.id ?? "", token!);
+    case "etapaActualizar":
+      return actualizarEtapa(env, db, request, parametros.id ?? "", parametros.etapaId ?? "", token!);
+    case "motivoListar":
+      return listarMotivos(env, db, token!);
+    case "motivoCrear":
+      return crearMotivo(env, db, request, token!);
+    case "negocioCrear":
+      return crearNegocio(env, db, request, token!);
+    case "negocioListar":
+      return listarNegocios(env, db, url, token!);
+    case "negocioFicha":
+      return fichaNegocio(env, db, parametros.id ?? "", token!);
+    case "negocioMover":
+      return moverNegocio(env, db, request, parametros.id ?? "", token!, trace);
+    case "negocioMovimientos":
+      return movimientosNegocio(env, db, parametros.id ?? "", token!);
+    case "negocioGanar":
+      return ganarNegocio(env, db, request, parametros.id ?? "", token!, trace);
+    case "negocioPerder":
+      return perderNegocio(env, db, request, parametros.id ?? "", token!, trace);
+    case "negocioReabrir":
+      return reabrirNegocio(env, db, request, parametros.id ?? "", token!, trace);
+    case "actividadListar":
+      return listarActividades(env, db, url, token!);
+    case "actividadCrear":
+      return crearActividad(env, db, request, token!);
+    case "actividadCompletar":
+      return completarActividad(env, db, parametros.id ?? "", token!);
+    case "calendario":
+      return calendario(env, db, url, token!);
+    case "secuenciaListar":
+      return listarSecuencias(env, db, token!);
+    case "secuenciaCrear":
+      return crearSecuencia(env, db, request, token!);
+    case "pasoCrear":
+      return crearPasoSecuencia(env, db, request, parametros.id ?? "", token!);
+    case "secuenciaInscribir":
+      return inscribirSecuencia(env, db, request, parametros.id ?? "", token!, trace);
+    case "inscripcionListar":
+      return listarInscripciones(env, db, parametros.id ?? "", token!);
+    case "inscripcionDetener":
+      return detenerInscripcion(env, db, request, parametros.id ?? "", token!);
     case "tokenRotar":
       return rotar(env, db, request, token!, trace);
     case "tokenRevocar":

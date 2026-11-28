@@ -39,7 +39,32 @@ export type Manejador =
   | "etiquetaCrear"
   | "campoListar"
   | "campoCrear"
-  | "eventoSchema";
+  | "eventoSchema"
+  | "embudoListar"
+  | "embudoCrear"
+  | "embudoFicha"
+  | "etapaCrear"
+  | "etapaActualizar"
+  | "motivoListar"
+  | "motivoCrear"
+  | "negocioCrear"
+  | "negocioListar"
+  | "negocioFicha"
+  | "negocioMover"
+  | "negocioMovimientos"
+  | "negocioGanar"
+  | "negocioPerder"
+  | "negocioReabrir"
+  | "actividadListar"
+  | "actividadCrear"
+  | "actividadCompletar"
+  | "calendario"
+  | "secuenciaListar"
+  | "secuenciaCrear"
+  | "pasoCrear"
+  | "secuenciaInscribir"
+  | "inscripcionListar"
+  | "inscripcionDetener";
 
 export type Route = {
   method: Metodo;

@@ -783,6 +783,512 @@ paths:
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "429": { $ref: "#/components/responses/LimiteExcedido" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/embudos:
+    get:
+      tags: [embudo]
+      summary: Embudos del tenant con sus etapas ordenadas
+      security:
+        - bearerAuth: ["negocios:read"]
+      responses:
+        "200": { description: Listado de embudos y etapas }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [embudo]
+      summary: Crear un embudo; no se inventan etapas por defecto
+      security:
+        - bearerAuth: ["negocios:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        "201": { description: Embudo creado }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "embudo_duplicado" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/embudos/{id}:
+    get:
+      tags: [embudo]
+      summary: Ficha de un embudo con sus etapas
+      security:
+        - bearerAuth: ["negocios:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Embudo y etapas }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "embudo_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/embudos/{id}/etapas:
+    post:
+      tags: [embudo]
+      summary: Añadir una etapa configurable con probabilidad
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, orden, probabilidad]
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+                orden: { type: integer, minimum: 0, maximum: 10000 }
+                probabilidad: { type: integer, minimum: 0, maximum: 100 }
+                es_cierre: { type: boolean, default: false }
+      responses:
+        "201": { description: Etapa creada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "embudo_no_existe" }
+        "409": { description: "etapa_duplicada" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/embudos/{id}/etapas/{etapaId}:
+    patch:
+      tags: [embudo]
+      summary: Editar nombre, orden, probabilidad o cierre de una etapa
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: etapaId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+                orden: { type: integer, minimum: 0, maximum: 10000 }
+                probabilidad: { type: integer, minimum: 0, maximum: 100 }
+                es_cierre: { type: boolean }
+      responses:
+        "200": { description: Etapa actualizada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "etapa_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/motivos-perdida:
+    get:
+      tags: [embudo]
+      summary: Catálogo de motivos de pérdida del tenant
+      security:
+        - bearerAuth: ["negocios:read"]
+      responses:
+        "200": { description: Motivos activos e inactivos }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [embudo]
+      summary: Añadir un motivo de pérdida
+      security:
+        - bearerAuth: ["negocios:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        "201": { description: Motivo creado }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "motivo_duplicado" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios:
+    get:
+      tags: [embudo]
+      summary: Tablero kanban paginado con totales y valor ponderado por etapa
+      description: |
+        El valor ponderado usa la probabilidad vigente de la etapa y redondeo contable con division
+        entera. Los importes son centavos; no se afirma latencia sin medirla.
+      security:
+        - bearerAuth: ["negocios:read"]
+      parameters:
+        - { name: embudo_id, in: query, schema: { type: string, format: uuid } }
+        - { name: etapa_id, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: cerrados, in: query, schema: { type: string, enum: ["0", "1"] } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 0, maximum: 500 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000 } }
+      responses:
+        "200": { description: Negocios, paginación y resumen por etapa }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [embudo]
+      summary: Crear negocio en un embudo; la probabilidad se toma de la etapa
+      security:
+        - bearerAuth: ["negocios:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo, embudo_id]
+              properties:
+                titulo: { type: string, minLength: 1, maxLength: 200 }
+                embudo_id: { type: string, format: uuid }
+                etapa_id: { type: string, format: uuid }
+                contacto_id: { type: string, format: uuid }
+                empresa_id: { type: string, format: uuid }
+                valor_cents: { type: integer, minimum: 0 }
+      responses:
+        "201": { description: Negocio creado }
+        "400": { description: "parametros_invalidos, etapa_no_pertenece o embudo_sin_etapas" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}:
+    get:
+      tags: [embudo]
+      summary: Ficha del negocio con movimientos e inscripciones
+      security:
+        - bearerAuth: ["negocios:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Negocio, historial y secuencias }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "negocio_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}/etapa:
+    patch:
+      tags: [embudo]
+      summary: Mover un negocio de etapa con historial en la misma transacción
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [etapa_id]
+              properties:
+                etapa_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Movimiento persistido con probabilidad de la etapa }
+        "400": { description: "parametros_invalidos o etapa_no_pertenece" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}/movimientos:
+    get:
+      tags: [embudo]
+      summary: Historial de movimientos y cierres del negocio
+      security:
+        - bearerAuth: ["negocios:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Hasta 200 movimientos recientes }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}/ganar:
+    post:
+      tags: [embudo]
+      summary: Ganar un negocio; exige valor final y publica deal.won
+      description: El cierre y el evento en la outbox ocurren en el mismo lote de base.
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valor_cents]
+              properties:
+                valor_cents: { type: integer, minimum: 0 }
+                moneda: { type: string, minLength: 3, maxLength: 10 }
+      responses:
+        "200": { description: Negocio ganado y evento registrado }
+        "400": { description: "valor_final_requerido" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "negocio_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}/perder:
+    post:
+      tags: [embudo]
+      summary: Perder un negocio; exige motivo y publica deal.lost
+      description: Las secuencias activas quedan detenidas en la misma transacción.
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        "200": { description: Negocio perdido, motivo guardado y secuencias detenidas }
+        "400": { description: "motivo_requerido" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "negocio_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/negocios/{id}/reabrir:
+    post:
+      tags: [embudo]
+      summary: Reabrir un negocio cerrado conservando el historial
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [etapa_id]
+              properties:
+                etapa_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Negocio reabierto; aviso de efecto en metas no medido }
+        "400": { description: "parametros_invalidos o etapa_no_pertenece" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "negocio_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/actividades:
+    get:
+      tags: [actividades]
+      summary: Tareas, llamadas, reuniones y recordatorios con vencidas calculadas
+      security:
+        - bearerAuth: ["actividades:read"]
+      parameters:
+        - { name: dia, in: query, schema: { type: string, enum: [mis, hoy] } }
+        - { name: negocio_id, in: query, schema: { type: string, format: uuid } }
+        - { name: responsable_id, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date-time } }
+        - { name: hasta, in: query, schema: { type: string, format: date-time } }
+        - { name: vencidas, in: query, schema: { type: string, enum: ["0", "1"] } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 0, maximum: 500 } }
+      responses:
+        "200": { description: Actividades con fecha y flag vencida }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [actividades]
+      summary: Crear una actividad con responsable y fecha opcional
+      security:
+        - bearerAuth: ["actividades:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, descripcion]
+              properties:
+                tipo: { type: string, enum: [tarea, llamada, reunion, recordatorio] }
+                descripcion: { type: string, minLength: 1, maxLength: 500 }
+                negocio_id: { type: string, format: uuid }
+                contacto_id: { type: string, format: uuid }
+                responsable_id: { type: string, format: uuid }
+                due_at: { type: string, format: date-time }
+      responses:
+        "201": { description: Actividad creada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/actividades/{id}/completar:
+    post:
+      tags: [actividades]
+      summary: Marcar una actividad como hecha
+      security:
+        - bearerAuth: ["actividades:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Actividad completada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "actividad_no_existe" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/calendario:
+    get:
+      tags: [actividades]
+      summary: Calendario por día en UTC; sin sincronización externa implementada
+      security:
+        - bearerAuth: ["actividades:read"]
+      parameters:
+        - { name: desde, in: query, required: true, schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" } }
+        - { name: hasta, in: query, required: true, schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" } }
+      responses:
+        "200": { description: Actividades agrupadas por día en UTC }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/secuencias:
+    get:
+      tags: [actividades]
+      summary: Secuencias de seguimiento con sus pasos
+      security:
+        - bearerAuth: ["negocios:read"]
+      responses:
+        "200": { description: Secuencias y pasos ordenados }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [actividades]
+      summary: Crear una secuencia; los pasos se añaden aparte
+      security:
+        - bearerAuth: ["negocios:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        "201": { description: Secuencia creada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "secuencia_duplicada" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/secuencias/{id}/pasos:
+    post:
+      tags: [actividades]
+      summary: Añadir un paso con desfase en días
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [numero, dias, tipo, descripcion]
+              properties:
+                numero: { type: integer, minimum: 1, maximum: 1000 }
+                dias: { type: integer, minimum: 0, maximum: 3650 }
+                tipo: { type: string, enum: [tarea, llamada, reunion, recordatorio] }
+                descripcion: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "201": { description: Paso creado }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "secuencia_no_existe" }
+        "409": { description: "paso_duplicado" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/secuencias/{id}/inscribir:
+    post:
+      tags: [actividades]
+      summary: Inscribir un negocio y materializar sus tareas; se detiene al cerrar
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [negocio_id]
+              properties:
+                negocio_id: { type: string, format: uuid }
+      responses:
+        "201": { description: Inscripción creada con tareas generadas }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "inscripcion_no_posible" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/secuencias/{id}/inscripciones:
+    get:
+      tags: [actividades]
+      summary: Inscripciones de una secuencia con estado y motivo de detención
+      security:
+        - bearerAuth: ["negocios:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Hasta 500 inscripciones recientes }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/secuencias/inscripciones/{id}/detener:
+    post:
+      tags: [actividades]
+      summary: Detener una secuencia activa con motivo auditado
+      security:
+        - bearerAuth: ["negocios:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        "200": { description: Inscripción detenida }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "inscripcion_no_activa" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
 components:
   securitySchemes:
     bearerAuth:

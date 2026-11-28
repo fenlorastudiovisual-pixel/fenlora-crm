@@ -2529,5 +2529,53 @@ respectivamente). No se afirma rendimiento, latencia ni capacidad global. La fus
 guarda `snapshot`, marca al duplicado y puede revertirse. Los nombres y precios de planes siguen sin
 verificarse y este apéndice no los modifica.
 
+---
+
+## V.14 · Etapa 3, embudo y actividades (2026-11-28)
+
+**verificado en local**: se construyó la Etapa 3 del producto CRM. `migrations/0006_embudo_actividades.sql`
+crea siete tablas (`embudos`, `etapas_embudo`, `motivos_perdida`, `negocio_movimientos`, `secuencias`,
+`secuencia_pasos` y `secuencia_inscripciones`), amplía `negocios` con `embudo_id` y `etapa_id`, y
+`actividades` con `responsable_id`, sin borrar columnas. Aplica RLS en cuatro operaciones con el mismo
+`current_setting('app.tenant_id', true)` normalizado, y concede a `crm_app` solo SELECT/INSERT/UPDATE,
+sin DELETE ni TRUNCATE. Las tres funciones nuevas —`crm_mover_negocio`, `crm_cerrar_negocio` y
+`crm_materializar_secuencia`— son `SECURITY DEFINER` con `search_path` fijo, sin EXECUTE a PUBLIC y con
+grant explícito a `crm_app`. Antes de cerrar el lote se corrigió un `join` inválido en
+`crm_mover_negocio` (comparaba `negocios.embudo_id` con `etapas_embudo.id`); hay prueba de regresión
+textual. La ejecución real del SQL sigue sin verificarse.
+
+**declarado**: no se crean etapas por defecto; cada embudo se configura con etapas propias. La
+probabilidad del negocio se toma de la etapa vigente, nunca se inventa. El valor ponderado por etapa se
+calcula en centavos con `(valor_cents * probabilidad + 50) / 100` y división entera. Mover un negocio
+escribe el movimiento en la misma transacción que el cambio de etapa. Ganar exige valor final y publica
+`deal.won`; perder exige motivo, publica `deal.lost` y detiene las secuencias activas en el mismo lote
+que el cambio de estado, con el evento en la outbox. Reabrir conserva el historial y devuelve un aviso
+de efecto en metas **no medido**. La secuencia se niega a materializarse si el negocio ya cerró.
+
+**verificado en local**: la superficie HTTP pasa de 37 a **62 rutas** (51 paths) con las puertas
+`negocios:read`, `negocios:write`, `actividades:read` y `actividades:write` más la matriz RBAC por
+recurso y acción. Incluye embudos y etapas, motivos de pérdida, kanban paginado con resumen por etapa,
+historial, ganar/perder/reabrir, tareas con vencidas calculadas, «mis tareas del día», calendario en UTC
+y secuencias. El calendario declara `sincronizacion_externa: "no_implementada"`: **NO** hay
+sincronización con Google Calendar ni Outlook. El OpenAPI se validó con parser: 51 paths, 62 métodos,
+sin claves duplicadas y método publicado para cada `ROUTE`.
+
+**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **143/143 en 13
+archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js-yaml` parsea el
+contrato; `npx wrangler deploy --dry-run` terminó sin publicar. No se afirma latencia de arrastre,
+tiempo de carga del tablero ni capacidad de negocios: esas cifras siguen **NO VERIFICADAS**.
+
+**NO VERIFICADO**: `0006_embudo_actividades.sql` no está aplicada en Neon; en esta sesión no hay
+Postgres local ni daemon de Docker, así que el SQL no se ejecutó contra un motor real. `0005` tampoco
+está aplicada. El `check:rls` posterior está pendiente: tras ambas migraciones el resultado esperado
+es **26 tablas y 20 funciones** con `S1/I1/U1/D1`, cifra **declarada** y no verificada. El Worker
+desplegado sigue en `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`, por lo que las Etapas 2 y 3 **NO están
+disponibles en producción**. `APP_VERSION` local se declara en `0.4.0-etapa3`; el deploy requiere
+autorización explícita del dueño.
+
+**declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
+precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
+`negocios` y/u `actividades` según la ruta; no se emitió ninguna credencial nueva en esta etapa.
+
 
 

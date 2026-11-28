@@ -13,6 +13,16 @@ export async function conTenant<T>(db: Database, tenantId: string, query: BatchI
   return resultados[1] as T;
 }
 
+// Varias escrituras que deben compartir el mismo tenant y la misma transaccion (cierre + outbox,
+// inscripcion + materializacion). El set_config sigue siendo local al lote.
+export async function conTenantVarias<T>(db: Database, tenantId: string, consultas: BatchItem<"pg">[]): Promise<T[]> {
+  const resultados = await db.batch([
+    db.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`),
+    ...consultas,
+  ]);
+  return resultados.slice(1) as T[];
+}
+
 // Función de plataforma: lee el estado del negocio sin depender de que el llamador conozca RLS.
 export async function estadoDelTenant(db: Database, tenantId: string): Promise<string | null> {
   const filas = await db.execute<{ crm_tenant_estado: string | null }>(

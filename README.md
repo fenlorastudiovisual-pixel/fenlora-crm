@@ -5,10 +5,11 @@ Fenlora: **Ultra Admin no es un cliente al que llamamos: es el sistema propio do
 se conectan todos los sistemas del dueño.** Para el CRM es un panel que lo lee con un token de solo lectura.
 
 El documento maestro es `PROMPT-04-CRM.md` y el informe de referencia es `ANALISIS-CRM-REFERENTES.md`.
-Se construye por etapas: la etapa 0 (fundaciones), la etapa 1 (tenencia y RLS) y la etapa 2 (RBAC
-enforcementado, idempotencia, rate limiting, rotación de credenciales, eventos versionados, outbox
-con lease/backoff/DLQ y webhooks firmados) están construidas en local.
-**No hay migración aplicada en Neon ni deploy autorizado.**
+Se construye por etapas. En local están la etapa 0 (fundaciones), la etapa 1 (tenencia y RLS), la
+etapa 2 (RBAC enforcementado, idempotencia, rate limiting, rotación de credenciales, eventos
+versionados, outbox con lease/backoff/DLQ, webhooks firmados y contactos 360) y la etapa 3 (embudos,
+kanban, cierre con eventos, tareas, calendario y secuencias). En Neon están aplicadas `0000`–`0004`;
+`0005` y `0006` están escritas y verificadas en local. El Worker desplegado sigue en la versión anterior.
 
 ## Puesta en marcha
 
@@ -27,9 +28,9 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: 116 pruebas en 11 archivos (alcances, honestidad, endpoints, sentencias, arranque, planes, RBAC, eventos, etapa 1, etapa 2 y etapa 2 P1) |
+| `npm run test` | Vitest: 142 pruebas en 13 archivos, incluidas contactos 360 y etapa 3 |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
-| `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0, 1, 2 y P1) |
+| `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0–3) |
 | `npm run check:rls` | CI: exige RLS y políticas SELECT/INSERT/UPDATE/DELETE en cada tabla con `tenant_id`, revisa GRANTs y `SECURITY DEFINER` de las diecisiete funciones de plataforma, y prueba el aislamiento real |
 | `npm run db:token` | `scripts/issue-token.mjs`, emite y revoca credenciales con scopes |
 | `npm run deploy` | `wrangler deploy` |
@@ -60,6 +61,12 @@ El contrato completo está en `openapi/openapi.yaml`.
 | `POST /api/v1/webhooks/inbound` | ninguno; HMAC | recepción firmada, `event_id` repetido = `duplicado:true`; nace `off` |
 | `POST /api/v1/outbox/relay` | `eventos:write` | lote con lease de 120 s, backoff `min(2^n, 86400)` y DLQ en el intento 10 |
 | `GET /api/v1/outbox/metrics` | `eventos:read` | pendientes, en proceso y profundidad de DLQ |
+| `GET` y `POST /api/v1/embudos`; `GET /{id}`; `POST /{id}/etapas`; `PATCH /{id}/etapas/{etapaId}` | `negocios:read` / `negocios:write` | Etapa 3: embudos múltiples y etapas con probabilidad; sin etapas inventadas por defecto |
+| `GET` y `POST /api/v1/motivos-perdida` | `negocios:read` / `negocios:write` | Etapa 3: catálogo de motivos del tenant |
+| `GET` y `POST /api/v1/negocios`; `GET /{id}`; `PATCH /{id}/etapa`; `GET /{id}/movimientos` | `negocios:read` / `negocios:write` | Etapa 3: kanban paginado, resumen por etapa, historial y movimientos en una transacción |
+| `POST /api/v1/negocios/{id}/ganar` · `/perder` · `/reabrir` | `negocios:write` | Etapa 3: ganar exige valor y publica `deal.won`; perder exige motivo, publica `deal.lost` y detiene secuencias; reabrir conserva el historial |
+| `GET` y `POST /api/v1/actividades`; `POST /{id}/completar`; `GET /api/v1/calendario` | `actividades:read` / `actividades:write` | Etapa 3: "mis tareas", vencidas y calendario UTC; sin sincronización externa implementada |
+| `GET` y `POST /api/v1/secuencias`; `POST /{id}/pasos` · `/{id}/inscribir`; `GET /{id}/inscripciones`; `POST /secuencias/inscripciones/{id}/detener` | `negocios:read` / `negocios:write` | Etapa 3: pasos con desfase en días, materialización y detención al cerrar |
 
 Toda respuesta lleva `x-trace-id` y `x-ratelimit-scope`. Cuando hay tenant y el contador está activo,
 también lleva `x-ratelimit-limit`, `x-ratelimit-remaining` y `x-ratelimit-reset`. Los topes por defecto
@@ -101,7 +108,7 @@ la fila de usuario y pasar ambos UUID. El rol sale de `users`, no del token:
 
 ```powershell
 node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
-  --scopes "contacto:write,contactos:read,contactos:write,eventos:write,eventos:read,tenant:admin" `
+  --scopes "contacto:write,contactos:read,contactos:write,negocios:read,negocios:write,actividades:read,actividades:write,eventos:write,eventos:read,tenant:admin" `
   --tenant-id "<uuid del tenant>" --user-id "<uuid de la fila en users>"
 ```
 
@@ -112,8 +119,8 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin `BYPASSRLS` y sin
   propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en `pg_policy.polcmd`, UPDATE se
   codifica como `w`, no como `u`; hay prueba de regresión.
-- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **129/129 en 12
-  archivos** después de la Etapa 2 (antes del cierre del catálogo eran 117/117 en 11).
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **143/143 en 13
+  archivos** después de la Etapa 3 (Etapa 2: 129/129 en 12; cierre del catálogo: 117/117 en 11).
 - **verificado**: 12 secretos presentes en el Worker (`npx wrangler secret list`): `DATABASE_URL`,
   `TOKEN_PEPPER`, cuatro de firma de webhooks y seis flags.
 - **verificado**: token de servicio `Ultra Admin` emitido con scopes de solo lectura; la clave se guardó
@@ -139,9 +146,17 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   20 rutas nuevas, esquemas de los 14 eventos y OpenAPI válido por parser (31 paths, sin claves
   duplicadas). La fusión es lógica y reversible; el duplicado se marca, nunca se borra. La importación
   está acotada a 500 filas por llamada; no se afirma rendimiento ni capacidad global.
-- **NO VERIFICADO**: `0005_contactos360.sql` en Neon, el `check:rls` posterior y la Etapa 2 en
-  producción. El Worker desplegado sigue en `b8c8dcf5-…` y no sirve estas rutas todavía. Tras aplicar
-  `0005`, el resultado esperado es **25 tablas y 18 funciones**; esa cifra es **declarada**, no verificada.
+- **verificado en local**: Etapa 3 · Embudo y actividades: `migrations/0006_embudo_actividades.sql`,
+  espejo Drizzle, 25 rutas nuevas, cierre con `deal.won`/`deal.lost` y evento en la misma transacción,
+  movimientos de etapa, tareas, calendario UTC y secuencias que se detienen al cerrar. El OpenAPI
+  vuelve a validarse con parser: 51 paths y 62 métodos sin claves duplicadas. `npm run check:secrets`,
+  `git diff --check` y `wrangler deploy --dry-run` pasaron en local; el dry-run **no publicó nada**.
+  `APP_VERSION` local queda declarada en `0.4.0-etapa3`. No se afirma latencia ni capacidad.
+- **NO VERIFICADO**: `0005_contactos360.sql` y `0006_embudo_actividades.sql` en Neon, el `check:rls`
+  posterior y las Etapas 2 y 3 en producción. El Worker desplegado sigue en `b8c8dcf5-…` y no sirve
+  estas rutas. Tras aplicar ambas migraciones el resultado esperado es **26 tablas y 20 funciones**
+  con `S1/I1/U1/D1`; esa cifra es **declarada**, no verificada. La ejecución real del SQL de la Etapa 3
+  tampoco está verificada: no hay Postgres local disponible en esta sesión.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
@@ -159,8 +174,8 @@ es:
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
    aquí). **Ya ejecutado**: `0000`, `0001`, `0002`, `0003` y `0004` están registrados en
-   `crm_migrations`. **Pendiente**: `0005_contactos360.sql`, escrita y verificada en local, aún no
-   aplicada.
+   `crm_migrations`. **Pendiente**: `0005_contactos360.sql` y `0006_embudo_actividades.sql`, escritas
+   y verificadas en local, aún no aplicadas.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
@@ -169,9 +184,9 @@ es:
    ```
 
    `check:rls` pide además la contraseña del rol `crm_app`. Con `0000`–`0004` terminó en
-   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Después de aplicar `0005`, el
-   resultado esperado es **25 tablas y 18 funciones** con las mismas cuatro operaciones
-   (`S1/I1/U1/D1`); esa expectativa está **NO VERIFICADA** hasta que lo corras.
+   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Después de aplicar `0005` y `0006`,
+   el resultado esperado es **26 tablas y 20 funciones** con las mismas cuatro operaciones
+   (`S1/I1/U1/D1`); esa expectativa está **declarada**, **NO VERIFICADA** hasta que lo corras.
 
 3. **Crear el rol `crm_app` en Neon** (Settings → Roles) antes de `check:rls`, con
    `LOGIN`, sin `SUPERUSER`, sin `BYPASSRLS`, sin propiedad de tablas. La contraseña solo vive en Neon
@@ -213,8 +228,9 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño para la versión `b8c8dcf5-…`. La Etapa 2 **NO está desplegada**: primero
-   aplica `0005` y verifica `check:rls`; después autoriza el deploy de esta versión.
+   autorización del dueño para la versión `b8c8dcf5-…`. Las Etapas 2 y 3 **NO están desplegadas**:
+   primero aplica `0005` y `0006` y verifica `check:rls`; después autoriza el deploy de la versión
+   que las incluye.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token y el `200` con token ya están
    verificados. Comandos de referencia:
