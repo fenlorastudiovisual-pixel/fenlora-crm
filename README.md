@@ -28,7 +28,7 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: 159 pruebas en 14 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre, las puertas de los scripts y la migración 0008 autorizada de la Etapa 4 |
+| `npm run test` | Vitest: 159 pruebas en 14 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre, las puertas de los scripts y la migración 0008 aplicada de la Etapa 4 |
 | `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban, verifica la cadena de auditoría de la Etapa 4 y revoca el token |
 | `npm run diag:cierre` | `scripts/diagnosticar-cierre.mjs`, diagnóstico del cierre en tu terminal: prueba la función SQL como dueño y como `crm_app`, y la inserción en la outbox, sin imprimir secretos |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
@@ -186,12 +186,21 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
   respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
   El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
-- **verificado en local**: Etapa 4 preparada a petición del dueño: `159/159 en 14 archivos`. El dueño
-  autorizó mover el SQL a `migrations/0008_auditoria_encadenada.sql`, pero **todavía no se aplicó en
-  Neon**: está marcada como `PENDIENTE DE APLICAR EN NEON` y solo correrá cuando ejecutes
-  `npm run db:migrate`. Incluye cadena SHA-256 sobre `audit_log`, `field_audit` como convención sobre
-  esa misma tabla, `legal_hold`, `retencion_politicas` sin días fijos y sin purga automática. Su
-  efecto en datos reales es **NO VERIFICADO**.
+- **verificado**: Etapa 4 aplicada en Neon el 2026-11-28 con autorización del dueño. El dueño pegó
+  las **28 sentencias** de `migrations/0008_auditoria_encadenada.sql` en el editor SQL de Neon y
+  obtuvo `Statement executed successfully`; `npm run db:migrate` la encontró `ya aplicada` en
+  `crm_migrations` (`9 archivos leidos, 0 aplicadas en esta corrida`). No hubo redeploy: el Worker no
+  cambió. Incluye cadena SHA-256 sobre `audit_log`, `field_audit` como convención sobre esa misma
+  tabla, `legal_hold`, `retencion_politicas` sin días fijos y sin purga automática.
+- **verificado**: `npm run check:rls` en la terminal del dueño: **34 tablas** con `tenant_id`, todas
+  con `rls=true` y políticas `S1/I1/U1/D1` (incluidas `legal_hold` y `retencion_politicas`, con
+  `Dfalse/Tfalse`), **17 funciones de plataforma** verificadas, rol `crm_app` sin superusuario ni
+  propiedad de tablas, aislamiento medido A=1/B=0 y `check-rls en verde`. La cifra anterior de
+  **26 tablas y 20 funciones** era **declarada** y quedó corregida por la salida real.
+- **verificado**: `npm run check:etapa3` en la terminal del dueño: las mismas comprobaciones de la
+  Etapa 3 con `VERIFICACION_ETAPA3_OK` y, nuevo para la Etapa 4, `OK la cadena de auditoría quedó
+  íntegra` sobre el tenant de prueba `16d2cfc1-0128-4e13-9485-d193926cb197`. El token temporal fue
+  revocado; el tenant de prueba permanece en Neon.
 - **verificado en local**: Etapa 2 · Contactos 360: `migrations/0005_contactos360.sql`, espejo Drizzle,
   20 rutas nuevas, esquemas de los 14 eventos y OpenAPI válido por parser (31 paths, sin claves
   duplicadas). La fusión es lógica y reversible; el duplicado se marca, nunca se borra. La importación
@@ -205,11 +214,10 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: el dueño confirmó el 2026-11-28, sin pegar secretos en el chat, que
   `npm run db:migrate` y `npm run check:rls` terminaron en verde en su terminal (provenance:
   confirmación directa del dueño). Las Etapas 2 y 3 quedaron desplegadas en la versión indicada arriba.
-- **NO VERIFICADO**: las cifras exactas tras `0005` + `0006` (**26 tablas y 20 funciones** con
-  `S1/I1/U1/D1`) siguen siendo **declaradas**: la salida del `check:rls` no se compartió en esta sesión.
-  Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker disponibles
-  aquí). En cambio, las llamadas con token y datos reales a las rutas nuevas sí quedaron **verificadas**
-  con `VERIFICACION_ETAPA3_OK`. No se afirma latencia ni capacidad.
+- **NO VERIFICADO**: el SQL no se ejecutó contra un motor local (no hay Postgres ni daemon de Docker
+  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. No se
+  comprobó por separado la cadena de las filas preexistentes al backfill, la entrega real a un
+  endpoint de webhook, la latencia de arrastre, la carga del tablero ni la capacidad de negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
@@ -226,22 +234,23 @@ es:
    región de datos.
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
-   aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0007`, incluidas
-   `0005_contactos360.sql`, `0006_embudo_actividades.sql` y `0007_cierre_valor_cents.sql`, esta última
-   con autorización explícita y `3 sentencias en una transacción`. **Autorizada pero pendiente**:
-   `0008_auditoria_encadenada.sql`; el dueño aprobó moverla a `migrations/` y queda a la espera de tu
-   `npm run db:migrate`.
+   aquí). **Ya ejecutado y confirmado por el dueño el 2026-11-28**: `0000`–`0008`, incluidas
+   `0005_contactos360.sql`, `0006_embudo_actividades.sql`, `0007_cierre_valor_cents.sql` (con
+   autorización explícita y `3 sentencias en una transacción`) y `0008_auditoria_encadenada.sql`.
+   Esta última se ejecutó en el editor SQL de Neon y `db:migrate` la encontró `ya aplicada` en
+   `crm_migrations`. No hay migraciones pendientes.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
    npm run db:migrate
    npm run check:rls
+   npm run check:etapa3
    ```
 
-   `check:rls` pide además la contraseña del rol `crm_app`. Con `0000`–`0004` terminó en
-   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Tras `0005` y `0006` el dueño
-   confirmó que ambas puertas terminaron en verde; el resultado esperado es **26 tablas y 20
-   funciones** con `S1/I1/U1/D1`, cifra **declarada** porque la salida exacta no se compartió aquí.
+   `check:rls` pide además la cadena de la app (`DATABASE_URL_APP`). La salida compartida por el dueño
+   terminó en `check-rls en verde` con **34 tablas** y **17 funciones** verificadas, rol `crm_app` sin
+   superusuario ni propiedad de tablas y aislamiento A=1/B=0. `check:etapa3` terminó con
+   `VERIFICACION_ETAPA3_OK` y `OK la cadena de auditoría quedó íntegra`.
 
 3. **Crear el rol `crm_app` en Neon** (Settings → Roles) antes de `check:rls`, con
    `LOGIN`, sin `SUPERUSER`, sin `BYPASSRLS`, sin propiedad de tablas. La contraseña solo vive en Neon

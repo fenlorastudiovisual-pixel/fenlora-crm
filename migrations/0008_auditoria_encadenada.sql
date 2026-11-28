@@ -1,6 +1,7 @@
--- 0008 · ETAPA 4 AUTORIZADA POR EL DUEÑO · PENDIENTE DE APLICAR EN NEON.
--- Autorizada el 2026-11-28 y movida a migrations/. npm run db:migrate la ejecutará cuando el dueño
--- corra el script en su terminal. Hasta entonces NO está aplicada: no se afirma su efecto en datos.
+-- 0008 · ETAPA 4 APLICADA EN NEON EL 2026-11-28 · VERIFICADA.
+-- El dueño ejecutó las 28 sentencias en el editor SQL de Neon ("Statement executed successfully") y
+-- npm run db:migrate la encontró como "ya aplicada" en crm_migrations. No se borraron datos.
+-- El resultado de check:rls y check:etapa3 está en README.md y en el apéndice V.15 del informe.
 --
 -- Alcance propuesto, sin inventar decisiones de negocio:
 --   * auditoría encadenada: `audit_log` recibe secuencia por tenant, hash anterior y hash del registro.

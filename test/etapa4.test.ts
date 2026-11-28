@@ -7,12 +7,12 @@ const raiz = resolve(import.meta.dirname, "..");
 const leer = (archivo: string) => readFileSync(resolve(raiz, archivo), "utf8");
 const sql = leer("migrations/0008_auditoria_encadenada.sql");
 
-describe("Etapa 4 autorizada · auditoría encadenada", () => {
-  it("está en migrations y dice explícitamente que aún no está aplicada", () => {
+describe("Etapa 4 aplicada · auditoría encadenada", () => {
+  it("está en migrations y registra que ya se aplicó en Neon", () => {
     expect(existsSync(resolve(raiz, "migrations/0008_auditoria_encadenada.sql"))).toBe(true);
     expect(existsSync(resolve(raiz, "propuestas/0008_auditoria_encadenada.sql"))).toBe(false);
-    expect(sql).toContain("AUTORIZADA POR EL DUEÑO");
-    expect(sql).toContain("PENDIENTE DE APLICAR EN NEON");
+    expect(sql).toContain("APLICADA EN NEON EL 2026-11-28");
+    expect(sql).toContain("28 sentencias");
   });
 
   it("se parte en sentencias completas y no contiene borrado ni tarifas", () => {

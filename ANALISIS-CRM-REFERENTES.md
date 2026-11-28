@@ -2625,40 +2625,49 @@ materializado, `ganar` `200` con `deal.won` en la outbox, ficha con el valor fin
 `VERIFICACION_ETAPA3_OK`; el token temporal se revocó al final y el tenant de prueba quedó en Neon.
 El recorrido de punta a punta del kanban de la Etapa 3 queda así **verificado con datos reales**.
 
-**NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
-que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
-la latencia de arrastre, la carga del tablero ni la capacidad de negocios. No se afirma ninguna de esas
-cifras.
+**verificado**: el dueño compartió la salida exacta del `check:rls` posterior: **34 tablas** con
+`tenant_id`, todas con `rls=true` y políticas `S1/I1/U1/D1`, y **17 funciones de plataforma**
+verificadas; rol `crm_app` sin superusuario ni propiedad de tablas, aislamiento medido A=1/B=0 y
+`check-rls en verde`. La cifra anterior de **26 tablas y 20 funciones** era **declarada** y quedó
+corregida por esta salida real.
+
+**NO VERIFICADO**: la latencia de arrastre, la carga del tablero ni la capacidad de negocios. No se
+afirma ninguna de esas cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
 `negocios` y/u `actividades` según la ruta; el token temporal de la corrida anterior fue revocado y
 no se guardó ninguna credencial en el repo.
 
-### V.15 · Etapa 4 autorizada, **pendiente de aplicar**
+### V.15 · Etapa 4 aplicada y verificada
 
-**declarado / autorizado**: a petición del dueño se preparó `0008_auditoria_encadenada.sql` y, con su
-autorización expresa del 2026-11-28, se movió a `migrations/`. El propio archivo dice
-`PENDIENTE DE APLICAR EN NEON`: todavía no se corrió allí, no se desplegó nada y no se borraron
+**verificado**: a petición del dueño se preparó `0008_auditoria_encadenada.sql` y, con su autorización
+expresa del 2026-11-28, se movió a `migrations/`. El dueño ejecutó las **28 sentencias** en el editor
+SQL de Neon (`Statement executed successfully`). `npm run db:migrate` respondió
+`ok 0008_auditoria_encadenada (ya aplicada)` y `9 archivos leidos, 0 aplicadas en esta corrida`, así
+que el registro en `crm_migrations` existe. No hubo redeploy: el Worker no cambió. No se borraron
 datos. No fija precios, tarifas, días de retención ni región.
 
 **verificado en local**: `npm run typecheck` limpio y `npm run test -- --reporter=dot`
 **159/159 en 14 archivos**. Ocho pruebas estáticas comprueban que el archivo está en `migrations/` y
-marca su estado pendiente, que `splitStatements` lo parte en sentencias completas, que no hay
+registra su aplicación, que `splitStatements` lo parte en sentencias completas, que no hay
 `DELETE FROM`, `TRUNCATE` ni `DROP COLUMN`, que la cadena usa `sha256` nativo (sin `pgcrypto`/`md5`),
 que hay bloqueo por tenant y backfill sin reescritura, que `field_audit` no crea tabla paralela, que
 las dos tablas nuevas llevan `tenant_id`, RLS en cuatro operaciones y GRANTs del Worker, que `dias`
 queda `NULL` y que ninguna función `crm_` queda ejecutable por `PUBLIC`.
 
-**NO VERIFICADO**: la ejecución real del SQL en Postgres/Neon. Por eso no se afirma todavía que la
-cadena sea íntegra, que el backfill funcione sobre los datos existentes ni que las tablas nuevas
-pasen `check:rls`. La decisión de **qué campos** se auditan, los **días de retención** y el **álgebra
-de liberación** de `legal_hold` siguen abiertas y no se inventaron.
+**verificado en Neon con datos reales**: `npm run check:rls` declaró **34 tablas** con `tenant_id`,
+todas con `rls=true` y `S1/I1/U1/D1`; `legal_hold` y `retencion_politicas` aparecen con
+`grants=Strue/Itrue/Utrue/Dfalse/Tfalse`. Verificó **17 funciones de plataforma**, que `crm_app` no es
+superusuario ni dueño de tablas, y que el aislamiento medido es A=1/B=0; terminó con
+`check-rls en verde`. `npm run check:etapa3` repitió las comprobaciones de la Etapa 3 con
+`VERIFICACION_ETAPA3_OK` y añadió `OK la cadena de auditoría quedó íntegra` sobre el tenant de prueba
+`16d2cfc1-0128-4e13-9485-d193926cb197`. El token temporal fue revocado.
 
-**Siguiente paso con autorización ya dada**: correr `npm run db:migrate` y `npm run check:rls` en la
-terminal del dueño, y repetir `npm run check:etapa3`, que ahora también llama a
-`crm_verificar_cadena_auditoria` sobre el tenant de prueba. Solo con esa salida estas afirmaciones
-podrán cambiar de **NO VERIFICADO** a **verificado**.
+**NO VERIFICADO**: la cadena de las filas auditadas **antes** del backfill no se comprobó por separado
+(solo se verificó el tenant nuevo), ni la entrega real a un webhook, ni latencia, carga del tablero o
+capacidad. La decisión de **qué campos** se auditan, los **días de retención** y el **álgebra de
+liberación** de `legal_hold` siguen abiertas y no se inventaron.
 
 
 
