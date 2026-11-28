@@ -149,7 +149,10 @@ try {
   afirmar(ganado.cierre.estado === "ganado" && ganado.evento?.tipo === "deal.won",
     "ganar guardó el valor y registró deal.won en la outbox");
   const cerrado = await api("GET", `/api/v1/negocios/${nId}`, null, 200);
-  afirmar(cerrado.negocio.ganado === true && Number(cerrado.negocio.valor_cents) === 12_000,
+  // La ficha devuelve el espejo Drizzle: valorCents (camelCase). El resumen del kanban usa
+  // valor_cents porque lo proyecta con alias SQL. Se aceptan ambos para no depender del casing.
+  const valorFinal = Number(cerrado.negocio.valorCents ?? cerrado.negocio.valor_cents);
+  afirmar(cerrado.negocio.ganado === true && valorFinal === 12_000,
     "el negocio conserva el valor final ganado");
 
   const reabierto = await api("POST", `/api/v1/negocios/${nId}/reabrir`,
@@ -163,7 +166,7 @@ try {
 
   console.log("\nVERIFICACION_ETAPA3_OK · la ruta completa respondió como está declarado.");
 } catch (error) {
-  console.error(`\n${error.message}`);
+  console.error(`\nFALLO: ${error.message}`);
   process.exitCode = 1;
 } finally {
   if (tokenId) {

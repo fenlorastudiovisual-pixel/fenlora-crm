@@ -246,6 +246,8 @@ describe("verificación de punta a punta en la terminal del dueño", () => {
     expect(script).toContain("finally");
     expect(script).toMatch(/update api_tokens set revoked_at = now\(\) where id = \$\{tokenId\}/);
     expect(script).toContain("la clave no se imprime");
+    expect(script).toContain("cerrado.negocio.valorCents");
+    expect(script).toContain("FALLO: ${error.message}");
     expect(script).not.toMatch(/console\.(log|error)\([^)]*\btoken\b\s*\)/);
   });
 
