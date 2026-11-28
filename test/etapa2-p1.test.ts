@@ -262,7 +262,8 @@ describe("kill switch de recepción", () => {
 
 describe("superficie HTTP y contrato del P1", () => {
   it("las cuatro rutas nuevas están declaradas con su puerta", () => {
-    expect(ROUTES).toHaveLength(17);
+    // Etapa 2 añade 20 rutas de contactos 360, esquemas de eventos y PATCH. La superficie ahora es 37.
+    expect(ROUTES).toHaveLength(37);
     const porPath = new Map(ROUTES.map((r) => [r.path, r]));
     expect(porPath.get("/api/v1/webhooks/endpoints")?.scope).toBe("eventos:write");
     expect(porPath.get("/api/v1/webhooks/inbound")?.scope).toBeNull();

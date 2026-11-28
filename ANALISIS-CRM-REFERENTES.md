@@ -2457,9 +2457,9 @@ revocado en la misma corrida, `GET /api/v1/outbox/metrics` respondió `200` con
 `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`. El token no se
 imprimió ni se pegó en el repo.
 
-**NO VERIFICADO**: entrega real a un endpoint de webhook, existencia del endpoint público de esquemas
-(`schema_url` hoy es solo una ruta declarada), región de datos, titularidad de Meta y tarifas de Meta en
-COP. Ninguna cifra de entrega se ha inventado.
+**NO VERIFICADO en V.11**: entrega real a un endpoint de webhook, existencia del endpoint público de
+esquemas (`schema_url` era solo una ruta declarada en ese momento; véase V.13), región de datos,
+titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se ha inventado.
 
 El dueño tiene la checklist manual con comandos concretos en `README.md` → «Lo que solo puedes hacer
 tú». Quedan para el dueño las decisiones abiertas. El código y esta documentación están subidos a
@@ -2490,6 +2490,44 @@ contrato como provisionales no se han verificado ni se usan para facturar. Tampo
 precio del exceso. Las secciones anteriores conservan el marcador
 `provisional_no_acordado` como registro histórico del momento en que se escribieron; este apéndice es
 el estado vigente.
+
+---
+
+## V.13 · Etapa 2, Contactos 360 (2026-11-28)
+
+**verificado en local**: se construyó la Etapa 2 del producto CRM sin tocar precios, Ultra Admin ni
+decisiones de negocio abiertas. `migrations/0005_contactos360.sql` crea `etiquetas`,
+`contacto_etiquetas`, `campos`, `campo_valores`, `contacto_historial` y `contacto_fusiones`, añade
+`contactos.duplicado_de`, y aplica RLS en cuatro operaciones y GRANTs sin DELETE/TRUNCATE para
+`crm_app`. `crm_importar_contactos` es una función nominal, con `search_path` fijo, lote máximo de
+500 filas, `ON CONFLICT DO NOTHING` y auditoría; no devuelve mensajes del driver.
+
+**verificado en local**: la ficha 360 reúne contacto, etiquetas activas, campos tipados, historial,
+fusionados y fusiones; existen listado paginado/buscable, edición con `contact.updated`, asignación de
+etiquetas, campos personalizados (`texto`, `numero`, `booleano`, `fecha`, `lista`), detección de
+duplicados, fusión lógica reversible, importación acotada, exportación y empresas. La superficie HTTP
+pasa de 17 a **37 rutas**; las rutas estáticas preceden a `/{id}` y el despachador acepta el sufijo
+`.json` en `/schemas/events/v1/{tipo}.json`.
+
+**verificado en local**: los 14 tipos de `EVENTOS` tienen esquema JSON público con envelope
+versionado; el endpoint de esquemas no exige token y los tipos desconocidos devuelven 404. El contrato
+OpenAPI se validó con parser: **31 paths**, sin claves duplicadas, y método presente para cada ruta
+declarada. Se corrigieron descripciones que ya hacían inválido el YAML antes de esta etapa.
+
+**verificado en local**: `npm run typecheck` limpio, `npm run test -- --reporter=dot` **129/129 en 12
+archivos** (incluye `test/contactos360.test.ts`) y `npm run check:secrets` en verde.
+
+**NO VERIFICADO**: `0005_contactos360.sql` aún no está aplicada en Neon, tampoco el `check:rls`
+posterior. La expectativa declarada es **25 tablas y 18 funciones** con `S1/I1/U1/D1`; no se afirma
+hasta ejecutar la puerta remota. El Worker desplegado sigue en
+`b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`, por lo que estas rutas y esquemas **NO están disponibles en
+producción**. Los tokens de usuario que usen las nuevas rutas necesitan `contactos:read` y/o
+`contactos:write`; el alta antigua conserva `contacto:write`.
+
+**declarado**: importación y exportación están acotadas por llamada (500 y 5000 filas
+respectivamente). No se afirma rendimiento, latencia ni capacidad global. La fusión no borra datos:
+guarda `snapshot`, marca al duplicado y puede revertirse. Los nombres y precios de planes siguen sin
+verificarse y este apéndice no los modifica.
 
 
 

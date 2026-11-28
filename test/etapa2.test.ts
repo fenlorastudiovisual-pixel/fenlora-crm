@@ -165,7 +165,7 @@ describe("enforcement de RBAC en el contrato HTTP", () => {
   });
 
   it("las rutas nuevas se reconocen por método", () => {
-    expect(allowedMethods("/api/v1/contactos")).toBe("POST");
+    expect(allowedMethods("/api/v1/contactos")).toBe("POST, GET");
     expect(allowedMethods("/api/v1/tokens/rotate")).toBe("POST");
     expect(allowedMethods("/api/v1/tokens/revoke")).toBe("POST");
   });

@@ -1,4 +1,4 @@
-import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Espejo de migrations/0000_foundations.sql y 0001_tenancy.sql. Si cambia aquí, cambia primero en
 // la migración: la migración es la fuente de verdad y Drizzle solo describe la forma para el Worker.
@@ -145,10 +145,96 @@ export const contactos = pgTable(
     origen: text("origen"),
     consentimiento: jsonb("consentimiento"),
     externalRef: text("external_ref"),
+    // Etapa 2: fusion logica reversible. El duplicado se marca, nunca se borra.
+    duplicadoDe: uuid("duplicado_de"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("idx_contactos_tenant").on(t.tenantId)],
+);
+
+// Etapa 2 · ficha 360. Espejo de migrations/0005_contactos360.sql.
+export const etiquetas = pgTable(
+  "etiquetas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    color: text("color"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_etiquetas_tenant").on(t.tenantId)],
+);
+
+export const contactoEtiquetas = pgTable(
+  "contacto_etiquetas",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+    etiquetaId: uuid("etiqueta_id").notNull(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_contacto_etiquetas_tenant").on(t.tenantId), index("idx_contacto_etiquetas_contacto").on(t.tenantId, t.contactoId)],
+);
+
+export const campos = pgTable(
+  "campos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    clave: text("clave").notNull(),
+    etiqueta: text("etiqueta").notNull(),
+    tipo: text("tipo").$type<"texto" | "numero" | "booleano" | "fecha" | "lista">().notNull(),
+    opciones: jsonb("opciones").$type<string[]>(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_campos_tenant").on(t.tenantId)],
+);
+
+export const campoValores = pgTable(
+  "campo_valores",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+    campoId: uuid("campo_id").notNull(),
+    valorTexto: text("valor_texto"),
+    valorNumero: numeric("valor_numero"),
+    valorBooleano: boolean("valor_booleano"),
+    valorFecha: timestamp("valor_fecha", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_campo_valores_tenant").on(t.tenantId), index("idx_campo_valores_contacto").on(t.tenantId, t.contactoId)],
+);
+
+export const contactoHistorial = pgTable(
+  "contacto_historial",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+    accion: text("accion").notNull(),
+    detalle: jsonb("detalle"),
+    traceId: text("trace_id"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_contacto_historial_tenant").on(t.tenantId), index("idx_contacto_historial_contacto").on(t.tenantId, t.contactoId, t.at.desc())],
+);
+
+export const contactoFusiones = pgTable(
+  "contacto_fusiones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    ganadorId: uuid("ganador_id").notNull(),
+    duplicadoId: uuid("duplicado_id").notNull(),
+    snapshot: jsonb("snapshot").notNull(),
+    revertidaAt: timestamp("revertida_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_contacto_fusiones_tenant").on(t.tenantId)],
 );
 
 export const negocios = pgTable(

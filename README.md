@@ -51,6 +51,10 @@ El contrato completo está en `openapi/openapi.yaml`.
 | `GET /api/metrics` | `metrics:read` | lo no medido sale `null` con `reason`, nunca `0` |
 | `GET /api/usage` | `usage:read` | consumo por recurso y fuente (`medido`/`simulado`/`no_medido`) |
 | `POST /api/v1/contactos` | `contacto:write` | primera escritura de dominio: RBAC, `Idempotency-Key` y 429 con `Retry-After` |
+| `GET /api/v1/contactos` · `/{id}` · `/{id}/historial` · `/duplicados` · `/exportar` | `contactos:read` | Etapa 2: listado paginado, ficha 360, historial, duplicados y exportación |
+| `PATCH /api/v1/contactos/{id}`; `POST /importar` · `/fusionar` · `/fusionar/revertir` · `/{id}/etiquetas` · `/{id}/campos` | `contactos:write` | Etapa 2: edición, lote acotado, fusión reversible, etiquetas y campos tipados |
+| `GET` y `POST /api/v1/empresas` · `/etiquetas` · `/campos` | `contactos:read` / `contactos:write` | Etapa 2: alta, listado y ficha de empresas; catálogos del tenant |
+| `GET /schemas/events/v1/{tipo}.json` | ninguno | Etapa 2: esquema público de los 14 eventos versionados |
 | `POST /api/v1/tokens/rotate` · `/revoke` | `tenant:admin` | rotación en una transacción y revocación acotada al tenant |
 | `POST /api/v1/webhooks/endpoints` | `eventos:write` | alta de destino HTTPS; el secreto de firma no se guarda en la base |
 | `POST /api/v1/webhooks/inbound` | ninguno; HMAC | recepción firmada, `event_id` repetido = `duplicado:true`; nace `off` |
@@ -68,7 +72,8 @@ Ningún flag sustituye a scopes ni a la matriz RBAC.
 Los eventos viajan en un envelope versionado (`event_id`, `event_version`, `tenant_id`, `type`,
 `occurred_at`, `schema_url`, `data`). La firma es `v1=<HMAC-SHA256>` sobre `${timestamp}.${cuerpo}`,
 con `x-fenlora-kid` para rotar secretos y tolerancia de 300 s. `schema_url` apunta a
-`/schemas/events/v1/{tipo}.json`: **el endpoint público de esquemas no está implementado**.
+`/schemas/events/v1/{tipo}.json`: **implementado en la Etapa 2** para los 14 tipos; **NO VERIFICADO en
+producción** hasta que se despliegue esa versión.
 
 La tenencia y los topes iniciales quedan persistidos en `0001_tenancy.sql`; el dueño **confirmó** el
 28-nov-2026 las funciones y los topes de `inicio`, `pro` y `equipo`, y la migración `0004_catalogo_confirmado.sql`
@@ -96,7 +101,7 @@ la fila de usuario y pasar ambos UUID. El rol sale de `users`, no del token:
 
 ```powershell
 node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
-  --scopes "contacto:write,eventos:write,eventos:read,tenant:admin" `
+  --scopes "contacto:write,contactos:read,contactos:write,eventos:write,eventos:read,tenant:admin" `
   --tenant-id "<uuid del tenant>" --user-id "<uuid de la fila en users>"
 ```
 
@@ -107,8 +112,8 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin `BYPASSRLS` y sin
   propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en `pg_policy.polcmd`, UPDATE se
   codifica como `w`, no como `u`; hay prueba de regresión.
-- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **117/117 en 11
-  archivos** después del cierre del catálogo.
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **129/129 en 12
+  archivos** después de la Etapa 2 (antes del cierre del catálogo eran 117/117 en 11).
 - **verificado**: 12 secretos presentes en el Worker (`npx wrangler secret list`): `DATABASE_URL`,
   `TOKEN_PEPPER`, cuatro de firma de webhooks y seis flags.
 - **verificado**: token de servicio `Ultra Admin` emitido con scopes de solo lectura; la clave se guardó
@@ -130,6 +135,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
   respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
   El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
+- **verificado en local**: Etapa 2 · Contactos 360: `migrations/0005_contactos360.sql`, espejo Drizzle,
+  20 rutas nuevas, esquemas de los 14 eventos y OpenAPI válido por parser (31 paths, sin claves
+  duplicadas). La fusión es lógica y reversible; el duplicado se marca, nunca se borra. La importación
+  está acotada a 500 filas por llamada; no se afirma rendimiento ni capacidad global.
+- **NO VERIFICADO**: `0005_contactos360.sql` en Neon, el `check:rls` posterior y la Etapa 2 en
+  producción. El Worker desplegado sigue en `b8c8dcf5-…` y no sirve estas rutas todavía. Tras aplicar
+  `0005`, el resultado esperado es **25 tablas y 18 funciones**; esa cifra es **declarada**, no verificada.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
@@ -147,7 +159,8 @@ es:
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
    aquí). **Ya ejecutado**: `0000`, `0001`, `0002`, `0003` y `0004` están registrados en
-   `crm_migrations`.
+   `crm_migrations`. **Pendiente**: `0005_contactos360.sql`, escrita y verificada en local, aún no
+   aplicada.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
@@ -155,8 +168,10 @@ es:
    npm run check:rls
    ```
 
-   `check:rls` pide además la contraseña del rol `crm_app`. Debe terminar con
-   `Funciones de plataforma verificadas: 17` y con el aislamiento A=1/B=0.
+   `check:rls` pide además la contraseña del rol `crm_app`. Con `0000`–`0004` terminó en
+   `Funciones de plataforma verificadas: 17` y aislamiento A=1/B=0. Después de aplicar `0005`, el
+   resultado esperado es **25 tablas y 18 funciones** con las mismas cuatro operaciones
+   (`S1/I1/U1/D1`); esa expectativa está **NO VERIFICADA** hasta que lo corras.
 
 3. **Crear el rol `crm_app` en Neon** (Settings → Roles) antes de `check:rls`, con
    `LOGIN`, sin `SUPERUSER`, sin `BYPASSRLS`, sin propiedad de tablas. La contraseña solo vive en Neon
@@ -198,7 +213,8 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño.
+   autorización del dueño para la versión `b8c8dcf5-…`. La Etapa 2 **NO está desplegada**: primero
+   aplica `0005` y verifica `check:rls`; después autoriza el deploy de esta versión.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token y el `200` con token ya están
    verificados. Comandos de referencia:
@@ -206,6 +222,8 @@ es:
    ```powershell
    curl.exe https://crm.fenloravisual.com/api/health
    curl.exe -H "Authorization: Bearer <token>" https://crm.fenloravisual.com/api/v1/outbox/metrics
+   curl.exe https://crm.fenloravisual.com/schemas/events/v1/contact.updated.json
+   curl.exe https://crm.fenloravisual.com/schemas/events/v1/no.existe.json
    ```
 
    `health` debe responder 200; con la base caída responde 200 con `status: "degraded"` y un motivo.

@@ -34,7 +34,7 @@ paths:
       security: []
       responses:
         "200":
-          description: Siempre 200; con la base caída informa `degraded` y un motivo del catálogo
+          description: "Siempre 200; con la base caída informa `degraded` y un motivo del catálogo"
           content:
             application/json:
               schema:
@@ -52,7 +52,7 @@ paths:
   /api/status:
     get:
       tags: [salud]
-      summary: Dimensiones separadas; lo no medible es `unknown` con razón
+      summary: "Dimensiones separadas; lo no medible es `unknown` con razón"
       security:
         - bearerAuth: ["status:read"]
       responses:
@@ -64,7 +64,7 @@ paths:
   /api/v1/provision:
     post:
       tags: [tenencia]
-      summary: Alta idempotente de negocio por `tenant_id`
+      summary: "Alta idempotente de negocio por `tenant_id`"
       description: |
         Llamado por el Worker `pagos-suscripciones` con un token de **usuario** y scope
         `tenant:admin`. El panel Ultra Admin nunca da de alta negocios por HTTP y sus tokens de
@@ -91,13 +91,13 @@ paths:
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "409": { description: `external_ref` duplicado }
+        "409": { description: "`external_ref` duplicado" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/suspend:
     post:
       tags: [tenencia]
       summary: Suspender un negocio
-      description: Con `estado='suspendido'`, el CRM bloquea toda lectura del negocio; el worker puede reanudarlo.
+      description: "Con `estado='suspendido'`, el CRM bloquea toda lectura del negocio; el worker puede reanudarlo."
       security:
         - bearerAuth: ["tenant:admin"]
       requestBody:
@@ -107,15 +107,15 @@ paths:
             schema: { $ref: "#/components/schemas/TenantRef" }
       responses:
         "200":
-          description: Estado cambiado, o `idempotente:true` si ya estaba en ese estado
+          description: "Estado cambiado, o `idempotente:true` si ya estaba en ese estado"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CambioResponse" }
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "404": { description: `tenant_no_existe` }
-        "409": { description: `transicion_no_permitida` }
+        "404": { description: "`tenant_no_existe`" }
+        "409": { description: "`transicion_no_permitida`" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/resume:
     post:
@@ -130,15 +130,15 @@ paths:
             schema: { $ref: "#/components/schemas/TenantRef" }
       responses:
         "200":
-          description: Estado `activo`, o `idempotente:true` si ya lo estaba
+          description: "Estado `activo`, o `idempotente:true` si ya lo estaba"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CambioResponse" }
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "404": { description: `tenant_no_existe` }
-        "409": { description: `transicion_no_permitida` }
+        "404": { description: "`tenant_no_existe`" }
+        "409": { description: "`transicion_no_permitida`" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/deprovision:
     post:
@@ -154,21 +154,21 @@ paths:
             schema: { $ref: "#/components/schemas/TenantRef" }
       responses:
         "200":
-          description: Estado `baja`, o `idempotente:true` si ya estaba dado de baja
+          description: "Estado `baja`, o `idempotente:true` si ya estaba dado de baja"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CambioResponse" }
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "404": { description: `tenant_no_existe` }
-        "409": { description: `transicion_no_permitida` }
+        "404": { description: "`tenant_no_existe`" }
+        "409": { description: "`transicion_no_permitida`" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/businesses:
     get:
       tags: [lectura para Ultra Admin]
       summary: Negocios con contadores, sin datos personales
-      description: `vence` sale `null` con `vence_reason: sin_fuente` porque el CRM no factura la mensualidad.
+      description: "`vence` sale `null` con `vence_reason: sin_fuente` porque el CRM no factura la mensualidad."
       security:
         - bearerAuth: ["businesses:read"]
       responses:
@@ -190,10 +190,10 @@ paths:
         - bearerAuth: ["businesses:read"]
       responses:
         "200": { description: Ficha agregada }
-        "400": { description: `referencia_invalida` }
+        "400": { description: "`referencia_invalida`" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "404": { description: `negocio_no_encontrado` }
+        "404": { description: "`negocio_no_encontrado`" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/metrics:
     get:
@@ -206,13 +206,13 @@ paths:
         - name: negocio
           in: query
           required: false
-          description: Si se envía, se reporta `aplicado:false` con razón hasta la etapa 10.
+          description: "Si se envía, se reporta `aplicado:false` con razón hasta la etapa 10."
           schema: { type: string }
       security:
         - bearerAuth: ["metrics:read"]
       responses:
         "200": { description: Métricas agregadas; lo no medido es null con razón }
-        "400": { description: `periodo_invalido` }
+        "400": { description: "`periodo_invalido`" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
   /api/usage:
@@ -230,10 +230,29 @@ paths:
         - bearerAuth: ["usage:read"]
       responses:
         "200": { description: Consumo del período }
-        "400": { description: `periodo_invalido` }
+        "400": { description: "`periodo_invalido`" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
   /api/v1/contactos:
+    get:
+      tags: [dominio]
+      summary: Listado paginado y buscable de contactos activos
+      description: |
+        Excluye duplicados fusionados. `q` busca por nombre, email o teléfono; `empresa_id` filtra
+        por empresa; `limite` (1-100) y `offset` acotan la página. Devuelve `pagina.total`.
+      security:
+        - bearerAuth: ["contactos:read"]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: empresa_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200": { description: Contactos y paginación }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
     post:
       tags: [dominio]
       summary: Alta de contacto con RBAC, idempotencia y límite de escritura
@@ -262,9 +281,363 @@ paths:
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "409": { description: `external_ref_duplicado` o `idempotencia_en_curso` (con `Retry-After`) }
+        "409": { description: "`external_ref_duplicado` o `idempotencia_en_curso` (con `Retry-After`)" }
         "429": { $ref: "#/components/responses/LimiteExcedido" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/duplicados:
+    get:
+      tags: [dominio]
+      summary: Candidatos a fusión por email o teléfono normalizados
+      security:
+        - bearerAuth: ["contactos:read"]
+      responses:
+        "200": { description: "Hasta 100 pares con motivo `email` o `telefono`" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/exportar:
+    get:
+      tags: [dominio]
+      summary: Exportación JSON de hasta 5000 contactos activos
+      security:
+        - bearerAuth: ["contactos:read"]
+      responses:
+        "200": { description: "`{ ok, contactos, meta }`" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/importar:
+    post:
+      tags: [dominio]
+      summary: Importación acotada de hasta 500 contactos por lote
+      description: |
+        Una sola transacción en Neon mediante `crm_importar_contactos`. Las filas sin nombre se
+        omiten; `external_ref` repetido dentro del tenant no se reemplaza. Devuelve `insertadas`,
+        `omitidas` y `recibidas`. No promete rendimiento ni tamaño global.
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contactos]
+              properties:
+                contactos:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [nombre]
+                    properties:
+                      nombre: { type: string, maxLength: 160 }
+                      email: { type: [string, "null"], maxLength: 160 }
+                      telefono: { type: [string, "null"], maxLength: 40 }
+                      origen: { type: [string, "null"], maxLength: 80 }
+                      external_ref: { type: [string, "null"], maxLength: 120 }
+      responses:
+        "200": { description: Resultado del lote }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/fusionar:
+    post:
+      tags: [dominio]
+      summary: Fusión lógica reversible de un duplicado en un ganador
+      description: |
+        El duplicado se marca con `duplicado_de`, no se borra. Se guarda un `snapshot` y se publica
+        `contact.updated`. Repetir la fusión responde `409 fusion_no_posible`.
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ganador_id, duplicado_id]
+              properties:
+                ganador_id: { type: string, format: uuid }
+                duplicado_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Fusión registrada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "`fusion_no_posible`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/fusionar/revertir:
+    post:
+      tags: [dominio]
+      summary: Revertir una fusión lógica
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fusion_id]
+              properties:
+                fusion_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Duplicado restaurado }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`fusion_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/{id}:
+    get:
+      tags: [dominio]
+      summary: Ficha 360 de un contacto
+      description: Contacto, etiquetas activas, campos tipados, historial y fusionados.
+      security:
+        - bearerAuth: ["contactos:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ficha completa }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`contacto_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    patch:
+      tags: [dominio]
+      summary: "Actualizar campos del contacto y publicar `contact.updated`"
+      security:
+        - bearerAuth: ["contactos:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, maxLength: 160 }
+                email: { type: [string, "null"], maxLength: 160 }
+                telefono: { type: [string, "null"], maxLength: 40 }
+                origen: { type: [string, "null"], maxLength: 80 }
+                empresa_id: { type: [string, "null"], format: uuid }
+                external_ref: { type: [string, "null"], maxLength: 120 }
+      responses:
+        "200": { description: "Contacto actualizado e `evento_publicado`" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`contacto_no_existe`" }
+        "409": { description: "`external_ref_duplicado`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/{id}/historial:
+    get:
+      tags: [dominio]
+      summary: Últimas 100 entradas del historial del contacto
+      security:
+        - bearerAuth: ["contactos:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Historial }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/{id}/etiquetas:
+    post:
+      tags: [dominio]
+      summary: Asignar o quitar una etiqueta sin borrar la fila
+      security:
+        - bearerAuth: ["contactos:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: x-etiqueta-id, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quitar: { type: boolean, default: false }
+      responses:
+        "200": { description: Etiqueta activa o inactiva }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`etiqueta_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/contactos/{id}/campos:
+    post:
+      tags: [dominio]
+      summary: Fijar un campo personalizado tipado
+      security:
+        - bearerAuth: ["contactos:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clave, valor]
+              properties:
+                clave: { type: string, maxLength: 60 }
+                valor: { description: Texto, número, booleano, fecha ISO o valor de la lista; null limpia }
+      responses:
+        "200": { description: Campo fijado }
+        "400": { description: "`valor_incompatible` o parámetros inválidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`campo_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/empresas:
+    get:
+      tags: [dominio]
+      summary: Listado paginado de empresas
+      security:
+        - bearerAuth: ["contactos:read"]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200": { description: Empresas }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [dominio]
+      summary: Alta de empresa
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, maxLength: 160 }
+                nit: { type: [string, "null"], maxLength: 40 }
+                external_ref: { type: [string, "null"], maxLength: 120 }
+      responses:
+        "201": { description: Empresa creada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "`external_ref_duplicado`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/empresas/{id}:
+    get:
+      tags: [dominio]
+      summary: Ficha de empresa con sus contactos
+      security:
+        - bearerAuth: ["contactos:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Empresa y contactos }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`empresa_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    patch:
+      tags: [dominio]
+      summary: Actualizar empresa
+      security:
+        - bearerAuth: ["contactos:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Empresa actualizada }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "`empresa_no_existe`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/etiquetas:
+    get:
+      tags: [dominio]
+      summary: Catálogo de etiquetas del tenant
+      security:
+        - bearerAuth: ["contactos:read"]
+      responses:
+        "200": { description: Etiquetas }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [dominio]
+      summary: Alta de etiqueta
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, maxLength: 80 }
+                color: { type: [string, "null"], maxLength: 20 }
+      responses:
+        "201": { description: Etiqueta creada }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "`etiqueta_duplicada`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/campos:
+    get:
+      tags: [dominio]
+      summary: Definiciones activas de campos personalizados
+      security:
+        - bearerAuth: ["contactos:read"]
+      responses:
+        "200": { description: Campos }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [dominio]
+      summary: Alta de campo personalizado tipado
+      security:
+        - bearerAuth: ["contactos:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clave, etiqueta, tipo]
+              properties:
+                clave: { type: string, maxLength: 60 }
+                etiqueta: { type: string, maxLength: 120 }
+                tipo: { type: string, enum: [texto, numero, booleano, fecha, lista] }
+                opciones: { type: array, items: { type: string }, description: Obligatorio si tipo=lista }
+      responses:
+        "201": { description: Campo creado }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "`campo_duplicado`" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /schemas/events/v1/{tipo}.json:
+    get:
+      tags: [eventos]
+      summary: Esquema JSON público de un evento versionado
+      description: Sin autenticación. Describe el envelope y los datos; nunca contiene datos de clientes.
+      security: []
+      parameters:
+        - { name: tipo, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Esquema JSON Schema 2020-12 }
+        "404": { description: "`esquema_no_existe`" }
   /api/v1/tokens/rotate:
     post:
       tags: [seguridad]
@@ -306,10 +679,10 @@ paths:
                 token_id: { type: string, format: uuid }
       responses:
         "200": { description: Resultado de la revocación }
-        "400": { description: `parametros_invalidos` o `revocacion_no_permitida` }
+        "400": { description: "`parametros_invalidos` o `revocacion_no_permitida`" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
-        "404": { description: `token_no_activo` }
+        "404": { description: "`token_no_activo`" }
         "429": { $ref: "#/components/responses/LimiteExcedido" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/webhooks/endpoints:
@@ -333,7 +706,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WebhookEndpointResponse" }
-        "400": { description: `url_invalida` o `event_types_invalidos` }
+        "400": { description: "`url_invalida` o `event_types_invalidos`" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "429": { $ref: "#/components/responses/LimiteExcedido" }
@@ -369,9 +742,9 @@ paths:
       responses:
         "200": { description: Duplicado idempotente o publicación sin cambios }
         "202": { description: Evento aceptado y republicado en la outbox }
-        "400": { description: `parametros_invalidos`, `cuerpo_debe_ser_objeto` o `cuerpo_demasiado_grande` }
-        "401": { description: `firma_mal_formada`, `timestamp_mal_formado`, `timestamp_fuera_de_tolerancia` o `firma_invalida` }
-        "403": { description: `funcion_desactivada` }
+        "400": { description: "`parametros_invalidos`, `cuerpo_debe_ser_objeto` o `cuerpo_demasiado_grande`" }
+        "401": { description: "`firma_mal_formada`, `timestamp_mal_formado`, `timestamp_fuera_de_tolerancia` o `firma_invalida`" }
+        "403": { description: "`funcion_desactivada`" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/outbox/relay:
     post:
@@ -395,9 +768,9 @@ paths:
         "200": { description: Resumen del lote procesado }
         "400": { $ref: "#/components/responses/ParametrosInvalidos" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
-        "403": { description: `funcion_desactivada` o `alcance_insuficiente` }
+        "403": { description: "`funcion_desactivada` o `alcance_insuficiente`" }
         "429": { $ref: "#/components/responses/LimiteExcedido" }
-        "503": { description: `secreto_no_configurado` o `base_inaccesible` }
+        "503": { description: "`secreto_no_configurado` o `base_inaccesible`" }
   /api/v1/outbox/metrics:
     get:
       tags: [eventos]
@@ -590,7 +963,7 @@ components:
         meta: { $ref: "#/components/schemas/Meta" }
   responses:
     LimiteExcedido:
-      description: limite_excedido o base_inaccesible; incluye `Retry-After` en segundos
+      description: "limite_excedido o base_inaccesible; incluye `Retry-After` en segundos"
       headers:
         Retry-After:
           schema: { type: integer }

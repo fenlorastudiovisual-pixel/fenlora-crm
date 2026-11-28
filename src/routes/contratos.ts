@@ -1,6 +1,6 @@
 export type TenantState = "activo" | "suspendido" | "baja";
 
-export type Metodo = "GET" | "POST";
+export type Metodo = "GET" | "POST" | "PATCH";
 
 export type Manejador =
   | "health"
@@ -19,7 +19,27 @@ export type Manejador =
   | "webhookEndpoint"
   | "webhookInbound"
   | "outboxRelay"
-  | "outboxMetrics";
+  | "outboxMetrics"
+  | "contactoListar"
+  | "contactoFicha"
+  | "contactoActualizar"
+  | "contactoHistorial"
+  | "contactoEtiqueta"
+  | "contactoCampo"
+  | "contactoDuplicados"
+  | "contactoFusionar"
+  | "contactoFusionRevertir"
+  | "contactoImportar"
+  | "contactoExportar"
+  | "empresaListar"
+  | "empresaCrear"
+  | "empresaFicha"
+  | "empresaActualizar"
+  | "etiquetaListar"
+  | "etiquetaCrear"
+  | "campoListar"
+  | "campoCrear"
+  | "eventoSchema";
 
 export type Route = {
   method: Metodo;

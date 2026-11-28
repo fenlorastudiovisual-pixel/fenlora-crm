@@ -8,6 +8,28 @@ import { health } from "./routes/health";
 import { status } from "./routes/status";
 import { business, businesses, metrics, usage } from "./routes/platform";
 import { crearContacto } from "./routes/contactos";
+import {
+  actualizarContacto,
+  actualizarEmpresa,
+  asignarEtiqueta,
+  crearCampo,
+  crearEmpresa,
+  crearEtiqueta,
+  duplicadosContactos,
+  esquemaEvento,
+  exportarContactos,
+  fichaContacto,
+  fichaEmpresa,
+  fijarCampo,
+  fusionarContactos,
+  historialContacto,
+  importarContactos,
+  listarCampos,
+  listarContactos,
+  listarEmpresas,
+  listarEtiquetas,
+  revertirFusion,
+} from "./routes/contactos360";
 import { revocar, rotar } from "./routes/tokens";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
 import { cambiarEstado, provision } from "./routes/tenancy";
@@ -60,6 +82,85 @@ export const ROUTES: readonly Route[] = [
     method: "POST", path: "/api/v1/contactos", scope: "contacto:write", manejador: "contactoCrear",
     recurso: "contactos", accion: "write",
   },
+  // Etapa 2 · ficha 360. Las rutas estáticas van antes que /{id} para que no sean capturadas como id.
+  {
+    method: "GET", path: "/api/v1/contactos", scope: "contactos:read", manejador: "contactoListar",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "GET", path: "/api/v1/contactos/duplicados", scope: "contactos:read", manejador: "contactoDuplicados",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "GET", path: "/api/v1/contactos/exportar", scope: "contactos:read", manejador: "contactoExportar",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/contactos/importar", scope: "contactos:write", manejador: "contactoImportar",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/contactos/fusionar", scope: "contactos:write", manejador: "contactoFusionar",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/contactos/fusionar/revertir", scope: "contactos:write", manejador: "contactoFusionRevertir",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/contactos/{id}", scope: "contactos:read", manejador: "contactoFicha",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "PATCH", path: "/api/v1/contactos/{id}", scope: "contactos:write", manejador: "contactoActualizar",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/contactos/{id}/historial", scope: "contactos:read", manejador: "contactoHistorial",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/contactos/{id}/etiquetas", scope: "contactos:write", manejador: "contactoEtiqueta",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "POST", path: "/api/v1/contactos/{id}/campos", scope: "contactos:write", manejador: "contactoCampo",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/empresas", scope: "contactos:read", manejador: "empresaListar",
+    recurso: "empresas", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/empresas", scope: "contactos:write", manejador: "empresaCrear",
+    recurso: "empresas", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/empresas/{id}", scope: "contactos:read", manejador: "empresaFicha",
+    recurso: "empresas", accion: "read",
+  },
+  {
+    method: "PATCH", path: "/api/v1/empresas/{id}", scope: "contactos:write", manejador: "empresaActualizar",
+    recurso: "empresas", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/etiquetas", scope: "contactos:read", manejador: "etiquetaListar",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/etiquetas", scope: "contactos:write", manejador: "etiquetaCrear",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/campos", scope: "contactos:read", manejador: "campoListar",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/campos", scope: "contactos:write", manejador: "campoCrear",
+    recurso: "contactos", accion: "write",
+  },
+  // Esquemas públicos: sin token, porque describen el contrato, no los datos del cliente.
+  { method: "GET", path: "/schemas/events/v1/{tipo}.json", scope: null, manejador: "eventoSchema" },
   {
     method: "POST", path: "/api/v1/tokens/rotate", scope: "tenant:admin", manejador: "tokenRotar",
     recurso: "users", accion: "admin",
@@ -96,8 +197,13 @@ function coincide(ruta: string, pathname: string): Record<string, string> | null
   for (let i = 0; i < esperado.length; i += 1) {
     const segmento = esperado[i]!;
     const valor = real[i]!;
-    if (segmento.startsWith("{") && segmento.endsWith("}")) {
-      parametros[segmento.slice(1, -1)] = decodeURIComponent(valor);
+    if (segmento.startsWith("{") && segmento.includes("}")) {
+      // Un parámetro puede llevar sufijo literal, p. ej. `{tipo}.json`. El sufijo se valida y se quita.
+      const cierre = segmento.indexOf("}");
+      const nombre = segmento.slice(1, cierre);
+      const sufijo = segmento.slice(cierre + 1);
+      if (sufijo && !valor.endsWith(sufijo)) return null;
+      parametros[nombre] = decodeURIComponent(sufijo ? valor.slice(0, -sufijo.length) : valor);
     } else if (segmento !== valor) {
       return null;
     }
@@ -144,6 +250,46 @@ async function despachar(
       return usage(env, db, url);
     case "contactoCrear":
       return crearContacto(env, db, request, token!, trace);
+    case "contactoListar":
+      return listarContactos(env, db, url, token!);
+    case "contactoFicha":
+      return fichaContacto(env, db, parametros.id ?? "", token!);
+    case "contactoActualizar":
+      return actualizarContacto(env, db, request, parametros.id ?? "", token!, trace);
+    case "contactoHistorial":
+      return historialContacto(env, db, parametros.id ?? "", token!);
+    case "contactoEtiqueta":
+      return asignarEtiqueta(env, db, request, parametros.id ?? "", token!, trace);
+    case "contactoCampo":
+      return fijarCampo(env, db, request, parametros.id ?? "", token!, trace);
+    case "contactoDuplicados":
+      return duplicadosContactos(env, db, token!);
+    case "contactoFusionar":
+      return fusionarContactos(env, db, request, token!, trace);
+    case "contactoFusionRevertir":
+      return revertirFusion(env, db, request, token!, trace);
+    case "contactoImportar":
+      return importarContactos(env, db, request, token!, trace);
+    case "contactoExportar":
+      return exportarContactos(env, db, token!);
+    case "empresaListar":
+      return listarEmpresas(env, db, url, token!);
+    case "empresaCrear":
+      return crearEmpresa(env, db, request, token!, trace);
+    case "empresaFicha":
+      return fichaEmpresa(env, db, parametros.id ?? "", token!);
+    case "empresaActualizar":
+      return actualizarEmpresa(env, db, request, parametros.id ?? "", token!, trace);
+    case "etiquetaListar":
+      return listarEtiquetas(env, db, token!);
+    case "etiquetaCrear":
+      return crearEtiqueta(env, db, request, token!);
+    case "campoListar":
+      return listarCampos(env, db, token!);
+    case "campoCrear":
+      return crearCampo(env, db, request, token!);
+    case "eventoSchema":
+      return esquemaEvento(env, parametros.tipo ?? "");
     case "tokenRotar":
       return rotar(env, db, request, token!, trace);
     case "tokenRevocar":
