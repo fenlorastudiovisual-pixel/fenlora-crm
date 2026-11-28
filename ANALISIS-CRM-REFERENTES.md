@@ -2560,7 +2560,7 @@ y secuencias. El calendario declara `sincronizacion_externa: "no_implementada"`:
 sincronización con Google Calendar ni Outlook. El OpenAPI se validó con parser: 51 paths, 62 métodos,
 sin claves duplicadas y método publicado para cada `ROUTE`.
 
-**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **145/145 en 13
+**verificado en local**: `npm run typecheck` limpio; `npm run test -- --reporter=dot` **148/148 en 13
 archivos**; `npm run check:secrets` en verde; `git diff --check` sin salida; `js-yaml` parsea el
 contrato; `npx wrangler deploy --dry-run` terminó sin publicar. Se añadió
 `scripts/verificar-etapa3.mjs` (recorrido de punta a punta con tenant aislado, token temporal y
@@ -2583,16 +2583,26 @@ la versión `b1975b72-adfe-4380-8ba7-c628a069cdba`, con `APP_VERSION` `0.4.0-eta
 sin token y una ruta inexistente `404`. Eso verifica enrutamiento y puerta de autenticación, **no**
 el comportamiento de los manejadores con datos reales.
 
+**verificado**: el dueño ejecutó `npm run check:etapa3` en su terminal. El tenant de prueba y el token
+temporal se crearon, `POST /api/v1/embudos` respondió `201`, pero
+`POST /api/v1/embudos/{id}/etapas` devolvió `400 {"ok":false,"error":"parametros_invalidos"}`.
+El token se revocó al final. El agente reprodujo el fallo en local y encontró la causa raíz: el
+regex de UUID de `src/routes/embudo.ts` tenía `[89ab]` duplicado en el último grupo (13 caracteres
+en vez de 12), así que cualquier id de etapa se rechazaba antes de tocar la base. Corregido con
+pruebas de regresión sobre el manejador y sobre los siete regex de UUID del proyecto; la corrección
+está **verificada en local** (`148/148`), pero todavía **NO está desplegada**: requiere autorización
+explícita del dueño. Por eso el recorrido completo sigue **NO VERIFICADO**.
+
 **NO VERIFICADO**: el resultado exacto del `check:rls` posterior no se compartió en esta sesión, así
-que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se ejecutó aún
-`npm run check:etapa3`: el agente no tiene `DATABASE_ADMIN_URL` ni `TOKEN_PEPPER` y debe correr en la
-terminal del dueño; por eso las llamadas con token y datos reales siguen sin verificarse, igual que
-la latencia de arrastre, la carga del tablero y la capacidad de negocios. No se afirma ninguna de esas
+que **26 tablas y 20 funciones** con `S1/I1/U1/D1` sigue siendo **declarado**. Tampoco se verificaron
+las llamadas posteriores al fallo (kanban, movimientos, tareas, calendario, secuencias y cierre), ni
+la latencia de arrastre, la carga del tablero o la capacidad de negocios. No se afirma ninguna de esas
 cifras.
 
 **declarado**: este apéndice no fija tarifas, no convierte monedas y no modifica los nombres ni
 precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesitan scopes de
-`negocios` y/u `actividades` según la ruta; no se emitió ninguna credencial nueva en esta etapa.
+`negocios` y/u `actividades` según la ruta; el token temporal de la corrida anterior fue revocado y
+no se guardó ninguna credencial en el repo.
 
 
 

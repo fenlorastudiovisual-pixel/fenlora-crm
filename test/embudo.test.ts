@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { load } from "js-yaml";
 import { splitStatements } from "../scripts/sql-split.mjs";
 import { ROUTES, allowedMethods } from "../src/index";
-import { actividadPublica } from "../src/routes/embudo";
+import { actividadPublica, crearEtapa } from "../src/routes/embudo";
 
 const leer = (archivo: string) => readFileSync(resolve(import.meta.dirname, "..", archivo), "utf8");
 
@@ -136,6 +136,52 @@ describe("superficie HTTP de la etapa 3", () => {
     ]) {
       expect(ROUTES.some((r) => r.manejador === manejador)).toBe(true);
       expect(worker).toContain(`case "${manejador}"`);
+    }
+  });
+});
+
+describe("validación de UUID en el kanban", () => {
+  const env = { APP_SOURCE: "crm", APP_VERSION: "prueba" } as never;
+  const token = {
+    id: "usuario-1", role: "dueno", kind: "user", tenantId: "1ea80196-055f-4c87-9a0b-81b18127426e",
+  } as never;
+  const db = {
+    execute: async () => ({}),
+    batch: async () => [{}, [{ id: "fila" }]],
+    insert: () => ({ values: () => ({ returning: () => ({}) }) }),
+    select: () => ({ from: () => ({ where: () => ({ limit: () => ({}) }) }) }),
+  } as never;
+  const id = "79608975-b702-444f-9922-4f106b464662";
+  const pedido = () => new Request(`https://crm.fenloravisual.com/api/v1/embudos/${id}/etapas`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nombre: "Nuevo", orden: 0, probabilidad: 20 }),
+  });
+
+  it("acepta el UUID y el cuerpo exactos del recorrido de punta a punta", async () => {
+    const respuesta = await crearEtapa(env, db, pedido(), id, token);
+    expect(respuesta.status).toBe(201);
+    expect((await respuesta.json()).etapa.id).toBe("fila");
+  });
+
+  it("rechaza un identificador que no es UUID canónico", async () => {
+    const respuesta = await crearEtapa(env, db, pedido(), "id-roto", token);
+    expect(respuesta.status).toBe(400);
+    expect((await respuesta.json()).error).toBe("parametros_invalidos");
+  });
+
+  it("todos los regex de UUID del proyecto aceptan un v4 canónico", () => {
+    const archivos = [
+      "src/routes/embudo.ts", "src/routes/contactos.ts", "src/routes/contactos360.ts",
+      "src/routes/eventos.ts", "src/routes/tokens.ts", "src/routes/tenancy.ts", "src/lib/events.ts",
+    ];
+    for (const archivo of archivos) {
+      const encontrado = leer(archivo).match(/const UUID = \/(\^[^\n]+\$)\/i/);
+      expect(encontrado, `sin regex de UUID en ${archivo}`).not.toBeNull();
+      const uuid = new RegExp(encontrado![1]!, "i");
+      expect(uuid.test("550e8400-e29b-41d4-a716-446655440000"), archivo).toBe(true);
+      expect(uuid.test("79608975-b702-444f-9922-4f106b464662"), archivo).toBe(true);
+      expect(uuid.test("79608975-b702-444f-9922-4f106b4646620"), archivo).toBe(false);
     }
   });
 });
