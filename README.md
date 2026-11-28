@@ -102,12 +102,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 
 ## Estado de ejecución (verificado el 28 de noviembre de 2026)
 
-- **verificado**: migraciones `0000`–`0003` aplicadas en Neon; `npm run check:rls` terminó en verde con
-  19 tablas (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin
-  `BYPASSRLS` y sin propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en
-  `pg_policy.polcmd`, UPDATE se codifica como `w`, no como `u`; hay prueba de regresión.
-- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **116/116 en 11
-  archivos** después de la corrección.
+- **verificado**: migraciones `0000`–`0004` aplicadas en Neon. `0004_catalogo_confirmado` se aplicó en
+  4 sentencias dentro de una transacción. `npm run check:rls` terminó en verde con 19 tablas
+  (`S1/I1/U1/D1`), 17 funciones de plataforma, rol `crm_app` sin superusuario, sin `BYPASSRLS` y sin
+  propiedad de tablas, y aislamiento A=1/B=0. Se corrigió la puerta: en `pg_policy.polcmd`, UPDATE se
+  codifica como `w`, no como `u`; hay prueba de regresión.
+- **verificado**: `npm run typecheck` limpio y `npm run test -- --reporter=dot` **117/117 en 11
+  archivos** después del cierre del catálogo.
 - **verificado**: 12 secretos presentes en el Worker (`npx wrangler secret list`): `DATABASE_URL`,
   `TOKEN_PEPPER`, cuatro de firma de webhooks y seis flags.
 - **verificado**: token de servicio `Ultra Admin` emitido con scopes de solo lectura; la clave se guardó
@@ -116,9 +117,10 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   certificado emitido y DNS resolviendo a Cloudflare.
 - **verificado**: flags con valor explícito; canales de eventos `off`, e idempotencia, límite de tasa y
   rotación de tokens `on`.
-- **verificado**: el dueño confirmó funciones y topes de `inicio`, `pro` y `equipo`; la provenance pasa
-  a `confirmado_dueno_2026-11-28` con la migración `0004`. Nombre y precio los decide el dueño y están
-  **NO VERIFICADOS**.
+- **verificado**: el dueño confirmó funciones y topes de `inicio`, `pro` y `equipo`; la migración `0004`
+  está aplicada en Neon y la provenance persistida es `confirmado_dueno_2026-11-28`. Nombre y precio los
+  decide el dueño y están **NO VERIFICADOS**. No se requirió redeploy: ningún endpoint consume aún esa
+  provenance en tiempo de ejecución; el Worker desplegado sigue en `b8c8dcf5-…`.
 - **verificado**: `npm run deploy` publicó `fenlora-crm` en `crm.fenloravisual.com` y en
   `https://fenlora-crm.fenlorastudiovisual.workers.dev`; versión `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
 - **verificado**: `GET https://crm.fenloravisual.com/api/health` responde `200` con
@@ -144,7 +146,8 @@ es:
    región de datos.
 
 2. **Aplicar migraciones** en Neon (el script pide la cadena de dueño de forma oculta; no la pegues
-   aquí). Es idempotente: `0000`, `0001`, `0002`, `0003` y `0004` se registran en `crm_migrations`.
+   aquí). **Ya ejecutado**: `0000`, `0001`, `0002`, `0003` y `0004` están registrados en
+   `crm_migrations`.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"

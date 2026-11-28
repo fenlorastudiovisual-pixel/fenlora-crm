@@ -2474,7 +2474,15 @@ congeladas (`inicio`, `pro`, `equipo`), la composición de funciones y los topes
 WhatsApp, contactos, mensajes y tokens de IA ya centralizados en `src/lib/plans.ts`. La provenance que
 emite el CRM pasa de `provisional_no_acordado` a `confirmado_dueno_2026-11-28`, y la migración
 `0004_catalogo_confirmado.sql` alinea los valores por defecto y las filas ya persistidas sin tocar
-datos de negocio ni tarifas. `test/planes.test.ts` y `test/etapa1.test.ts` cubren el cambio.
+datos de negocio ni tarifas. `test/planes.test.ts` y `test/etapa1.test.ts` cubren el cambio. Tras la
+decisión, `npm run typecheck` quedó limpio y `npm run test -- --reporter=dot` dio **117/117 en 11
+archivos**; `npm run check:secrets` sigue en verde.
+
+**verificado (28 nov 2026)**: el dueño aplicó `0004_catalogo_confirmado` en Neon en 4 sentencias dentro
+de una transacción y corrió `npm run check:rls` en remoto: siguen en verde las 19 tablas con políticas
+`S1/I1/U1/D1`, las 17 funciones de plataforma, el rol `crm_app` sin superusuario ni propiedad de tablas
+y el aislamiento A=1/B=0. No se requirió redeploy porque ningún endpoint consume aún la provenance en
+tiempo de ejecución; el Worker desplegado permanece en `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
 
 **NO VERIFICADO**: el nombre visible y el precio definitivos los decide el dueño (Ultra Admin es su
 sistema propio donde se gestionan, no un tercero que fija tarifas); las cifras COP que aparecen en el
