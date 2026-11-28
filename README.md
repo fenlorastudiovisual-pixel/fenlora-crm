@@ -28,7 +28,7 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 |---|---|
 | `npm run dev` | Worker local en `http://127.0.0.1:8787` |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: 151 pruebas en 13 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre y las puertas de los scripts de verificación |
+| `npm run test` | Vitest: 159 pruebas en 14 archivos, incluidas contactos 360, etapa 3, la validación de UUID, la corrección del cierre, las puertas de los scripts y la propuesta no aplicada de la Etapa 4 |
 | `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban y revoca el token |
 | `npm run diag:cierre` | `scripts/diagnosticar-cierre.mjs`, diagnóstico del cierre en tu terminal: prueba la función SQL como dueño y como `crm_app`, y la inserción en la outbox, sin imprimir secretos |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
@@ -186,6 +186,12 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: con un token de servicio temporal emitido en la terminal del dueño, el mismo endpoint
   respondió `200` con `{"ok":true,"outbox":{"dlq_depth":0,"en_proceso":0,"pendientes":0,"por_estado":{}}}`.
   El token se revocó en la misma corrida (`Revocadas 1 credenciales de "Ultra Admin curl check"`).
+- **verificado en local**: Etapa 4 preparada a petición del dueño: `159/159 en 14 archivos`, sin tocar
+  Neon ni desplegar. La propuesta vive en `propuestas/0008_auditoria_encadenada.sql`, **fuera** de
+  `migrations/`, así que `npm run db:migrate` no la aplica. Incluye cadena SHA-256 sobre `audit_log`,
+  `field_audit` como convención sobre esa misma tabla, `legal_hold`, `retencion_politicas` sin días
+  fijos y sin purga automática. Su ejecución en Postgres es **NO VERIFICADA**; requiere autorización
+  para moverla a `migrations/` y correr la migración.
 - **verificado en local**: Etapa 2 · Contactos 360: `migrations/0005_contactos360.sql`, espejo Drizzle,
   20 rutas nuevas, esquemas de los 14 eventos y OpenAPI válido por parser (31 paths, sin claves
   duplicadas). La fusión es lógica y reversible; el duplicado se marca, nunca se borra. La importación

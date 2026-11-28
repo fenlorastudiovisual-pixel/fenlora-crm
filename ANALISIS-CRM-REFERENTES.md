@@ -2635,5 +2635,29 @@ precios de planes, que siguen **NO VERIFICADOS**. Los tokens de usuario necesita
 `negocios` y/u `actividades` según la ruta; el token temporal de la corrida anterior fue revocado y
 no se guardó ninguna credencial en el repo.
 
+### V.15 · Etapa 4 preparada, **NO APLICADA**
+
+**declarado / propuesta**: a petición del dueño se preparó `propuestas/0008_auditoria_encadenada.sql`.
+Está **fuera** de `migrations/`, así que `npm run db:migrate` no la ejecuta: no se tocó Neon, no se
+desplegó nada y no se borraron datos. No fija precios, tarifas, días de retención ni región.
+
+**verificado en local**: `npm run typecheck` limpio y `npm run test -- --reporter=dot`
+**159/159 en 14 archivos**. Ocho pruebas estáticas comprueban que el archivo no está en
+`migrations/`, que `splitStatements` lo parte en sentencias completas, que no hay `DELETE FROM`,
+`TRUNCATE` ni `DROP COLUMN`, que la cadena usa `sha256` nativo (sin `pgcrypto`/`md5`), que hay
+bloqueo por tenant y backfill sin reescritura, que `field_audit` no crea tabla paralela, que las dos
+tablas nuevas llevan `tenant_id`, RLS en cuatro operaciones y GRANTs del Worker, que `dias` queda
+`NULL` y que ninguna función `crm_` queda ejecutable por `PUBLIC`.
+
+**NO VERIFICADO**: la ejecución real del SQL en Postgres/Neon. Por eso no se afirma todavía que la
+cadena sea íntegra, que el backfill funcione sobre los datos existentes ni que las tablas nuevas
+pasen `check:rls`. La decisión de **qué campos** se auditan, los **días de retención** y el **álgebra
+de liberación** de `legal_hold` siguen abiertas y no se inventaron.
+
+**Si el dueño autoriza**: mover el archivo a `migrations/0008_auditoria_encadenada.sql`, correr
+`npm run db:migrate`, repetir `npm run check:rls` y añadir una comprobación de
+`crm_verificar_cadena_auditoria` al recorrido de verificación. Solo entonces estas afirmaciones
+podrán cambiar de **NO VERIFICADO** a **verificado**.
+
 
 
