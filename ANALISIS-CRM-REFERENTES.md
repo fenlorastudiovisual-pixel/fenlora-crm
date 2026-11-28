@@ -2690,9 +2690,17 @@ avisos. La vista previa del archivo se abrió en el Review pane.
 **declarado**: no se fijan tarifas, no se convierten monedas y el resumen usa solo
 `valor_ponderado_cents` devuelto por la API con `(valor × probabilidad + 50) / 100`.
 
-**NO VERIFICADO**: `GET /app` en el Worker desplegado. Requiere autorización de despliegue; mientras
-tanto la interfaz existe y se ve en local, pero no está publicada. Tampoco se midió arrastre, carga
-del tablero ni capacidad.
+**verificado en producción**: con autorización del dueño se desplegó `a155a6d8-a9c3-4903-92e8-e8464e91d384`
+(`0.5.0-ui`) y, tras corregir el formato COP, `975cb861-be38-4c68-b0ab-8971c64dd1af`
+(`APP_VERSION=0.5.1-ui`). `GET https://crm.fenloravisual.com/app` respondió `HTTP/1.1 200 OK`,
+`Content-Type: text/html; charset=utf-8` y `Cache-Control: no-store`; el HTML servido contiene
+`FENLORA CRM · Tablero` y el código que añade el sufijo `COP`. `GET /api/health` devolvió
+`{"ok":true,"status":"ok","version":"0.5.1-ui",...}` con `db_latency_ms:246` medido en esa llamada.
+La URL se abrió en el navegador sin errores de consola y el resumen del modo ejemplo mostró
+`$ 75.500 COP` y `$ 37.900 COP`, marcados como datos inventados. El token no se escribió en el chat.
+
+**NO VERIFICADO**: el tablero con datos reales del tenant, que exige pegar el token en la pantalla.
+Tampoco se midió arrastre, carga del tablero con datos reales ni capacidad.
 
 
 

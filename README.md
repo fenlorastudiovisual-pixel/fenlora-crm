@@ -222,11 +222,20 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   verificados (`/api/v1/embudos`, `/api/v1/negocios`, mover, ganar, perder y reabrir). Incluye un modo
   ejemplo marcado como datos inventados, para ver la interfaz sin credenciales. `typecheck` limpio,
   **165/165 en 15 archivos** y `wrangler deploy --dry-run` sin avisos.
-- **NO VERIFICADO**: `GET /app` en el Worker desplegado; requiere despliegue autorizado. Tampoco se
-  ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker disponibles aquí); su
-  efecto se verificó directamente en Neon con la salida del dueño. No se comprobó por separado la
-  cadena de las filas preexistentes al backfill, la entrega real a un endpoint de webhook, la latencia
-  de arrastre, la carga del tablero ni la capacidad de negocios.
+- **verificado**: despliegue del tablero con autorización del dueño. `npm run deploy` publicó primero
+  `a155a6d8-a9c3-4903-92e8-e8464e91d384` (`APP_VERSION=0.5.0-ui`) y, tras corregir el sufijo COP,
+  `975cb861-be38-4c68-b0ab-8971c64dd1af` (`APP_VERSION=0.5.1-ui`). `GET /app` responde
+  `HTTP/1.1 200 OK`, `Content-Type: text/html; charset=utf-8` y `Cache-Control: no-store`, y el HTML
+  servido contiene `FENLORA CRM · Tablero`. `GET /api/health` responde `ok:true`, `status:"ok"`,
+  `version:"0.5.1-ui"` y `db_latency_ms:246` medido en esa llamada. La página se abrió en el navegador
+  sin errores de consola: el resumen del modo ejemplo muestra `$ 75.500 COP` y `$ 37.900 COP`, con el
+  aviso explícito de datos inventados. No se pegó ningún token en el chat ni en el repo.
+- **NO VERIFICADO**: tablero con datos reales del tenant (requiere que el dueño pegue su token en la
+  pantalla). Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker
+  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. No se
+  comprobó por separado la cadena de las filas preexistentes al backfill, la entrega real a un
+  endpoint de webhook, la latencia de arrastre, la carga del tablero con datos reales ni la capacidad
+  de negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
@@ -301,9 +310,10 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño: versión `73c8972f-5ddc-4f02-80fd-e3e60c7c343b`, `APP_VERSION`
-   `0.4.1-etapa3`. Incluye las Etapas 2 y 3 y el fix del regex de UUID. Versiones anteriores:
-   `b1975b72-…` (`0.4.0-etapa3`) y `b8c8dcf5-…`.
+   autorización del dueño. Versión actual: `975cb861-be38-4c68-b0ab-8971c64dd1af`, `APP_VERSION`
+   `0.5.1-ui`; incluye las Etapas 2, 3 y 4 y el tablero en `GET /app`. Versiones anteriores:
+   `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
+   `b8c8dcf5-…`.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
    `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con
