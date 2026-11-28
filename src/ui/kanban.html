@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>FENLORA CRM · Tablero</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2128;
+    --line: #30363d;
+    --text: #e6edf3;
+    --muted: #9198a1;
+    --accent: #58a6ff;
+    --good: #3fb950;
+    --bad: #f85149;
+    --warn: #d29922;
+    --radius: 12px;
+    --shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, #17304d 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+    padding: 18px 24px; border-bottom: 1px solid var(--line); background: rgba(13, 17, 23, .86);
+    backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5;
+  }
+  .marca { display: flex; align-items: baseline; gap: 10px; }
+  .marca strong { font-size: 18px; letter-spacing: .02em; }
+  .marca span { color: var(--muted); font-size: 12px; }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input, select, button, textarea {
+    font: inherit; color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  input[type="password"] { min-width: 210px; }
+  button { cursor: pointer; transition: border-color .15s, background .15s, transform .05s; }
+  button:hover { border-color: var(--accent); background: #222b36; }
+  button:active { transform: translateY(1px); }
+  button.primario { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+  button.primario:hover { background: #2b7ef5; }
+  button.peligro { border-color: #6e2b2b; color: #ffb4ae; }
+  button.peligro:hover { background: #3a1f22; border-color: var(--bad); }
+  button.pequeno { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  main { padding: 20px 24px 48px; }
+  .aviso {
+    border: 1px solid var(--line); border-left: 3px solid var(--warn); background: var(--panel);
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: var(--muted);
+  }
+  .aviso.demo { border-left-color: var(--warn); color: #f0d58b; }
+  .aviso.error { border-left-color: var(--bad); color: #ffb4ae; }
+  .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; min-width: 148px;
+  }
+  .chip b { display: block; font-size: 18px; margin-top: 2px; }
+  .chip small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .tablero { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px; }
+  .columna {
+    flex: 0 0 290px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .columna h2 {
+    margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line);
+    font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .columna h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .columna .contenido { padding: 10px; display: grid; gap: 10px; min-height: 70px; }
+  .tarjeta {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; display: grid; gap: 10px;
+  }
+  .tarjeta .titulo { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .tarjeta .fila { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .valor { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .etiqueta {
+    font-size: 11px; border: 1px solid var(--line); border-radius: 999px;
+    padding: 2px 8px; color: var(--muted); white-space: nowrap;
+  }
+  .etiqueta.ganado { color: var(--good); border-color: #2a5c35; }
+  .etiqueta.perdido { color: var(--bad); border-color: #6e2b2b; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vacio { color: var(--muted); padding: 14px 4px; font-size: 13px; }
+  dialog {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+    color: var(--text); padding: 0; width: min(420px, 92vw); box-shadow: var(--shadow);
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .65); }
+  dialog form { padding: 20px; display: grid; gap: 12px; }
+  dialog h3 { margin: 0; }
+  dialog label { display: grid; gap: 6px; color: var(--muted); }
+  dialog .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .pie { color: var(--muted); font-size: 12px; margin-top: 22px; }
+  @media (max-width: 700px) {
+    header, main { padding-left: 14px; padding-right: 14px; }
+    .columna { flex-basis: 82vw; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <strong>FENLORA CRM</strong>
+    <span>Tablero de ventas · datos de tu tenant</span>
+  </div>
+  <div class="controles">
+    <input id="token" type="password" autocomplete="off" placeholder="Token de acceso (se escribe aquí)">
+    <select id="embudo" aria-label="Embudo"><option value="">Cargando…</option></select>
+    <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
+    <button id="cargar" class="primario">Cargar tablero</button>
+    <button id="demo">Ver ejemplo</button>
+    <button id="salir">Salir</button>
+  </div>
+</header>
+<main>
+  <div id="aviso" class="aviso" role="status" aria-live="polite">
+    Pega tu token y pulsa <b>Cargar tablero</b>. El token se guarda solo en este navegador y nunca se envía al repo.
+    Si quieres ver la interfaz sin credenciales, pulsa <b>Ver ejemplo</b>.
+  </div>
+  <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
+  <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
+  <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
+</main>
+
+<dialog id="modal">
+  <form id="modalForm" method="dialog">
+    <h3 id="modalTitulo"></h3>
+    <div id="modalCampos"></div>
+    <div class="botones">
+      <button type="button" id="modalCancelar">Cancelar</button>
+      <button type="submit" class="primario" id="modalAceptar">Aceptar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // Misma ventana, misma API: en el Worker desplegado las llamadas salen de /app al mismo origen.
+  // En una vista previa local se usa la URL pública; si no hay token, el modo ejemplo no llama a nada.
+  const origin = location.origin && location.origin !== "null" ? location.origin : "https://crm.fenloravisual.com";
+  const BASE = origin.replace(/\/$/, "");
+
+  const $ = (id) => document.getElementById(id);
+  const estado = {
+    token: sessionStorage.getItem("fenlora_token") || "",
+    demo: false,
+    embudos: [],
+    etapas: [],
+    negocios: [],
+    resumen: [],
+    embudoId: "",
+  };
+
+  const esc = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
+
+  function dinero(cents, moneda) {
+    const n = Number(cents || 0) / 100;
+    const codigo = /^[A-Za-z]{3}$/.test(moneda || "") ? moneda.toUpperCase() : "";
+    if (!codigo) return `${n.toLocaleString("es-CO", { maximumFractionDigits: 0 })} ${esc(moneda || "")}`.trim();
+    try {
+      return new Intl.NumberFormat("es-CO", { style: "currency", currency: codigo, maximumFractionDigits: 0 }).format(n);
+    } catch {
+      return `${n.toLocaleString("es-CO", { maximumFractionDigits: 0 })} ${codigo}`;
+    }
+  }
+
+  function aviso(texto, tipo = "") {
+    const nodo = $("aviso");
+    nodo.textContent = texto;
+    nodo.className = `aviso ${tipo}`.trim();
+  }
+
+  async function api(ruta, opciones = {}) {
+    const cabeceras = {};
+    if (estado.token) cabeceras.Authorization = `Bearer ${estado.token}`;
+    if (opciones.cuerpo) cabeceras["content-type"] = "application/json";
+    const respuesta = await fetch(BASE + ruta, {
+      method: opciones.metodo || "GET",
+      headers: cabeceras,
+      body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+    });
+    let datos = null;
+    try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
+    if (!respuesta.ok) throw new Error(datos?.error || `HTTP ${respuesta.status}`);
+    return datos;
+  }
+
+  function normalizarEtapa(etapa) {
+    return {
+      id: String(etapa.id || ""),
+      nombre: String(etapa.nombre || "Sin nombre"),
+      orden: Number(etapa.orden ?? 0),
+      probabilidad: Number(etapa.probabilidad ?? 0),
+      esCierre: Boolean(etapa.es_cierre ?? etapa.esCierre ?? false),
+      embudoId: String(etapa.embudo_id ?? etapa.embudoId ?? ""),
+    };
+  }
+
+  function normalizarNegocio(fila) {
+    return {
+      id: String(fila.id || ""),
+      titulo: String(fila.titulo || "Sin título"),
+      etapaId: String(fila.etapa_id ?? fila.etapaId ?? ""),
+      embudoId: String(fila.embudo_id ?? fila.embudoId ?? ""),
+      valorCents: Number(fila.valor_cents ?? fila.valorCents ?? 0),
+      probabilidad: Number(fila.probabilidad ?? 0),
+      moneda: String(fila.moneda || ""),
+      ganado: Boolean(fila.ganado),
+      perdido: Boolean(fila.perdido),
+    };
+  }
+
+  function demo() {
+    const embudo = { id: "demo", nombre: "Ventas (ejemplo)", etapas: [
+      { id: "d1", nombre: "Nuevo", orden: 1, probabilidad: 20 },
+      { id: "d2", nombre: "Calificado", orden: 2, probabilidad: 40 },
+      { id: "d3", nombre: "Propuesta", orden: 3, probabilidad: 60 },
+      { id: "d4", nombre: "Negociación", orden: 4, probabilidad: 80 },
+    ] };
+    estado.embudos = [embudo];
+    estado.etapas = embudo.etapas.map(normalizarEtapa);
+    estado.negocios = [
+      { id: "e1", titulo: "Lenteo · renovación anual", etapaId: "d1", valorCents: 1_200_000, probabilidad: 20, moneda: "COP" },
+      { id: "e2", titulo: "Estudio Norte · paquete completo", etapaId: "d2", valorCents: 3_400_000, probabilidad: 40, moneda: "COP" },
+      { id: "e3", titulo: "Taller Aurora · sesión corporativa", etapaId: "d3", valorCents: 850_000, probabilidad: 60, moneda: "COP" },
+      { id: "e4", titulo: "Casa Mora · producido", etapaId: "d4", valorCents: 2_100_000, probabilidad: 80, moneda: "COP" },
+    ].map(normalizarNegocio);
+    estado.resumen = estado.etapas.map((e) => {
+      const filas = estado.negocios.filter((n) => n.etapaId === e.id);
+      return {
+        etapa: e.nombre,
+        negocios: filas.length,
+        valor_cents: filas.reduce((a, n) => a + n.valorCents, 0),
+        valor_ponderado_cents: filas.reduce((a, n) => a + Math.floor((n.valorCents * e.probabilidad + 50) / 100), 0),
+      };
+    });
+    estado.embudoId = "demo";
+    aviso("MODO EJEMPLO · datos inventados solo para ver la interfaz. No son datos de tu tenant ni cifras reales.", "demo");
+    $("embudo").innerHTML = '<option value="demo">Ventas (ejemplo)</option>';
+    $("token").value = "";
+    render();
+  }
+
+  async function cargar() {
+    estado.token = $("token").value.trim();
+    sessionStorage.setItem("fenlora_token", estado.token);
+    estado.demo = false;
+    if (!estado.token) {
+      aviso("Falta el token. Pega uno emitido en tu terminal o pulsa Ver ejemplo.", "error");
+      return;
+    }
+    try {
+      aviso("Cargando datos del tenant…");
+      const consulta = new URLSearchParams({ limite: "500" });
+      if ($("cerrados").checked) consulta.set("cerrados", "1");
+      if (estado.embudoId && estado.embudoId !== "demo") consulta.set("embudo_id", estado.embudoId);
+      const [embudos, negocios] = await Promise.all([
+        api("/api/v1/embudos"),
+        api(`/api/v1/negocios?${consulta}`),
+      ]);
+      estado.embudos = embudos.embudos || [];
+      estado.negocios = (negocios.negocios || []).map(normalizarNegocio);
+      estado.resumen = negocios.resumen || [];
+      if (!estado.embudos.some((e) => e.id === estado.embudoId)) {
+        estado.embudoId = estado.embudos[0]?.id || "";
+      }
+      const activo = estado.embudos.find((e) => e.id === estado.embudoId);
+      estado.etapas = (activo?.etapas || []).map(normalizarEtapa).sort((a, b) => a.orden - b.orden);
+      $("embudo").innerHTML = estado.embudos.length
+        ? estado.embudos.map((e) => `<option value="${esc(e.id)}" ${e.id === estado.embudoId ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")
+        : '<option value="">Sin embudos todavía</option>';
+      aviso(estado.negocios.length
+        ? `${estado.negocios.length} negocio(s) cargado(s) del tenant.`
+        : "El tenant no tiene negocios abiertos. Prueba con Ver cerrados o crea uno desde la API.");
+      render();
+    } catch (error) {
+      aviso(`No se pudo cargar: ${error.message}. Revisa el token y que el Worker esté accesible.`, "error");
+    }
+  }
+
+  function render() {
+    const resumen = $("resumen");
+    const total = estado.resumen.reduce((a, r) => a + Number(r.valor_cents || 0), 0);
+    const ponderado = estado.resumen.reduce((a, r) => a + Number(r.valor_ponderado_cents || 0), 0);
+    const moneda = estado.negocios[0]?.moneda || "";
+    resumen.innerHTML = `
+      <div class="chip"><small>Negocios abiertos</small><b>${estado.negocios.length}</b></div>
+      <div class="chip"><small>Valor total</small><b>${dinero(total, moneda)}</b></div>
+      <div class="chip"><small>Valor ponderado</small><b>${dinero(ponderado, moneda)}</b></div>
+      <div class="chip"><small>Etapas del embudo</small><b>${estado.etapas.length}</b></div>`;
+
+    const columnas = [...estado.etapas];
+    if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
+    const tablero = $("tablero");
+    if (!columnas.length) {
+      tablero.innerHTML = '<div class="vacio">No hay etapas en este embudo. Crea etapas desde la API para ver columnas.</div>';
+      return;
+    }
+    tablero.innerHTML = columnas.map((etapa) => {
+      const filas = estado.negocios.filter((n) => n.etapaId === etapa.id);
+      const res = estado.resumen.find((r) => r.etapa === etapa.nombre);
+      const tarjetas = filas.length ? filas.map((n) => tarjeta(n, columnas)).join("") : '<div class="vacio">Sin negocios en esta etapa.</div>';
+      return `<article class="columna">
+        <h2>${esc(etapa.nombre)} <span>${filas.length}${res ? ` · ${dinero(res.valor_ponderado_cents, moneda)}` : ""}</span></h2>
+        <div class="contenido">${tarjetas}</div>
+      </article>`;
+    }).join("");
+  }
+
+  function tarjeta(n, columnas) {
+    const estadoTexto = n.ganado ? '<span class="etiqueta ganado">GANADO</span>'
+      : n.perdido ? '<span class="etiqueta perdido">PERDIDO</span>' : "";
+    const opciones = columnas.filter((e) => e.id !== n.etapaId)
+      .map((e) => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join("");
+    return `<div class="tarjeta">
+      <div class="titulo">${esc(n.titulo)} ${estadoTexto}</div>
+      <div class="fila">
+        <span class="valor">${dinero(n.valorCents, n.moneda)}</span>
+        <span class="etiqueta">${n.probabilidad}% según etapa</span>
+      </div>
+      <div class="acciones">
+        ${n.ganado || n.perdido
+          ? `<button class="pequeno" data-accion="reabrir" data-id="${esc(n.id)}">Reabrir</button>`
+          : `<select class="pequeno" data-mover="${esc(n.id)}" aria-label="Mover a etapa"><option value="">Mover a…</option>${opciones}</select>
+             <button class="pequeno" data-accion="ganar" data-id="${esc(n.id)}">Ganar</button>
+             <button class="pequeno peligro" data-accion="perder" data-id="${esc(n.id)}">Perder</button>`}
+      </div>
+    </div>`;
+  }
+
+  function modal({ titulo, campos, aceptar }) {
+    $("modalTitulo").textContent = titulo;
+    $("modalCampos").innerHTML = campos.map((c) => `
+      <label>${esc(c.etiqueta)}
+        ${c.tipo === "textarea"
+          ? `<textarea id="campo_${c.nombre}" rows="3"></textarea>`
+          : `<input id="campo_${c.nombre}" type="${c.tipo || "text"}" inputmode="${c.inputmode || "numeric"}" value="${esc(c.valor || "")}">`}
+      </label>`).join("");
+    $("modalAceptar").textContent = aceptar;
+    const dlg = $("modal");
+    dlg.showModal();
+    return new Promise((resolver) => {
+      const cerrar = (valor) => { dlg.removeEventListener("close", alCerrar); resolver(valor); };
+      const alCerrar = () => cerrar(null);
+      dlg.addEventListener("close", alCerrar);
+      $("modalCancelar").onclick = () => dlg.close("cancelar");
+      $("modalForm").onsubmit = (e) => {
+        e.preventDefault();
+        const valores = {};
+        for (const c of campos) valores[c.nombre] = $(`campo_${c.nombre}`).value.trim();
+        dlg.close("aceptar");
+        resolver(valores);
+      };
+      void cerrar;
+    });
+  }
+
+  async function accion(tipo, id) {
+    if (estado.demo) { aviso("El modo ejemplo no ejecuta acciones. Pega tu token para operar con datos reales.", "error"); return; }
+    try {
+      if (tipo === "ganar") {
+        const datos = await modal({
+          titulo: "Cerrar negocio ganado",
+          campos: [
+            { nombre: "valor_cents", etiqueta: "Valor final en centavos", valor: "0" },
+            { nombre: "moneda", etiqueta: "Moneda (código de 3 letras)", tipo: "text", inputmode: "text", valor: "COP" },
+          ],
+          aceptar: "Registrar ganado",
+        });
+        if (!datos) return;
+        await api(`/api/v1/negocios/${encodeURIComponent(id)}/ganar`, {
+          metodo: "POST", cuerpo: { valor_cents: Number(datos.valor_cents), moneda: datos.moneda },
+        });
+      } else if (tipo === "perder") {
+        const datos = await modal({
+          titulo: "Cerrar negocio perdido",
+          campos: [{ nombre: "motivo", etiqueta: "Motivo", tipo: "textarea" }],
+          aceptar: "Registrar perdido",
+        });
+        if (!datos) return;
+        await api(`/api/v1/negocios/${encodeURIComponent(id)}/perder`, {
+          metodo: "POST", cuerpo: { motivo: datos.motivo },
+        });
+      } else if (tipo === "reabrir") {
+        const etapas = estado.etapas.filter((e) => !e.esCierre);
+        if (!etapas.length) { aviso("No hay etapas abiertas para reabrir.", "error"); return; }
+        const datos = await modal({
+          titulo: "Reabrir negocio",
+          campos: [{ nombre: "etapa", etiqueta: "Etapa de destino (id)", tipo: "text", inputmode: "text", valor: etapas[0].id }],
+          aceptar: "Reabrir",
+        });
+        if (!datos) return;
+        await api(`/api/v1/negocios/${encodeURIComponent(id)}/reabrir`, {
+          metodo: "POST", cuerpo: { etapa_id: datos.etapa },
+        });
+      }
+      await cargar();
+    } catch (error) {
+      aviso(`No se pudo completar la acción: ${error.message}`, "error");
+    }
+  }
+
+  $("tablero").addEventListener("change", async (e) => {
+    const id = e.target?.dataset?.mover;
+    if (!id || !e.target.value) return;
+    if (estado.demo) { aviso("El modo ejemplo no ejecuta acciones.", "error"); return; }
+    try {
+      await api(`/api/v1/negocios/${encodeURIComponent(id)}/etapa`, {
+        metodo: "PATCH", cuerpo: { etapa_id: e.target.value },
+      });
+      await cargar();
+    } catch (error) {
+      aviso(`No se pudo mover: ${error.message}`, "error");
+    }
+  });
+
+  $("tablero").addEventListener("click", (e) => {
+    const id = e.target?.dataset?.id;
+    const tipo = e.target?.dataset?.accion;
+    if (id && tipo) void accion(tipo, id);
+  });
+
+  $("cargar").addEventListener("click", () => void cargar());
+  $("demo").addEventListener("click", demo);
+  $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; if (!estado.demo) void cargar(); });
+  $("cerrados").addEventListener("change", () => { if (!estado.demo) void cargar(); });
+  $("salir").addEventListener("click", () => {
+    sessionStorage.removeItem("fenlora_token");
+    estado.token = "";
+    $("token").value = "";
+    aviso("Token borrado de este navegador.");
+  });
+
+  $("token").value = estado.token;
+  if (estado.token) void cargar(); else demo();
+})();
+</script>
+</body>
+</html>

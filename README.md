@@ -32,6 +32,7 @@ Los secretos van en `.dev.vars` (local) y en `wrangler secret put` (producción)
 | `npm run check:etapa3` | `scripts/verificar-etapa3.mjs`, recorrido de punta a punta en tu terminal: crea un tenant de prueba, emite un token temporal, comprueba el kanban, verifica la cadena de auditoría de la Etapa 4 y revoca el token |
 | `npm run diag:cierre` | `scripts/diagnosticar-cierre.mjs`, diagnóstico del cierre en tu terminal: prueba la función SQL como dueño y como `crm_app`, y la inserción en la outbox, sin imprimir secretos |
 | `npm run check:secrets` | CI: falla si hay cadena de conexión, `x-admin-key` o un secreto en `[vars]` |
+| `npm run ui:build` | Convierte `src/ui/kanban.html` en el módulo TS que sirve el Worker; una sola fuente de la interfaz |
 | `npm run db:migrate` | `scripts/migrate.mjs`, aplica `migrations/*.sql` con `DATABASE_ADMIN_URL` (etapas 0–3) |
 | `npm run check:rls` | CI: exige RLS y políticas SELECT/INSERT/UPDATE/DELETE en cada tabla con `tenant_id`, revisa GRANTs y `SECURITY DEFINER` de las diecisiete funciones de plataforma, y prueba el aislamiento real |
 | `npm run db:token` | `scripts/issue-token.mjs`, emite y revoca credenciales con scopes |
@@ -214,10 +215,18 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: el dueño confirmó el 2026-11-28, sin pegar secretos en el chat, que
   `npm run db:migrate` y `npm run check:rls` terminaron en verde en su terminal (provenance:
   confirmación directa del dueño). Las Etapas 2 y 3 quedaron desplegadas en la versión indicada arriba.
-- **NO VERIFICADO**: el SQL no se ejecutó contra un motor local (no hay Postgres ni daemon de Docker
-  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. No se
-  comprobó por separado la cadena de las filas preexistentes al backfill, la entrega real a un
-  endpoint de webhook, la latencia de arrastre, la carga del tablero ni la capacidad de negocios.
+- **verificado en local**: interfaz visible del tablero. `src/ui/kanban.html` es autocontenido (CSS y
+  JS en el mismo archivo, sin CDN) y `npm run ui:build` lo convierte en `src/ui/pagina.generada.ts`.
+  El Worker sirve ese HTML en `GET /app` antes del router de API, sin exigir token para descargarlo;
+  el token se pega en la pantalla y vive solo en `sessionStorage`. Habla con los endpoints ya
+  verificados (`/api/v1/embudos`, `/api/v1/negocios`, mover, ganar, perder y reabrir). Incluye un modo
+  ejemplo marcado como datos inventados, para ver la interfaz sin credenciales. `typecheck` limpio,
+  **165/165 en 15 archivos** y `wrangler deploy --dry-run` sin avisos.
+- **NO VERIFICADO**: `GET /app` en el Worker desplegado; requiere despliegue autorizado. Tampoco se
+  ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker disponibles aquí); su
+  efecto se verificó directamente en Neon con la salida del dueño. No se comprobó por separado la
+  cadena de las filas preexistentes al backfill, la entrega real a un endpoint de webhook, la latencia
+  de arrastre, la carga del tablero ni la capacidad de negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 

@@ -64,6 +64,7 @@ import { puede } from "./lib/rbac";
 import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
 import { limiteDe, medir, type ResultadoLimite } from "./lib/rate-limit";
+import { paginaKanban } from "./ui/pagina.generada";
 
 export type { Route } from "./routes/contratos";
 
@@ -505,6 +506,19 @@ export default {
         headers,
       });
     };
+
+    // La interfaz se sirve antes del router de API: no exige token para descargar el HTML,
+    // el token se usa solo en las llamadas que hace el navegador a /api/.
+    if (request.method === "GET" && (url.pathname === "/app" || url.pathname === "/app/")) {
+      return send(new Response(paginaKanban, {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      }));
+    }
 
     const permitidas = allowedMethods(url.pathname);
     const coincidencia = ROUTES.map((r) => ({ ruta: r, parametros: coincide(r.path, url.pathname) })).find(

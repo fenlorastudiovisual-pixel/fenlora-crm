@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const leer = (archivo: string) => readFileSync(resolve(import.meta.dirname, "..", archivo), "utf8");
+const html = leer("src/ui/kanban.html");
+const generado = leer("src/ui/pagina.generada.ts");
+const indice = leer("src/index.ts");
+
+describe("interfaz visible del tablero", () => {
+  it("es un único archivo autocontenido, sin CDN ni dependencias externas", () => {
+    expect(html).toContain("<!doctype html>");
+    expect(html).toContain("<style>");
+    expect(html).toContain("<script>");
+    expect(html).not.toMatch(/https?:\/\/(?!crm\.fenloravisual\.com)/i);
+    expect(html).not.toMatch(/<link\b|<img\b|@import/i);
+  });
+
+  it("no contiene secretos ni credenciales escritas", () => {
+    expect(html).not.toMatch(/postgres(?:ql)?:\/\//i);
+    expect(html).not.toMatch(/DATABASE_ADMIN_URL|TOKEN_PEPPER|x-admin-key/i);
+    expect(html).toContain('sessionStorage.getItem("fenlora_token")');
+    expect(html).toContain('sessionStorage.removeItem("fenlora_token")');
+  });
+
+  it("habla solo con los endpoints verificados de la API", () => {
+    for (const ruta of [
+      "/api/v1/embudos",
+      "/api/v1/negocios?",
+      '/api/v1/negocios/${encodeURIComponent(id)}/etapa',
+      '/api/v1/negocios/${encodeURIComponent(id)}/ganar',
+      '/api/v1/negocios/${encodeURIComponent(id)}/perder',
+      '/api/v1/negocios/${encodeURIComponent(id)}/reabrir',
+    ]) expect(html).toContain(ruta);
+    expect(html).toContain('metodo: "PATCH", cuerpo: { etapa_id: e.target.value }');
+    expect(html).toContain("valor_cents: Number(datos.valor_cents)");
+    expect(html).toContain("motivo: datos.motivo");
+  });
+
+  it("no inventa cifras: el ejemplo está marcado y el ponderado viene de la API", () => {
+    expect(html).toContain("MODO EJEMPLO · datos inventados solo para ver la interfaz");
+    expect(html).toContain("No son datos de tu tenant ni cifras reales.");
+    expect(html).toContain("valor_ponderado_cents");
+    expect(html).toContain("(valor × probabilidad de la etapa + 50) / 100");
+    expect(html).toContain("No se convierten monedas ni se inventan tarifas.");
+  });
+
+  it("el HTML generado coincide con su fuente y se sirve desde /app", () => {
+    expect(generado).toContain("Generado por scripts/generar-ui.mjs");
+    expect(generado).toContain(JSON.stringify(html));
+    expect(indice).toContain('import { paginaKanban } from "./ui/pagina.generada"');
+    expect(indice).toContain('url.pathname === "/app" || url.pathname === "/app/"');
+    expect(indice).toContain('"content-type": "text/html; charset=utf-8"');
+    expect(indice).toContain('request.method === "GET"');
+  });
+
+  it("escapa lo que viene de la API antes de pintarlo", () => {
+    expect(html).toContain('const esc = (valor) =>');
+    expect(html).toContain('esc(n.titulo)');
+    expect(html).toContain('esc(etapa.nombre)');
+  });
+});

@@ -2669,5 +2669,30 @@ superusuario ni dueño de tablas, y que el aislamiento medido es A=1/B=0; termin
 capacidad. La decisión de **qué campos** se auditan, los **días de retención** y el **álgebra de
 liberación** de `legal_hold` siguen abiertas y no se inventaron.
 
+### V.16 · Interfaz visible del tablero
+
+**hallazgo verificado**: hasta este punto el repositorio no contenía ni un archivo
+`html/css/tsx/jsx/vue/svelte`. El sistema existía como API y base de datos, pero no había nada que
+se pudiera ver. Esa es la razón de la falta de avance visible, no una opinión.
+
+**verificado en local**: se creó `src/ui/kanban.html`, un documento autocontenido con CSS y JS sin
+CDN ni dependencias externas. `npm run ui:build` lo convierte en `src/ui/pagina.generada.ts` y el
+Worker lo sirve en `GET /app` antes del router de API. El HTML no exige token para descargarse; el
+token se introduce en la pantalla y se guarda solo en `sessionStorage`, con botón para borrarlo.
+Consulta únicamente los endpoints ya verificados: `GET /api/v1/embudos`, `GET /api/v1/negocios`,
+`PATCH /api/v1/negocios/{id}/etapa` y `POST` de `ganar`, `perder` y `reabrir`. Muestra columnas por
+etapa, valor y probabilidad, resumen ponderado calculado por la API y un modo ejemplo explícitamente
+marcado como datos inventados. Las pruebas estáticas comprueban que no hay secretos, que no se llama a
+terceros, que el generado coincide con su fuente y que el contenido de la API se escapa antes de
+pintarse. `npm run typecheck` limpio, **165/165 en 15 archivos** y `wrangler deploy --dry-run` sin
+avisos. La vista previa del archivo se abrió en el Review pane.
+
+**declarado**: no se fijan tarifas, no se convierten monedas y el resumen usa solo
+`valor_ponderado_cents` devuelto por la API con `(valor × probabilidad + 50) / 100`.
+
+**NO VERIFICADO**: `GET /app` en el Worker desplegado. Requiere autorización de despliegue; mientras
+tanto la interfaz existe y se ve en local, pero no está publicada. Tampoco se midió arrastre, carga
+del tablero ni capacidad.
+
 
 
