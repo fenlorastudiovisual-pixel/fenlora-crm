@@ -2445,14 +2445,21 @@ emitido con scopes de solo lectura y guardado fuera del repo; `crm.fenloravisual
 *custom domain* de `fenlora-crm` con certificado emitido y DNS resolviendo a Cloudflare; y los seis
 flags con valor explícito (canales de eventos `off`; idempotencia, límite de tasa y rotación `on`).
 
-**NO VERIFICADO**: deploy, respuestas reales de `/api/health` y `/api/v1/outbox/metrics`, entrega real
-a un endpoint, existencia del endpoint público de esquemas (`schema_url` hoy es solo una ruta
-declarada), región de datos, titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se
-ha inventado.
+**verificado (28 nov 2026, después de la autorización explícita del dueño)**: `npm run deploy` publicó
+`fenlora-crm` en `crm.fenloravisual.com` y en `https://fenlora-crm.fenlorastudiovisual.workers.dev`,
+con version ID `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`. `GET /api/health` respondió `200` con
+`status: "ok"`, `version: 0.3.0-etapa2-p1` y latencia de base medida; `GET /api/v1/outbox/metrics` sin
+token respondió `401 {"ok":false,"error":"token_invalido"}`, lo que confirma que la autenticación está
+activa en producción.
+
+**NO VERIFICADO**: respuesta `200` autenticada de `/api/v1/outbox/metrics` (la clave de `Ultra Admin`
+vive solo en el gestor de secretos del dueño y no se pega en el repo), entrega real a un endpoint,
+existencia del endpoint público de esquemas (`schema_url` hoy es solo una ruta declarada), región de
+datos, titularidad de Meta y tarifas de Meta en COP. Ninguna cifra de entrega se ha inventado.
 
 El dueño tiene la checklist manual con comandos concretos en `README.md` → «Lo que solo puedes hacer
-tú». Quedan para el dueño las decisiones abiertas y la autorización explícita de deploy; comprobación
-final con `curl` después del deploy. Los cambios de esta etapa se suben a GitHub en el mismo paso.
+tú». Quedan para el dueño las decisiones abiertas y, si quiere, el `curl` autenticado con su clave.
+El código y esta documentación están subidos a `origin/main`.
 
 
 

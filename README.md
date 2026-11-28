@@ -112,13 +112,20 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   certificado emitido y DNS resolviendo a Cloudflare.
 - **verificado**: flags con valor explícito; canales de eventos `off`, e idempotencia, límite de tasa y
   rotación de tokens `on`.
-- **NO VERIFICADO**: deploy, respuestas reales de `/api/health` y `/api/v1/outbox/metrics`, entrega real
-  a un endpoint, y las decisiones de negocio abiertas de la lista siguiente.
+- **verificado**: `npm run deploy` publicó `fenlora-crm` en `crm.fenloravisual.com` y en
+  `https://fenlora-crm.fenlorastudiovisual.workers.dev`; versión `b8c8dcf5-21d9-444f-a50a-c93a0a69fb5c`.
+- **verificado**: `GET https://crm.fenloravisual.com/api/health` responde `200` con
+  `status: "ok"`, `version: 0.3.0-etapa2-p1` y `db_latency_ms` medido. Sin token,
+  `GET /api/v1/outbox/metrics` responde `401 {"ok":false,"error":"token_invalido"}`: la puerta de
+  autenticación está activa en producción.
+- **NO VERIFICADO**: respuesta `200` autenticada de `/api/v1/outbox/metrics` (requiere la clave guardada
+  en Ultra Admin, que no se pega en este repo), entrega real a un endpoint, y las decisiones de negocio
+  abiertas de la lista siguiente.
 
 ## Lo que solo puedes hacer tú
 
-Quedan para el dueño las decisiones de negocio y la autorización explícita de deploy. El orden
-sugerido, con lo ya ejecutado marcado arriba, es:
+Quedan para el dueño las decisiones de negocio y, si quiere ver el `200` autenticado, ejecutar el `curl`
+con su clave. El orden sugerido, con lo ya ejecutado marcado arriba, es:
 
 1. **Cerrar decisiones de negocio** (ninguna se ha inventado): catálogo definitivo, nombres, topes y
    precio del exceso; titularidad del portafolio Meta y tarifas de Meta en COP (**NO VERIFICADAS**);
@@ -177,9 +184,10 @@ sugerido, con lo ya ejecutado marcado arriba, es:
 
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
-8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`.
+8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
+   autorización del dueño.
 
-9. **Comprobación posterior** al deploy, ya con token:
+9. **Comprobación posterior** al deploy: `health` y el `401` sin token ya están verificados. Con token:
 
    ```powershell
    curl.exe https://crm.fenloravisual.com/api/health
