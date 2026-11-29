@@ -2888,5 +2888,43 @@ WhatsApp, IA conversacional, bots de texto/llamadas y CRM de soporte siguen sin 
 tablas `tickets` y `mensajes` siguen sin pantalla ni flujo operativo. Tampoco hay tarifas de Meta ni
 conversiones USD/INR/GBP/EUR a COP publicadas: no hay fuente verificada para hacerlo.
 
+### V.24 · `token_invalido` al crear cliente: clave vieja en el navegador
+
+**declarado por el dueño**: al intentar dar de alta un cliente apareció «No se pudo crear el cliente:
+token_invalido», con `401` en `/api/v1/embudos`, `/api/v1/negocios`, `/api/v1/contactos?limite=100` y
+`POST /api/v1/contactos`, además de un `404` de `favicon.ico`.
+
+**verificado en Neon (solo metadata; nunca se leyó ni imprimió una clave)**: el tenant real
+`502c83d8-303d-453b-8165-13524fd8fee6` tiene una credencial `Tablero ventas FENLORA` creada el
+28-nov-2026 22:55:59, con último uso 22:56:01 y `revoked_at` vacío; la inmediatamente anterior fue
+revocada a las 22:54:35. Por tanto la base sí contenía una clave activa con scopes de ventas: el
+fallo no era falta de permisos ni una tabla rota, sino el valor enviado por el navegador. El tablero
+lee `sessionStorage.getItem("fenlora_token")` al cargar y deja el campo precargado tras un `F5`; si
+el dueño pega la clave nueva sin reemplazar la anterior, queda una cadena inválida y el guard
+responde `token_invalido` (`src/lib/auth.ts`, HTTP 401).
+
+**verificado**: `src/ui/kanban.html` añade el botón `Borrar clave` (`id="borrarToken"`), extrae
+`olvidarToken()` para limpiar `sessionStorage`, el campo y el estado, y lo reutiliza en `Salir`. El
+bloque de error de `cargar()` detecta `token_invalido`, borra la clave guardada y explica cómo
+generar una nueva con `-Rotar`. El favicon se declara en línea (`data:,`) para no pedir un archivo
+inexistente. `173/173` pruebas en 15 archivos, `typecheck` limpio, `check:secrets` en verde y
+`wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: commit `c4074d2`, deploy `8f75a649-b2f1-4c90-9532-da08d95a1c7d`
+(`APP_VERSION=0.7.2-ui`). `GET /app` respondió `200` con `Cache-Control: no-store` y sirve
+`id="borrarToken"`, `Borrar clave`, la frase «La clave no sirve y la borré de este navegador»,
+`Indicativo del país` y `País de la venta / moneda`. `GET /api/health` devolvió `ok:true` y
+`version:"0.7.2-ui"`.
+
+**verificado**: con la rotación de `TOKEN_PEPPER` ya autorizada se emitió una clave nueva para el
+mismo tenant real; el script la validó con `200` en `/api/v1/embudos`, `/api/v1/negocios?limite=1` y
+`/api/v1/contactos?limite=1` y la dejó en el portapapeles sin mostrarla. Las claves anteriores
+quedaron invalidadas.
+
+**NO VERIFICADO**: el contenido exacto de la clave que el dueño pegó (no se pidió ni se mostró) y
+que ya haya creado un cliente real con la clave nueva. La causa se diagnosticó por metadata y
+comportamiento del navegador, no por lectura del valor inválido. ERP, WhatsApp, IA, bots y soporte
+siguen sin construirse.
+
 
 

@@ -221,7 +221,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   el token se pega en la pantalla y vive solo en `sessionStorage`. Habla con los endpoints ya
   verificados (`/api/v1/embudos`, `/api/v1/negocios`, alta, mover, ganar, perder y reabrir). Su primera
   versión incluía un modo ejemplo con datos inventados; **eliminado en `0.6.1-ui`** a petición del
-  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **172/172 en 15 archivos** y
+  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **173/173 en 15 archivos** y
   `wrangler deploy --dry-run` sin avisos.
 - **verificado**: despliegue del tablero con autorización del dueño. `npm run deploy` publicó primero
   `a155a6d8-a9c3-4903-92e8-e8464e91d384` (`APP_VERSION=0.5.0-ui`) y, tras corregir el sufijo COP,
@@ -264,7 +264,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: alta de negocios desde la interfaz. El botón `+ Nuevo negocio` abre un modal con
   título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos; la interfaz lo convierte a
   centavos con `Math.round(pesos * 100)` y llama `POST /api/v1/negocios`, luego recarga. No hay modo
-  ejemplo: sin token no se opera. `172/172` pruebas en 15 archivos, `typecheck` limpio,
+  ejemplo: sin token no se opera. `173/173` pruebas en 15 archivos, `typecheck` limpio,
   `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos. **NO VERIFICADO**: el alta
   ejecutada con datos reales desde la web; lo verificado es el código y el despliegue.
 - **verificado en Neon (solo lectura)**: `node scripts/contar-negocios.mjs` consultó el tenant real
@@ -289,6 +289,16 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   emitió una clave con scopes de negocios y clientes y la validó con `200` en `/api/v1/embudos`,
   `/api/v1/negocios` y `/api/v1/contactos`. La clave quedó en el portapapeles. Las claves anteriores
   quedaron invalidadas por la rotación; **NO VERIFICADO**: el alta de cliente ejecutada con esa clave.
+- **declarado por el dueño**: al crear un cliente apareció `token_invalido` y `401` en los tres
+  endpointos del tablero. **verificado en Neon (solo metadata, sin claves)**: existía una credencial
+  activa del tenant real creada el 28-nov-2026 22:55:59, con último uso 22:56:01 y sin revocar, además
+  de una anterior revocada 22:54:35. Es decir, la base sí tenía una clave válida; el fallo venía de la
+  clave que enviaba el navegador. El tablero guarda la clave en `sessionStorage` y la deja precargada
+  al recargar, así que pegar una clave nueva sin borrar la anterior deja una cadena inválida.
+  **verificado**: el tablero ahora tiene el botón `Borrar clave`, borra la clave guardada cuando el
+  servidor responde `token_invalido` y muestra cómo generar una nueva; el `404` de `favicon.ico` se
+  silencia con un icono en línea. **NO VERIFICADO**: cuál fue exactamente el texto pegado ni que el
+  dueño ya haya creado un cliente con la clave nueva.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -368,14 +378,15 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `48e3a773-7f06-4828-8b27-a798b52872ac`, `APP_VERSION`
-   `0.7.1-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
+   autorización del dueño. Versión actual: `8f75a649-b2f1-4c90-9532-da08d95a1c7d`, `APP_VERSION`
+   `0.7.2-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
    indicativos de país desplegables, moneda por país, visualización del cliente y su teléfono en cada
-   negocio y **sin modo ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con
-   `Indicativo del país`, `Colombia +57`, `Emiratos Árabes +971`, `País de la venta / moneda`,
-   `+ Nuevo negocio`, `+ Nuevo cliente` y `contacto_telefono` presentes, sin `demo` ni `ejemplo`;
-   `GET /api/health` devolvió `ok:true` y `version:"0.7.1-ui"`. Versiones anteriores:
-   `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
+   negocio, botón `Borrar clave`, limpieza automática al recibir `token_invalido` y **sin modo
+   ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con `id="borrarToken"`,
+   `Borrar clave`, `La clave no sirve y la borré de este navegador`, `Indicativo del país`,
+   `País de la venta / moneda`, `+ Nuevo negocio` y `+ Nuevo cliente` presentes, sin `demo` ni
+   `ejemplo`; `GET /api/health` devolvió `ok:true` y `version:"0.7.2-ui"`. Versiones anteriores:
+   `48e3a773-…` (`0.7.1-ui`), `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
    `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
    `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
    `b8c8dcf5-…`.
