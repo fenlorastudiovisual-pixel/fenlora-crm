@@ -139,8 +139,8 @@
 </header>
 <main>
   <div id="aviso" class="aviso" role="status" aria-live="polite">
-    Pega tu token y pulsa <b>Cargar tablero</b>. El token se guarda solo en este navegador y nunca se envía al repo.
-    Este tablero muestra únicamente datos reales de tu tenant.
+    La clave se guarda en este navegador y el tablero carga solo al abrirlo. No vuelvas a pegarla.
+    Para borrarla, pulsa <b>Salir</b>. Este tablero muestra únicamente datos reales de tu tenant.
   </div>
   <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
@@ -172,8 +172,10 @@
   const BASE = origin.replace(/\/$/, "");
 
   const $ = (id) => document.getElementById(id);
+  // Traspaso: la versión anterior guardaba la clave solo en la pestaña; ahora se conserva en el navegador.
+  const claveGuardada = localStorage.getItem("fenlora_token") || sessionStorage.getItem("fenlora_token") || "";
   const estado = {
-    token: sessionStorage.getItem("fenlora_token") || "",
+    token: claveGuardada,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -240,6 +242,7 @@
   }
 
   function olvidarToken() {
+    localStorage.removeItem("fenlora_token");
     sessionStorage.removeItem("fenlora_token");
     estado.token = "";
     $("token").value = "";
@@ -290,7 +293,8 @@
 
   async function cargar() {
     estado.token = $("token").value.trim();
-    sessionStorage.setItem("fenlora_token", estado.token);
+    localStorage.setItem("fenlora_token", estado.token);
+    sessionStorage.removeItem("fenlora_token");
     if (!estado.token) {
       aviso("Falta el token. Pega uno emitido en tu terminal y pulsa Cargar tablero.", "error");
       return;

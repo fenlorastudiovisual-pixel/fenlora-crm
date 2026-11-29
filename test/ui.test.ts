@@ -20,8 +20,13 @@ describe("interfaz visible del tablero", () => {
   it("no contiene secretos ni credenciales escritas", () => {
     expect(html).not.toMatch(/postgres(?:ql)?:\/\//i);
     expect(html).not.toMatch(/DATABASE_ADMIN_URL|TOKEN_PEPPER|x-admin-key/i);
-    expect(html).toContain('sessionStorage.getItem("fenlora_token")');
+    expect(html).toContain('sessionStorage.getItem("fenlora_token") || ""');
+    expect(html).toContain('localStorage.getItem("fenlora_token")');
+    expect(html).toContain('localStorage.setItem("fenlora_token", estado.token)');
     expect(html).toContain('sessionStorage.removeItem("fenlora_token")');
+    expect(html).toContain('localStorage.removeItem("fenlora_token")');
+    expect(html).toContain("No vuelvas a pegarla");
+    expect(html).toContain("if (estado.token) void cargar();");
   });
 
   it("habla solo con los endpoints verificados de la API", () => {
