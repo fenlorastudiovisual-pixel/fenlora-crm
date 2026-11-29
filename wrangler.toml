@@ -13,7 +13,9 @@ custom_domain = true
 [vars]
 APP_ENV = "production"
 APP_SOURCE = "crm"
-APP_VERSION = "0.7.3-ui"
+APP_VERSION = "0.8.0-ui"
+# Tenant del dueño: no es secreto, solo dice qué usuario se compara con el correo del login.
+LOGIN_TENANT_ID = "502c83d8-303d-453b-8165-13524fd8fee6"
 
 # Secretos: NUNCA van aquí ni en el repo. Se cargan con
 #   wrangler secret put DATABASE_URL

@@ -37,6 +37,7 @@
   .marca { display: flex; align-items: baseline; gap: 10px; }
   .marca strong { font-size: 18px; letter-spacing: .02em; }
   .marca span { color: var(--muted); font-size: 12px; }
+  .marca .usuario { color: var(--good); }
   .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   input, select, button, textarea {
     font: inherit; color: var(--text); background: var(--panel-2);
@@ -125,10 +126,9 @@
   <div class="marca">
     <strong>FENLORA CRM</strong>
     <span>Tablero de ventas · datos de tu tenant</span>
+    <span id="usuario" class="usuario"></span>
   </div>
   <div class="controles">
-    <input id="token" type="password" autocomplete="off" placeholder="Token de acceso (se escribe aquí)">
-    <button id="borrarToken" title="Borrar la clave guardada en este navegador">Borrar clave</button>
     <select id="embudo" aria-label="Embudo"><option value="">Cargando…</option></select>
     <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
     <button id="cargar" class="primario">Cargar tablero</button>
@@ -139,8 +139,8 @@
 </header>
 <main>
   <div id="aviso" class="aviso" role="status" aria-live="polite">
-    La clave se guarda en este navegador y el tablero carga solo al abrirlo. No vuelvas a pegarla.
-    Para borrarla, pulsa <b>Salir</b>. Este tablero muestra únicamente datos reales de tu tenant.
+    Sesión activa: el tablero carga solo al abrirlo. Para cerrarla, pulsa <b>Salir</b>.
+    Este tablero muestra únicamente datos reales de tu tenant.
   </div>
   <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
@@ -166,16 +166,13 @@
 (() => {
   "use strict";
 
-  // Misma ventana, misma API: en el Worker desplegado las llamadas salen de /app al mismo origen.
-  // En una vista previa local se usa la URL pública; sin token no se llama a la API.
+  // Misma ventana, misma API: la sesión viaja en una cookie HttpOnly, el navegador la envía solo.
   const origin = location.origin && location.origin !== "null" ? location.origin : "https://crm.fenloravisual.com";
   const BASE = origin.replace(/\/$/, "");
 
   const $ = (id) => document.getElementById(id);
-  // Traspaso: la versión anterior guardaba la clave solo en la pestaña; ahora se conserva en el navegador.
-  const claveGuardada = localStorage.getItem("fenlora_token") || sessionStorage.getItem("fenlora_token") || "";
   const estado = {
-    token: claveGuardada,
+    usuario: "",
     embudos: [],
     etapas: [],
     negocios: [],
@@ -241,22 +238,19 @@
     nodo.className = `aviso ${tipo}`.trim();
   }
 
-  function olvidarToken() {
-    localStorage.removeItem("fenlora_token");
-    sessionStorage.removeItem("fenlora_token");
-    estado.token = "";
-    $("token").value = "";
-  }
-
   async function api(ruta, opciones = {}) {
     const cabeceras = {};
-    if (estado.token) cabeceras.Authorization = `Bearer ${estado.token}`;
     if (opciones.cuerpo) cabeceras["content-type"] = "application/json";
     const respuesta = await fetch(BASE + ruta, {
       method: opciones.metodo || "GET",
+      credentials: "same-origin",
       headers: cabeceras,
       body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
     });
+    if (respuesta.status === 401) {
+      location.assign("/app");
+      throw new Error("Sesión vencida");
+    }
     let datos = null;
     try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
     if (!respuesta.ok) throw new Error(datos?.error || `HTTP ${respuesta.status}`);
@@ -292,13 +286,6 @@
   }
 
   async function cargar() {
-    estado.token = $("token").value.trim();
-    localStorage.setItem("fenlora_token", estado.token);
-    sessionStorage.removeItem("fenlora_token");
-    if (!estado.token) {
-      aviso("Falta el token. Pega uno emitido en tu terminal y pulsa Cargar tablero.", "error");
-      return;
-    }
     try {
       aviso("Cargando datos del tenant…");
       const consulta = new URLSearchParams({ limite: "500" });
@@ -325,15 +312,10 @@
       const base = estado.negocios.length
         ? `${estado.negocios.length} negocio(s) y ${estado.contactos.length} cliente(s) cargados del tenant.`
         : "El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.";
-      aviso(base + (estado.sinPermisoClientes ? " Tu clave no permite ver clientes." : ""));
+      aviso(base + (estado.sinPermisoClientes ? " Tu sesión no permite ver clientes." : ""));
       render();
     } catch (error) {
-      if (String(error.message).includes("token_invalido")) {
-        olvidarToken();
-        aviso("La clave no sirve y la borré de este navegador. Genera una nueva con el script de ventas (-Rotar), pégala en el campo y pulsa Cargar tablero.", "error");
-        return;
-      }
-      aviso(`No se pudo cargar: ${error.message}. Revisa el token y que el Worker esté accesible.`, "error");
+      aviso(`No se pudo cargar: ${error.message}. Comprueba tu conexión e inténtalo de nuevo.`, "error");
     }
   }
 
@@ -350,7 +332,7 @@
       <div class="chip"><small>Etapas del embudo</small><b>${estado.etapas.length}</b></div>`;
 
     $("clientes").innerHTML = estado.sinPermisoClientes
-      ? '<div class="vacio">Tu clave no permite ver clientes. Necesitas una clave con permisos de cliente.</div>'
+      ? '<div class="vacio">Tu sesión no permite ver clientes. Cierra sesión y vuelve a entrar.</div>'
       : estado.contactos.length
       ? estado.contactos.map((c) => {
           const datos = [c.telefono, c.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
@@ -562,21 +544,28 @@
   });
 
   $("cargar").addEventListener("click", () => void cargar());
-  $("borrarToken").addEventListener("click", () => {
-    olvidarToken();
-    aviso("Clave borrada de este navegador. Pega una nueva y pulsa Cargar tablero.");
-  });
   $("nuevo").addEventListener("click", () => void crear());
   $("nuevoCliente").addEventListener("click", () => void nuevoCliente());
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
-  $("salir").addEventListener("click", () => {
-    olvidarToken();
-    aviso("Token borrado de este navegador.");
+  $("salir").addEventListener("click", async () => {
+    aviso("Cerrando sesión…");
+    try {
+      await fetch(BASE + "/api/v1/logout", { method: "POST", credentials: "same-origin" });
+    } catch { /* aunque falle, se vuelve a la pantalla de acceso */ }
+    location.assign("/app");
   });
 
-  $("token").value = estado.token;
-  if (estado.token) void cargar();
+  void (async () => {
+    try {
+      const sesion = await api("/api/v1/sesion");
+      estado.usuario = sesion.nombre || "";
+      $("usuario").textContent = estado.usuario;
+    } catch {
+      return;
+    }
+    await cargar();
+  })();
 })();
 </script>
 </body>

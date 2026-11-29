@@ -45,6 +45,35 @@ describe("GET /api/health sin credencial", () => {
   });
 });
 
+describe("acceso al tablero", () => {
+  it("sin sesión, /app sirve la pantalla de acceso y no el tablero", async () => {
+    const res = await get("/app");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("Entra con tu correo y contraseña");
+    expect(html).not.toContain("id=\"nuevoCliente\"");
+  });
+
+  it("/api/v1/sesion responde 401 sin cookie, sin tocar la base", async () => {
+    const res = await get("/api/v1/sesion");
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: "sesion_invalida" });
+  });
+
+  it("un login sin cuerpo Completo no revela nada y no crea sesión", async () => {
+    const res = await app.fetch(
+      new Request("https://crm.fenloravisual.com/api/v1/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: "", password: "" }),
+      }),
+      base,
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: "credenciales_invalidas" });
+  });
+});
+
 describe("GET /api/status", () => {
   it("sin credencial no responde", async () => {
     const res = await get("/api/status");

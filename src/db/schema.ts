@@ -114,9 +114,28 @@ export const users = pgTable(
     nombre: text("nombre").notNull(),
     rol: text("rol").$type<"dueno" | "admin" | "vendedor" | "agente" | "lector">().notNull(),
     estado: text("estado").$type<"activo" | "inactivo">().notNull().default("activo"),
+    // Login: solo la huella PBKDF2, nunca la contraseña en claro.
+    passwordHash: text("password_hash"),
+    passwordUpdatedAt: timestamp("password_updated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("idx_users_tenant").on(t.tenantId)],
+);
+
+// Sesiones del navegador. La cookie lleva un valor crudo; aquí solo se guarda su hash con pepper.
+export const sesiones = pgTable(
+  "sesiones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_sesiones_tenant").on(t.tenantId), index("idx_sesiones_usuario").on(t.tenantId, t.userId)],
 );
 
 export const empresas = pgTable(

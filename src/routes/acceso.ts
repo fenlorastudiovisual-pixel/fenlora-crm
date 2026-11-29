@@ -1,0 +1,111 @@
+import { and, eq } from "drizzle-orm";
+import { users } from "../db/schema";
+import { cookieValor, SESSION_COOKIE, tokenHash } from "../lib/auth";
+import type { Database } from "../lib/db";
+import type { Env } from "../lib/env";
+import { jsonBody, read, readError } from "../lib/http";
+import { verificarPassword } from "../lib/passwords";
+import { esRol } from "../lib/rbac";
+import {
+  crearSesion,
+  ponerCookieSesion,
+  quitarCookieSesion,
+  revocarSesion,
+  sesionDesdeRequest,
+  sessionToken,
+} from "../lib/sessions";
+import { conTenant, estadoDelTenant } from "../lib/tenancy";
+
+function texto(valor: unknown, max: number): string | null {
+  if (typeof valor !== "string") return null;
+  const limpio = valor.trim();
+  return limpio.length > 0 && limpio.length <= max ? limpio : null;
+}
+
+export async function login(env: Env, db: Database, request: Request): Promise<Response> {
+  const cuerpo = await jsonBody(request);
+  if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
+
+  const email = texto(cuerpo.valor.email, 160)?.toLowerCase() ?? null;
+  const password = typeof cuerpo.valor.password === "string" ? cuerpo.valor.password : "";
+  if (!email || !password || password.length > 200) return readError(env, "credenciales_invalidas", 401);
+
+  const tenantId = env.LOGIN_TENANT_ID ?? null;
+  if (!tenantId) return readError(env, "acceso_no_configurado", 503);
+
+  let usuario: { id: string; nombre: string; rol: string; estado: string; passwordHash: string | null } | null = null;
+  try {
+    const filas = await conTenant<Array<{ id: string; nombre: string; rol: string; estado: string; passwordHash: string | null }>>(
+      db,
+      tenantId,
+      db
+        .select({
+          id: users.id,
+          nombre: users.nombre,
+          rol: users.rol,
+          estado: users.estado,
+          passwordHash: users.passwordHash,
+        })
+        .from(users)
+        .where(and(eq(users.email, email), eq(users.estado, "activo")))
+        .limit(1),
+    );
+    usuario = filas[0] ?? null;
+  } catch {
+    return readError(env, "base_inaccesible", 503);
+  }
+
+  if (!usuario || !esRol(usuario.rol) || !(await verificarPassword(password, usuario.passwordHash))) {
+    return readError(env, "credenciales_invalidas", 401);
+  }
+
+  const estado = await estadoDelTenant(db, tenantId).catch(() => null);
+  if (estado !== "activo") return readError(env, "negocio_suspendido", 403);
+
+  const raw = sessionToken();
+  const hash = await tokenHash(env, raw);
+  try {
+    await crearSesion(db, tenantId, usuario.id, hash);
+  } catch {
+    return readError(env, "base_inaccesible", 503);
+  }
+
+  const respuesta = read(env, { ok: true, nombre: usuario.nombre, rol: usuario.rol }, 200);
+  return ponerCookieSesion(respuesta, request, raw);
+}
+
+export async function logout(env: Env, db: Database, request: Request): Promise<Response> {
+  const raw = cookieValor(request, SESSION_COOKIE);
+  const tenantId = env.LOGIN_TENANT_ID ?? null;
+  if (raw && tenantId) {
+    const hash = await tokenHash(env, raw);
+    await revocarSesion(db, tenantId, hash).catch(() => undefined);
+  }
+  return quitarCookieSesion(read(env, { ok: true }), request);
+}
+
+export async function sesionActual(env: Env, db: Database, request: Request): Promise<Response> {
+  const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
+  if (!sesion) return readError(env, "sesion_invalida", 401);
+
+  let usuario: { nombre: string; rol: string; estado: string } | null = null;
+  try {
+    const filas = await conTenant<Array<{ nombre: string; rol: string; estado: string }>>(
+      db,
+      sesion.tenantId,
+      db
+        .select({ nombre: users.nombre, rol: users.rol, estado: users.estado })
+        .from(users)
+        .where(and(eq(users.id, sesion.userId), eq(users.tenantId, sesion.tenantId)))
+        .limit(1),
+    );
+    usuario = filas[0] ?? null;
+  } catch {
+    return readError(env, "base_inaccesible", 503);
+  }
+
+  if (!usuario || usuario.estado !== "activo" || !esRol(usuario.rol)) {
+    return readError(env, "sesion_invalida", 401);
+  }
+  return read(env, { ok: true, nombre: usuario.nombre, rol: usuario.rol }, 200);
+}

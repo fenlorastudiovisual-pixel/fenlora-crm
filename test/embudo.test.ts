@@ -129,8 +129,8 @@ describe("superficie HTTP de la etapa 3", () => {
   const ruta = (method: string, path: string) => ROUTES.find((r) => r.method === method && r.path === path);
 
   it("declara 25 rutas nuevas con su puerta RBAC", () => {
-    expect(ROUTES).toHaveLength(62);
-    expect(new Set(ROUTES.map((r) => r.path)).size).toBe(51);
+    expect(ROUTES).toHaveLength(65);
+    expect(new Set(ROUTES.map((r) => r.path)).size).toBe(54);
     expect(ruta("GET", "/api/v1/embudos")?.scope).toBe("negocios:read");
     expect(ruta("POST", "/api/v1/negocios/{id}/ganar")?.recurso).toBe("negocios");
     expect(ruta("PATCH", "/api/v1/negocios/{id}/etapa")?.accion).toBe("write");
@@ -222,7 +222,7 @@ describe("cálculo y contrato de la etapa 3", () => {
     const documento = load(leer("openapi/openapi.yaml")) as {
       paths: Record<string, Record<string, unknown>>;
     };
-    expect(Object.keys(documento.paths)).toHaveLength(51);
+    expect(Object.keys(documento.paths)).toHaveLength(54);
     for (const r of ROUTES) {
       expect(documento.paths[r.path], `falta el path ${r.path}`).toBeDefined();
       expect(documento.paths[r.path]?.[r.method.toLowerCase()], `falta ${r.method} ${r.path}`).toBeDefined();

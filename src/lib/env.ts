@@ -4,6 +4,9 @@ export interface Env {
   APP_VERSION: string;
   DATABASE_URL: string;
   TOKEN_PEPPER: string;
+  // Identificador del tenant al que pertenece el dueño que entra por correo y contraseña.
+  // No es un secreto: solo indica qué fila de `users` se compara con el correo del login.
+  LOGIN_TENANT_ID?: string;
   CONECTIVITY_URL?: string;
   RESEND_API_KEY?: string;
   RATE_LIMIT_WRITES?: string;

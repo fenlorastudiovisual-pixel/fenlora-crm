@@ -26,6 +26,7 @@ tags:
   - name: dominio
   - name: seguridad
   - name: eventos
+  - name: acceso
 paths:
   /api/health:
     get:
@@ -49,6 +50,63 @@ paths:
                     type: [string, "null"]
                     description: base_inaccesible | base_no_resuelve | base_no_existe | credenciales_invalidas | null
                   meta: { $ref: "#/components/schemas/Meta" }
+  /api/v1/login:
+    post:
+      tags: [acceso]
+      summary: Entrar con correo y contraseña; abre una sesión en el navegador
+      description: |
+        La contraseña se compara con una huella PBKDF2 guardada en `users.password_hash`. La sesión
+        viaja en una cookie HttpOnly; el valor crudo no queda en el navegador ni en el repo. Las
+        credenciales Bearer existentes siguen funcionando en el resto del API.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Sesión creada; la respuesta incluye `Set-Cookie` con `HttpOnly`
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: "fenlora_sesion=<valor opaco>; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SesionResponse" }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { description: credenciales_invalidas }
+        "403": { description: negocio_suspendido }
+        "503": { description: "base_inaccesible o acceso_no_configurado" }
+  /api/v1/logout:
+    post:
+      tags: [acceso]
+      summary: Cerrar la sesión del navegador y revocarla en la base
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Sesión revocada y cookie eliminada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties: { ok: { type: boolean, const: true } }
+  /api/v1/sesion:
+    get:
+      tags: [acceso]
+      summary: Comprobar la sesión actual sin pedir claves
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Sesión válida; devuelve el nombre y rol efectivos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SesionResponse" }
+        "401": { description: sesion_invalida }
+        "503": { description: base_inaccesible }
   /api/status:
     get:
       tags: [salud]
@@ -1297,7 +1355,25 @@ components:
       description: |
         Token con nombre y scopes. Los tokens de servicio solo pueden tener scopes `:read`; un
         token de servicio con cualquier scope de escritura queda inhabilitado en tiempo de ejecución.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: fenlora_sesion
+      description: Valor opaco de la sesión del navegador; JavaScript no puede leerlo.
   schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 160 }
+        password: { type: string, format: password, minLength: 1, maxLength: 200 }
+    SesionResponse:
+      type: object
+      required: [ok, nombre, rol]
+      properties:
+        ok: { type: boolean, const: true }
+        nombre: { type: string }
+        rol: { type: string, enum: [dueno, admin, vendedor, agente, lector] }
     Meta:
       type: object
       required: [source, at]

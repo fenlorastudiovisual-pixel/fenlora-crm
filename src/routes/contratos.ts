@@ -5,6 +5,9 @@ export type Metodo = "GET" | "POST" | "PATCH";
 export type Manejador =
   | "health"
   | "status"
+  | "accesoLogin"
+  | "accesoLogout"
+  | "accesoSesion"
   | "provision"
   | "suspend"
   | "resume"

@@ -2954,5 +2954,44 @@ devolvió `ok:true` y `version:"0.7.3-ui"`.
 pedirle la clave; que ya haya creado un cliente real. ERP, WhatsApp, IA, bots y soporte siguen sin
 construirse.
 
+### V.26 · Del token visible al acceso con contraseña y doble seguridad
+
+**declarado por el dueño**: «¿para qué necesito el token?» y, al elegir el acceso futuro,
+**«Ambos, doble seguridad»**. La respuesta de negocio fue la misma: la llave servía para identificarse
+ante la API, pero no debe tener que copiarla ni pegarla cada vez.
+
+**verificado en local**: se preparó un acceso con correo y contraseña. `src/lib/passwords.ts` guarda
+una huella PBKDF2-SHA-256 con sal por usuario; `src/lib/sessions.ts` emite un valor opaco de sesión,
+lo guarda solo como hash con `TOKEN_PEPPER` y lo envía en una cookie `HttpOnly; SameSite=Lax; Secure`
+en HTTPS. `src/routes/acceso.ts` publica `POST /api/v1/login`, `POST /api/v1/logout` y
+`GET /api/v1/sesion`, todos sin scope Bearer. `guard.ts` acepta la sesión y la traduce a un
+`TokenRecord` con scopes de ventas; las credenciales Bearer existentes siguen funcionando. `/app`
+elige la pantalla de acceso o el tablero según la sesión y el tablero ya no contiene
+`id="token"`, `Bearer`, `localStorage` ni `sessionStorage`. El OpenAPI declara las tres rutas y el
+esquema `cookieAuth`. La migración `0009_login_sesiones.sql`, **aplicada en Neon el 2026-11-28 con
+autorización explícita del dueño**, añadió `users.password_hash`, `users.password_updated_at` y la
+tabla `sesiones` con RLS y GRANTs a `crm_app`, sin borrar ni reescribir datos. `migrate.mjs` la
+registró como `aplicada 0009_login_sesiones · 15 sentencias en una transacción` y
+`verificar-login-db.mjs` devolvió `VERIFICACION_LOGIN_DB_OK`. El script `scripts/clave-acceso.ps1` pide la contraseña dos veces con
+`Read-Host -AsSecureString`, la pasa por stdin a `scripts/fijar-clave.mjs` y no la imprime ni la
+guarda en el repo. Quedaron `181/181` pruebas en 16 archivos, `typecheck` limpio, `check:secrets` en
+verde y `wrangler deploy --dry-run` sin avisos.
+
+**verificado**: `check:rls`, ejecutado con la cadena de administrador, revisó 35 tablas con
+`tenant_id` —incluida `sesiones`, con RLS y políticas S/I/U/D— y 17 funciones de plataforma. No
+terminó en verde porque la conexión con `crm_app` usó una contraseña desactualizada del historial
+local; por eso esa conexión sigue **NO VERIFICADA** y no se cambió ninguna credencial.
+
+**NO VERIFICADO en producción**: la contraseña del dueño no está fijada, el código no se ha
+desplegado y `/api/health` sigue en `0.7.3-ui`. La versión `0.8.0-ui` quedó preparada en
+`wrangler.toml`, sin publicar. El orden pendiente es fijar contraseña → `check:rls` en tu terminal →
+deploy → comprobar `/app` y `/api/health`.
+
+**NO VERIFICADO**: Cloudflare Access. El dueño eligió «Ambos», pero no hay cuenta, aplicación ni
+política configurada en su panel Zero Trust. Los pasos quedaron en `README.md`: aplicación
+self-hosted para `crm.fenloravisual.com`, política que permita solo su correo real y exija
+One-time PIN por correo. Hasta comprobarlo desde un navegador sin sesión, no se llama «verificado».
+ERP, WhatsApp, IA, bots y soporte siguen sin construirse.
+
 
 

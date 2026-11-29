@@ -5,6 +5,7 @@ import type { Env } from "./env";
 import type { Database } from "./db";
 import { accepts, bearer, forbidden, tokenHash, unauthorized, type TokenRecord } from "./auth";
 import { findActiveToken, touchToken } from "./tokens";
+import { sesionDesdeRequest, tokenDeSesion, touchSesion, type Sesion } from "./sessions";
 import { conTenant, estadoDelTenant } from "./tenancy";
 import { esRol, type Rol } from "./rbac";
 
@@ -30,13 +31,20 @@ async function rolEfectivo(db: Database, token: TokenRecord): Promise<Rol | null
 
 export async function guard(request: Request, env: Env, db: Database, needed: string): Promise<Guard> {
   const raw = bearer(request);
-  if (!raw) return { ok: false, response: unauthorized(env) };
-  let found: TokenRecord | null;
-  try {
-    found = await findActiveToken(db, await tokenHash(env, raw));
-  } catch {
-    return { ok: false, response: readError(env, "base_inaccesible", 503) };
+  let found: TokenRecord | null = null;
+  let sesion: Sesion | null = null;
+
+  if (raw) {
+    try {
+      found = await findActiveToken(db, await tokenHash(env, raw));
+    } catch {
+      return { ok: false, response: readError(env, "base_inaccesible", 503) };
+    }
+  } else {
+    sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
+    if (sesion) found = tokenDeSesion(sesion);
   }
+
   if (!found) return { ok: false, response: unauthorized(env) };
   if (!accepts(found, needed)) return { ok: false, response: forbidden(env) };
 
@@ -53,7 +61,10 @@ export async function guard(request: Request, env: Env, db: Database, needed: st
   if (!rol) return { ok: false, response: forbidden(env) };
 
   // El error se sigue tragando aquí a propósito: la auditoría de acceso no debe romper una lectura.
-  // A diferencia de antes, ya no hay un UPDATE prohibido: la función SECURITY DEFINER sí aplica.
-  await touchToken(db, found.id).catch(() => undefined);
+  if (sesion) {
+    await touchSesion(db, sesion).catch(() => undefined);
+  } else {
+    await touchToken(db, found.id).catch(() => undefined);
+  }
   return { ok: true, token: { ...found, role: rol } };
 }

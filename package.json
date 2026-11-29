@@ -13,6 +13,7 @@
     "db:endurecer": "node scripts/endurecer-rol.mjs",
     "db:crear-rol": "node scripts/crear-rol-app.mjs",
     "db:token": "node scripts/issue-token.mjs",
+    "acceso:clave": "powershell -ExecutionPolicy Bypass -File scripts/clave-acceso.ps1",
     "check:rls": "node scripts/check-rls.mjs",
     "check:etapa3": "node scripts/verificar-etapa3.mjs",
     "diag:cierre": "node scripts/diagnosticar-cierre.mjs",

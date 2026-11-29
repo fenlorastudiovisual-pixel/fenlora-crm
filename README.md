@@ -306,6 +306,17 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   pegarla» y `Salir` sigue borrándola. El token es la credencial que identifica al tenant y al usuario
   ante la API: sin ella cualquier visitante podría operar el CRM. **NO VERIFICADO**: que el dueño haya
   comprobado en su navegador que no tiene que volver a pegarla tras cerrar y reabrir.
+- **verificado en local, NO VERIFICADO en producción**: se preparó el relevo de esa clave visible por
+  un acceso con correo y contraseña. La contraseña se guarda solo como huella PBKDF2; la sesión viaja
+  en una cookie `HttpOnly` y el navegador ya no ve ni guarda claves. `/app` servirá la pantalla de
+  acceso cuando no haya sesión y el tablero cuando la haya. Las claves Bearer siguen funcionando.
+  Quedaron `181/181` pruebas en 16 archivos, `typecheck` limpio, `check:secrets` en verde y
+  `wrangler deploy --dry-run` sin avisos. **verificado**: la migración `0009` se aplicó en Neon con
+  autorización del dueño; `verificar-login-db.mjs` confirmó columnas, tabla, RLS y GRANTs.
+  **NO VERIFICADO**: la contraseña del dueño aún no está fijada, el código no se ha desplegado y la
+  versión pública sigue siendo `0.7.3-ui`. `check:rls` revisó la forma de 35 tablas y 17 funciones
+  con la cadena de administrador, pero no terminó en verde porque la contraseña de `crm_app`
+  guardada en el historial local está desactualizada.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -331,7 +342,13 @@ es:
    `0005_contactos360.sql`, `0006_embudo_actividades.sql`, `0007_cierre_valor_cents.sql` (con
    autorización explícita y `3 sentencias en una transacción`) y `0008_auditoria_encadenada.sql`.
    Esta última se ejecutó en el editor SQL de Neon y `db:migrate` la encontró `ya aplicada` en
-   `crm_migrations`. No hay migraciones pendientes.
+   `crm_migrations`. **Aplicada con autorización explícita del dueño el 2026-11-28**: `0009_login_sesiones.sql`
+    (15 sentencias en una transacción). No borró ni reescribió datos.
+    `node scripts/verificar-login-db.mjs` devolvió `VERIFICACION_LOGIN_DB_OK`: columnas de contraseña
+    presentes, `sesiones` con RLS y políticas S/I/U/D, y `crm_app` con SELECT/INSERT/UPDATE sin
+    DELETE ni TRUNCATE. `check:rls` comprobó esa forma en 35 tablas y 17 funciones con la cadena de
+    administrador; la conexión con `crm_app` quedó **NO VERIFICADA** porque la contraseña guardada en
+    el historial local está desactualizada.
 
    ```powershell
    cd "D:\datos\Desktop\FENLORA VISUAL STUDIO\FENLORA-CMR"
@@ -427,3 +444,25 @@ es:
     final. Imprime solo códigos de respuesta y campos no sensibles: **nunca la clave**. El tenant de
     prueba queda en Neon para su revisión; no se borra nada. El dueño pegó la salida completa con
     `VERIFICACION_ETAPA3_OK`; el informe quedó actualizado a **verificado** sin exponer secretos.
+
+### Doble seguridad: Cloudflare Access como segunda capa
+
+**declarado por el dueño**: eligió «Ambos, doble seguridad». **NO VERIFICADO**: Cloudflare Access no
+está configurado ni comprobado; requiere tu cuenta y tu panel Zero Trust. No pegues códigos ni
+secretos en el chat.
+
+La migración ya está aplicada. Falta que fijes tu contraseña y que autorices el deploy; el orden
+será: `npm run acceso:clave` → `npm run check:rls` → `npm run deploy` → comprobar `/app` y
+`/api/health`. El script de contraseña la pide dos veces oculta y no la muestra; ejecútalo en tu
+terminal, sin pegarla aquí. Después, en tu navegador:
+
+1. Abre `https://dash.cloudflare.com` → tu cuenta → **Zero Trust** → **Access** → **Applications**.
+2. **Add an application** → **Self-hosted** → nombre `FENLORA CRM`, dominio
+   `crm.fenloravisual.com`.
+3. En **Access policy**, crea una regla que permita solo tu correo real de dueño y exige
+   **One-time PIN** por correo. No uses «Everyone».
+4. Guarda y entra desde un navegador sin sesión: primero pedirá el código de correo y después el
+   correo y contraseña del CRM. El código se escribe en la página de Cloudflare, nunca aquí.
+
+Mientras no esté configurado y probado, la etiqueta oficial es **NO VERIFICADO**.
+

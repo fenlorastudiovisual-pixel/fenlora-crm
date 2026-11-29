@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 const leer = (archivo: string) => readFileSync(resolve(import.meta.dirname, "..", archivo), "utf8");
 const html = leer("src/ui/kanban.html");
 const generado = leer("src/ui/pagina.generada.ts");
+const acceso = leer("src/ui/acceso.html");
+const accesoGenerado = leer("src/ui/acceso.generada.ts");
 const indice = leer("src/index.ts");
 
 describe("interfaz visible del tablero", () => {
@@ -17,16 +19,17 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('<link rel="icon" href="data:,">');
   });
 
-  it("no contiene secretos ni credenciales escritas", () => {
+  it("no contiene secretos ni pide claves: entra con correo y contraseña", () => {
     expect(html).not.toMatch(/postgres(?:ql)?:\/\//i);
     expect(html).not.toMatch(/DATABASE_ADMIN_URL|TOKEN_PEPPER|x-admin-key/i);
-    expect(html).toContain('sessionStorage.getItem("fenlora_token") || ""');
-    expect(html).toContain('localStorage.getItem("fenlora_token")');
-    expect(html).toContain('localStorage.setItem("fenlora_token", estado.token)');
-    expect(html).toContain('sessionStorage.removeItem("fenlora_token")');
-    expect(html).toContain('localStorage.removeItem("fenlora_token")');
-    expect(html).toContain("No vuelvas a pegarla");
-    expect(html).toContain("if (estado.token) void cargar();");
+    expect(html).not.toMatch(/id="token"|id="borrarToken"|Bearer|localStorage|sessionStorage/i);
+    expect(html).toContain('credentials: "same-origin"');
+    expect(html).toContain('api("/api/v1/sesion")');
+    expect(html).toContain('"/api/v1/logout"');
+    expect(acceso).toContain('id="email"');
+    expect(acceso).toContain('id="password"');
+    expect(acceso).toContain('fetch("/api/v1/login"');
+    expect(acceso).not.toMatch(/token|clave de acceso/i);
   });
 
   it("habla solo con los endpoints verificados de la API", () => {
@@ -55,10 +58,13 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("return `${formato} ${codigo}`;");
   });
 
-  it("el HTML generado coincide con su fuente y se sirve desde /app", () => {
+  it("los HTML generados coinciden con su fuente y /app elige según la sesión", () => {
     expect(generado).toContain("Generado por scripts/generar-ui.mjs");
     expect(generado).toContain(JSON.stringify(html));
+    expect(accesoGenerado).toContain(JSON.stringify(acceso));
     expect(indice).toContain('import { paginaKanban } from "./ui/pagina.generada"');
+    expect(indice).toContain('import { paginaAcceso } from "./ui/acceso.generada"');
+    expect(indice).toContain("sesion ? paginaKanban : paginaAcceso");
     expect(indice).toContain('url.pathname === "/app" || url.pathname === "/app/"');
     expect(indice).toContain('"content-type": "text/html; charset=utf-8"');
     expect(indice).toContain('request.method === "GET"');
@@ -117,13 +123,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).not.toMatch(/tasa|cambio|conversion|convertir/i);
   });
 
-  it("borra la clave guardada cuando el servidor dice que ya no sirve", () => {
-    expect(html).toContain('id="borrarToken"');
-    expect(html).toContain("Borrar clave");
-    expect(html).toContain("function olvidarToken()");
-    expect(html).toContain('$("borrarToken").addEventListener("click"');
-    expect(html).toContain('String(error.message).includes("token_invalido")');
-    expect(html).toContain("La clave no sirve y la borré de este navegador");
-    expect(html).toContain('$("salir").addEventListener("click", () => {\n    olvidarToken();');
+  it("cierra la sesión desde el tablero y vuelve a la pantalla de acceso", () => {
+    expect(html).toContain('$("salir").addEventListener("click", async () => {');
+    expect(html).toContain('await fetch(BASE + "/api/v1/logout"');
+    expect(html).toContain('location.assign("/app")');
+    expect(html).toContain("if (respuesta.status === 401)");
+    expect(html).toContain("Sesión activa: el tablero carga solo al abrirlo.");
   });
 });

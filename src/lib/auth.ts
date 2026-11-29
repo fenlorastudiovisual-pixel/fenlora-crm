@@ -40,6 +40,23 @@ export function bearer(request: Request): string | null {
   return match?.[1] ?? null;
 }
 
+export const SESSION_COOKIE = "fenlora_sesion";
+
+export function cookieValor(request: Request, nombre: string): string | null {
+  const cruda = request.headers.get("cookie") ?? "";
+  for (const parte of cruda.split(";")) {
+    const [clave, ...resto] = parte.trim().split("=");
+    if (clave !== nombre) continue;
+    const valor = resto.join("=");
+    try {
+      return decodeURIComponent(valor) || null;
+    } catch {
+      return valor || null;
+    }
+  }
+  return null;
+}
+
 export function unauthorized(env: Env): Response {
   return readError(env, "token_invalido", 401);
 }

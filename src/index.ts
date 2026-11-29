@@ -6,6 +6,7 @@ import type { TokenRecord } from "./lib/auth";
 import type { Manejador, Route } from "./routes/contratos";
 import { health } from "./routes/health";
 import { status } from "./routes/status";
+import { login, logout, sesionActual } from "./routes/acceso";
 import { business, businesses, metrics, usage } from "./routes/platform";
 import { crearContacto } from "./routes/contactos";
 import {
@@ -65,11 +66,16 @@ import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
 import { limiteDe, medir, type ResultadoLimite } from "./lib/rate-limit";
 import { paginaKanban } from "./ui/pagina.generada";
+import { paginaAcceso } from "./ui/acceso.generada";
+import { sesionDesdeRequest } from "./lib/sessions";
 
 export type { Route } from "./routes/contratos";
 
 export const ROUTES: readonly Route[] = [
   { method: "GET", path: "/api/health", scope: null, manejador: "health" },
+  { method: "POST", path: "/api/v1/login", scope: null, manejador: "accesoLogin" },
+  { method: "POST", path: "/api/v1/logout", scope: null, manejador: "accesoLogout" },
+  { method: "GET", path: "/api/v1/sesion", scope: null, manejador: "accesoSesion" },
   {
     method: "GET", path: "/api/status", scope: "status:read", manejador: "status",
     recurso: "tenants", accion: "read", plataforma: true,
@@ -359,6 +365,12 @@ async function despachar(
   switch (manejador) {
     case "health":
       return health(env, db);
+    case "accesoLogin":
+      return login(env, db, request);
+    case "accesoLogout":
+      return logout(env, db, request);
+    case "accesoSesion":
+      return sesionActual(env, db, request);
     case "status":
       return status(env, db, token!);
     case "provision":
@@ -507,10 +519,13 @@ export default {
       });
     };
 
-    // La interfaz se sirve antes del router de API: no exige token para descargar el HTML,
-    // el token se usa solo en las llamadas que hace el navegador a /api/.
+    const db = createDatabase(env);
+
+    // La interfaz se sirve antes del router de API. Sin sesión válida se entrega la pantalla de
+    // acceso; con sesión se entrega el tablero. Ninguna de las dos lleva claves escritas.
     if (request.method === "GET" && (url.pathname === "/app" || url.pathname === "/app/")) {
-      return send(new Response(paginaKanban, {
+      const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
+      return send(new Response(sesion ? paginaKanban : paginaAcceso, {
         status: 200,
         headers: {
           "content-type": "text/html; charset=utf-8",
@@ -543,7 +558,6 @@ export default {
       return send(readError(env, "ruta_no_encontrada", 404));
     }
 
-    const db = createDatabase(env);
     let token: TokenRecord | null = null;
     if (coincidencia.ruta.scope) {
       const authed = await guard(request, env, db, coincidencia.ruta.scope);
