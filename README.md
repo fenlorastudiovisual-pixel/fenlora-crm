@@ -219,17 +219,18 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   JS en el mismo archivo, sin CDN) y `npm run ui:build` lo convierte en `src/ui/pagina.generada.ts`.
   El Worker sirve ese HTML en `GET /app` antes del router de API, sin exigir token para descargarlo;
   el token se pega en la pantalla y vive solo en `sessionStorage`. Habla con los endpoints ya
-  verificados (`/api/v1/embudos`, `/api/v1/negocios`, mover, ganar, perder y reabrir). Incluye un modo
-  ejemplo marcado como datos inventados, para ver la interfaz sin credenciales. `typecheck` limpio,
-  **165/165 en 15 archivos** y `wrangler deploy --dry-run` sin avisos.
+  verificados (`/api/v1/embudos`, `/api/v1/negocios`, alta, mover, ganar, perder y reabrir). Su primera
+  versión incluía un modo ejemplo con datos inventados; **eliminado en `0.6.1-ui`** a petición del
+  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **167/167 en 15 archivos** y
+  `wrangler deploy --dry-run` sin avisos.
 - **verificado**: despliegue del tablero con autorización del dueño. `npm run deploy` publicó primero
   `a155a6d8-a9c3-4903-92e8-e8464e91d384` (`APP_VERSION=0.5.0-ui`) y, tras corregir el sufijo COP,
   `975cb861-be38-4c68-b0ab-8971c64dd1af` (`APP_VERSION=0.5.1-ui`). `GET /app` responde
   `HTTP/1.1 200 OK`, `Content-Type: text/html; charset=utf-8` y `Cache-Control: no-store`, y el HTML
   servido contiene `FENLORA CRM · Tablero`. `GET /api/health` responde `ok:true`, `status:"ok"`,
   `version:"0.5.1-ui"` y `db_latency_ms:246` medido en esa llamada. La página se abrió en el navegador
-  sin errores de consola: el resumen del modo ejemplo muestra `$ 75.500 COP` y `$ 37.900 COP`, con el
-  aviso explícito de datos inventados. No se pegó ningún token en el chat ni en el repo.
+  sin errores de consola: en esa versión inicial el resumen del modo ejemplo mostraba `$ 75.500 COP`
+  y `$ 37.900 COP`, marcados como datos inventados. No se pegó ningún token en el chat ni en el repo.
 - **declarado por el dueño**: tablero cargado con datos reales del tenant piloto el 2026-11-28, sin
   pegar la clave en el chat. Mostró 3 negocios etiquetados `(FICTICIO)` repartidos en 4 etapas, con
   total `$ 5.450.000 COP` y ponderado `$ 2.110.000 COP`; ambas cifras cuadran aritméticamente con los
@@ -345,11 +346,12 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `fa119a76-3ce5-4d46-a5a2-f3d6d7fd8c87`, `APP_VERSION`
-   `0.6.0-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app` y el alta de negocios desde la
-   interfaz. `GET /app` respondió `200`, `text/html; charset=utf-8` y `Cache-Control: no-store`, con
-   el botón `+ Nuevo negocio` en el HTML servido; `GET /api/health` devolvió `ok:true` y
-   `version:"0.6.0-ui"`. Versiones anteriores: `975cb861-…` (`0.5.1-ui`), `a155a6d8-…` (`0.5.0-ui`),
+   autorización del dueño. Versión actual: `e97ae406-7930-4572-bbd5-9ea6b328e49e`, `APP_VERSION`
+   `0.6.1-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, el alta de negocios desde la
+   interfaz y **sin modo ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con
+   `+ Nuevo negocio` presente y sin las cadenas `demo` ni `ejemplo` en el HTML; `GET /api/health`
+   devolvió `ok:true` y `version:"0.6.1-ui"`. Versiones anteriores: `fa119a76-…` (`0.6.0-ui`),
+   `975cb861-…` (`0.5.1-ui`), `a155a6d8-…` (`0.5.0-ui`),
    `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y `b8c8dcf5-…`.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas

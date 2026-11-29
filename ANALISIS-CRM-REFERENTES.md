@@ -2681,8 +2681,9 @@ Worker lo sirve en `GET /app` antes del router de API. El HTML no exige token pa
 token se introduce en la pantalla y se guarda solo en `sessionStorage`, con botón para borrarlo.
 Consulta únicamente los endpoints ya verificados: `GET /api/v1/embudos`, `GET /api/v1/negocios`,
 `PATCH /api/v1/negocios/{id}/etapa` y `POST` de `ganar`, `perder` y `reabrir`. Muestra columnas por
-etapa, valor y probabilidad, resumen ponderado calculado por la API y un modo ejemplo explícitamente
-marcado como datos inventados. Las pruebas estáticas comprueban que no hay secretos, que no se llama a
+etapa, valor y probabilidad y resumen ponderado calculado por la API. Esa versión inicial incluía
+además un modo ejemplo marcado como datos inventados, eliminado después en `0.6.1-ui`. Las pruebas
+estáticas comprueban que no hay secretos, que no se llama a
 terceros, que el generado coincide con su fuente y que el contenido de la API se escapa antes de
 pintarse. `npm run typecheck` limpio, **165/165 en 15 archivos** y `wrangler deploy --dry-run` sin
 avisos. La vista previa del archivo se abrió en el Review pane.
@@ -2696,8 +2697,9 @@ avisos. La vista previa del archivo se abrió en el Review pane.
 `Content-Type: text/html; charset=utf-8` y `Cache-Control: no-store`; el HTML servido contiene
 `FENLORA CRM · Tablero` y el código que añade el sufijo `COP`. `GET /api/health` devolvió
 `{"ok":true,"status":"ok","version":"0.5.1-ui",...}` con `db_latency_ms:246` medido en esa llamada.
-La URL se abrió en el navegador sin errores de consola y el resumen del modo ejemplo mostró
-`$ 75.500 COP` y `$ 37.900 COP`, marcados como datos inventados. El token no se escribió en el chat.
+La URL se abrió en el navegador sin errores de consola y, en esa versión inicial, el resumen del modo
+ejemplo mostró `$ 75.500 COP` y `$ 37.900 COP`, marcados como datos inventados. El token no se escribió
+en el chat.
 
 ### V.17 · Tablero operativo con piloto ficticio
 
@@ -2754,7 +2756,8 @@ acciones eran `mover`, `ganar`, `perder` y `reabrir`, y el alta existía solo en
 **verificado**: se añadió el botón `+ Nuevo negocio` a `src/ui/kanban.html` y un modal con tres campos:
 título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos, convertido a centavos con
 `Math.round(pesos * 100)` antes de llamar `POST /api/v1/negocios`. `modal()` aceptó un campo `select`
-cuyas opciones se escapan con `esc()`; el modo ejemplo bloquea la acción. `npm run ui:build`
+cuyas opciones se escapan con `esc()`; en esa versión el modo ejemplo bloqueaba la acción.
+`npm run ui:build`
 regeneró `src/ui/pagina.generada.ts`. `166/166` pruebas en 15 archivos (una nueva), `typecheck`
 limpio, `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos.
 
@@ -2766,6 +2769,24 @@ llamada de creación presentes en el HTML servido; `GET /api/health` devolvió `
 
 **NO VERIFICADO**: el alta ejecutada desde la web con datos reales; la verificación cubre código,
 pruebas y despliegue, no la acción del dueño en el navegador.
+
+### V.20 · Tablero solo con datos reales
+
+**declarado por el dueño**: pidió eliminar «todo lo que sea modo ejemplo y modo demo» para avanzar
+viendo solo lo real. Se quitaron el botón `Ver ejemplo`, la función `demo()`, sus 4 negocios y 4 etapas
+inventadas, el estado `estado.demo`, los tres guardias `if (estado.demo)` y el aviso `MODO EJEMPLO`.
+El avatar inicial ya no pinta datos: si no hay token, pide pegar uno. El HTML pasó de 22.494 a 20.131
+caracteres generados.
+
+**verificado**: `167/167` pruebas en 15 archivos, con una prueba nueva que exige que no aparezcan
+`demo`, `ejemplo` ni `inventad` en la fuente; `typecheck` limpio, `check:secrets` en verde y
+`wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: `npm run deploy` publicó
+`e97ae406-7930-4572-bbd5-9ea6b328e49e` (`APP_VERSION=0.6.1-ui`). `GET /app` respondió `200` y
+`Cache-Control: no-store`; el HTML servido no contiene `demo` ni `ejemplo`, conserva `+ Nuevo negocio`
+y dice «Este tablero muestra únicamente datos reales de tu tenant». `GET /api/health` devolvió
+`ok:true` y `version:"0.6.1-ui"`.
 
 **NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
 etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
