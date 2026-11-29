@@ -2982,10 +2982,18 @@ verde y `wrangler deploy --dry-run` sin avisos.
 terminó en verde porque la conexión con `crm_app` usó una contraseña desactualizada del historial
 local; por eso esa conexión sigue **NO VERIFICADA** y no se cambió ninguna credencial.
 
-**NO VERIFICADO en producción**: la contraseña del dueño no está fijada, el código no se ha
-desplegado y `/api/health` sigue en `0.7.3-ui`. La versión `0.8.0-ui` quedó preparada en
-`wrangler.toml`, sin publicar. El orden pendiente es fijar contraseña → `check:rls` en tu terminal →
-deploy → comprobar `/app` y `/api/health`.
+**verificado en producción**: commit `6f0a86a`, deploy
+`707797e1-e652-477d-83af-6a93cba44f02` (`APP_VERSION=0.8.0-ui`). El dueño confirmó que fijó la
+contraseña; `verificar-password-db.mjs` comprobó huella PBKDF2 con fecha y sin sesiones activas sin
+leer su valor. `verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`: `/app` respondió
+`200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña», `id="email"` e
+`id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni `localStorage`;
+`/api/health` devolvió `ok:true` y `version:"0.8.0-ui"`; `/api/v1/sesion` respondió
+`401 sesion_invalida` y `/api/v1/login` con credenciales vacías `401 credenciales_invalidas`.
+
+**NO VERIFICADO**: un inicio de sesión real con la contraseña del dueño (no se pidió ni se leyó) y
+una llamada con una clave Bearer real (la que había en el portapapeles ya no estaba). La lógica de
+compatibilidad quedó cubierta por las pruebas, pero no por una llamada pública con clave real.
 
 **NO VERIFICADO**: Cloudflare Access. El dueño eligió «Ambos», pero no hay cuenta, aplicación ni
 política configurada en su panel Zero Trust. Los pasos quedaron en `README.md`: aplicación

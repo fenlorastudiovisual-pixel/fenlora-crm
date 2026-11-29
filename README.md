@@ -313,10 +313,12 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   Quedaron `181/181` pruebas en 16 archivos, `typecheck` limpio, `check:secrets` en verde y
   `wrangler deploy --dry-run` sin avisos. **verificado**: la migración `0009` se aplicó en Neon con
   autorización del dueño; `verificar-login-db.mjs` confirmó columnas, tabla, RLS y GRANTs.
-  **NO VERIFICADO**: la contraseña del dueño aún no está fijada, el código no se ha desplegado y la
-  versión pública sigue siendo `0.7.3-ui`. `check:rls` revisó la forma de 35 tablas y 17 funciones
-  con la cadena de administrador, pero no terminó en verde porque la contraseña de `crm_app`
-  guardada en el historial local está desactualizada.
+  **verificado**: la contraseña quedó fijada (`VERIFICACION_PASSWORD_DB_OK`, valor no leído), el
+  código se desplegó como `0.8.0-ui` y `VERIFICACION_PRODUCCION_OK` confirmó `/app` y `/api/health`.
+  **NO VERIFICADO**: un login real con tu contraseña, una llamada con clave Bearer real y la conexión
+  con `crm_app`: `check:rls` revisó la forma de 35 tablas y 17 funciones con la cadena de
+  administrador, pero no terminó en verde porque la contraseña guardada en el historial local está
+  desactualizada.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -402,17 +404,19 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `78207348-7f7a-4142-bb11-d5f547d572ff`, `APP_VERSION`
-   `0.7.3-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
-   indicativos de país desplegables, moneda por país, visualización del cliente y su teléfono en cada
-   negocio, clave recordada en el navegador con carga automática, botón `Borrar clave`, limpieza al
-   recibir `token_invalido` y **sin modo ejemplo**. `GET /app` respondió `200` y
-   `Cache-Control: no-store`, con `No vuelvas a pegarla`, `localStorage.getItem("fenlora_token")`,
-   `if (estado.token) void cargar();`, `id="borrarToken"`, `Indicativo del país`, `+ Nuevo negocio` y
-   `+ Nuevo cliente` presentes, sin `demo` ni `ejemplo`; `GET /api/health` devolvió `ok:true` y
-   `version:"0.7.3-ui"`. Versiones anteriores:
-   `8f75a649-…` (`0.7.2-ui`), `48e3a773-…` (`0.7.1-ui`), `2cf0224c-…` (`0.7.0-ui`),
-   `9c456b4d-…` (`0.6.2-ui`),
+   autorización del dueño. Versión actual: `707797e1-e652-477d-83af-6a93cba44f02`, `APP_VERSION`
+   `0.8.0-ui`, commit `6f0a86a`; incluye las Etapas 2, 3 y 4, el tablero real en `GET /app`, alta de
+   negocios y clientes, indicativos y monedas, y el acceso con correo y contraseña sin token visible.
+   **verificado**: `node scripts/verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`:
+   `/app` respondió `200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña»,
+   `id="email"` e `id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni
+   `localStorage`; `/api/health` devolvió `ok:true` y `version:"0.8.0-ui"`;
+   `/api/v1/sesion` devolvió `401 sesion_invalida` y `/api/v1/login` con credenciales vacías
+   `401 credenciales_invalidas`. **NO VERIFICADO**: un inicio de sesión real con tu contraseña (no se
+   pidió ni se leyó) y una llamada con una clave Bearer real (la del portapapeles ya no estaba).
+   Versiones anteriores:
+   `78207348-…` (`0.7.3-ui`), `8f75a649-…` (`0.7.2-ui`), `48e3a773-…` (`0.7.1-ui`),
+   `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
    `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
    `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
    `b8c8dcf5-…`.
@@ -451,10 +455,10 @@ es:
 está configurado ni comprobado; requiere tu cuenta y tu panel Zero Trust. No pegues códigos ni
 secretos en el chat.
 
-La migración ya está aplicada. Falta que fijes tu contraseña y que autorices el deploy; el orden
-será: `npm run acceso:clave` → `npm run check:rls` → `npm run deploy` → comprobar `/app` y
-`/api/health`. El script de contraseña la pide dos veces oculta y no la muestra; ejecútalo en tu
-terminal, sin pegarla aquí. Después, en tu navegador:
+La migración, la contraseña y el deploy `0.8.0-ui` ya están hechos. Para completar la segunda capa,
+configura Cloudflare Access en tu panel Zero Trust y comprueba el recorrido desde un navegador sin
+sesión. El código de correo se escribe en la página de Cloudflare, nunca en el chat. Después, en tu
+navegador:
 
 1. Abre `https://dash.cloudflare.com` → tu cuenta → **Zero Trust** → **Access** → **Applications**.
 2. **Add an application** → **Self-hosted** → nombre `FENLORA CRM`, dominio
