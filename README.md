@@ -260,8 +260,12 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   que la web cargó `0` en todo. El plan quedó en `inicio` y `users.email` en
   `dueno@fenloravisual.test` (dominio reservado, no buzón entregable): valores técnicos provisionales,
   no decisiones de negocio. El piloto ficticio sigue intacto y requiere su propia clave.
-- **verificado en código**: el tablero **no crea negocios**. Solo lee, mueve entre etapas, gana,
-  pierde y reabre; alta de negocios existe únicamente en `POST /api/v1/negocios`.
+- **verificado**: alta de negocios desde la interfaz. El botón `+ Nuevo negocio` abre un modal con
+  título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos; la interfaz lo convierte a
+  centavos con `Math.round(pesos * 100)` y llama `POST /api/v1/negocios`, luego recarga. El modo
+  ejemplo bloquea la acción. `166/166` pruebas en 15 archivos, `typecheck` limpio, `check:secrets` en
+  verde y `wrangler deploy --dry-run` sin avisos. **NO VERIFICADO**: el alta ejecutada con datos reales
+  desde la web; lo verificado es el código y el despliegue.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -341,10 +345,12 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `975cb861-be38-4c68-b0ab-8971c64dd1af`, `APP_VERSION`
-   `0.5.1-ui`; incluye las Etapas 2, 3 y 4 y el tablero en `GET /app`. Versiones anteriores:
-   `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
-   `b8c8dcf5-…`.
+   autorización del dueño. Versión actual: `fa119a76-3ce5-4d46-a5a2-f3d6d7fd8c87`, `APP_VERSION`
+   `0.6.0-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app` y el alta de negocios desde la
+   interfaz. `GET /app` respondió `200`, `text/html; charset=utf-8` y `Cache-Control: no-store`, con
+   el botón `+ Nuevo negocio` en el HTML servido; `GET /api/health` devolvió `ok:true` y
+   `version:"0.6.0-ui"`. Versiones anteriores: `975cb861-…` (`0.5.1-ui`), `a155a6d8-…` (`0.5.0-ui`),
+   `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y `b8c8dcf5-…`.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
    `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con

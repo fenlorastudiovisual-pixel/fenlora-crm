@@ -2745,9 +2745,27 @@ y el correo del usuario en `dueno@fenloravisual.test`, dominio reservado que no 
 `scripts/token-tablero.ps1 -Real` rotó el pepper, emitió la clave con `HTTP 200` y el dueño confirmó
 que la interfaz cargó `0` en todos los contadores. El piloto ficticio quedó intacto con sus 3 negocios.
 
-**verificado en código**: `src/ui/kanban.html` no ofrece alta de negocios; sus únicas acciones son
-`mover`, `ganar`, `perder` y `reabrir`. El alta existe solo en `POST /api/v1/negocios`. Esa es la
-razón por la que el tenant real está vacío y no puede llenarse desde la interfaz hoy.
+**verificado en código**: en ese momento `src/ui/kanban.html` no ofrecía alta de negocios; sus únicas
+acciones eran `mover`, `ganar`, `perder` y `reabrir`, y el alta existía solo en `POST
+/api/v1/negocios`. Esa era la razón del `0` en el tenant real.
+
+### V.19 · Alta de negocios desde la interfaz
+
+**verificado**: se añadió el botón `+ Nuevo negocio` a `src/ui/kanban.html` y un modal con tres campos:
+título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos, convertido a centavos con
+`Math.round(pesos * 100)` antes de llamar `POST /api/v1/negocios`. `modal()` aceptó un campo `select`
+cuyas opciones se escapan con `esc()`; el modo ejemplo bloquea la acción. `npm run ui:build`
+regeneró `src/ui/pagina.generada.ts`. `166/166` pruebas en 15 archivos (una nueva), `typecheck`
+limpio, `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: con autorización del dueño, `npm run deploy` publicó
+`fa119a76-3ce5-4d46-a5a2-f3d6d7fd8c87` (`APP_VERSION=0.6.0-ui`). `GET /app` respondió `200`,
+`text/html; charset=utf-8` y `Cache-Control: no-store`, con `id="nuevo"`, `+ Nuevo negocio` y la
+llamada de creación presentes en el HTML servido; `GET /api/health` devolvió `ok:true` y
+`version:"0.6.0-ui"`.
+
+**NO VERIFICADO**: el alta ejecutada desde la web con datos reales; la verificación cubre código,
+pruebas y despliegue, no la acción del dueño en el navegador.
 
 **NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
 etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
