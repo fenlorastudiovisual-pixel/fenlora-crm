@@ -2728,6 +2728,14 @@ con su clave de deduplicación. La interfaz recargó con `2` abiertos, `$ 4.250.
 `$ 1.870.000 COP` de ponderado, `Negociación` en `0`, y la tarjeta como **GANADO** al activar «Ver
 cerrados». El valor se introdujo en centavos, tal como exige el contrato de la API.
 
+**declarado por el dueño**: eligió como primer nicho **estudios y productoras visuales**, porque es
+su rubro y coincide con los negocios del piloto («sesión corporativa», «paquete completo»,
+«producido», «renovación anual»). Se registró en el campo `tenants.niche_id` del tenant piloto con
+`scripts/marcar-nicho.mjs`, que devolvió `NICHO_OK ... niche=estudios-productoras-visuales filas=1`.
+La recomendación de nichos vecinos (agencias creativas, consultorías B2B y formación corporativa) es
+**declarada** por conveniencia de capacidades, **NO VERIFICADA** como demanda de mercado. El tenant
+sigue marcado como FICTICIO y los 22 paquetes de nicho del documento maestro siguen **NO VERIFICADOS**.
+
 **NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
 etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
 

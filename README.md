@@ -249,6 +249,11 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   quedó en `0` y la tarjeta apareció como **GANADO** al marcar «Ver cerrados». El `POST
   /api/v1/negocios/{id}/ganar` quedó **verificado** por la respuesta de la API, que también devolvió
   el evento `deal.won` registrado en la outbox (no visible en la interfaz).
+- **declarado por el dueño**: primer nicho elegido, **estudios y productoras visuales**, por ser su
+  propio rubro y coincidir con el lenguaje del piloto. Quedó **verificado** en el tenant piloto con
+  `scripts/marcar-nicho.mjs`: `NICHO_OK ... niche=estudios-productoras-visuales filas=1`, escrito en
+  `tenants.niche_id`. El tenant sigue siendo **FICTICIO**: no se inventó un nombre comercial ni se
+  creó un tenant real sin ese dato del dueño. Los «22 paquetes de nicho» siguen **NO VERIFICADOS**.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
