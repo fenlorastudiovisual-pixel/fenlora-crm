@@ -344,6 +344,15 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   cambio de `passwords.ts` queda pendiente de deploy para que no se generen huellas sobre el límite.
   **declarado**: 100.000 está por debajo de la guía OWASP (600.000 para PBKDF2-SHA-256); es el techo
   del entorno y la segunda capa prevista es Cloudflare Access, aún **NO VERIFICADO**.
+- **declarado por el dueño**: primer ingreso real conseguido con `fenlorastudiovisual@gmail.com` y su
+  contraseña. **verificado**: `diagnostico-login-db.mjs` muestra `iteraciones=100000`,
+  `actualizada=2026-11-29T05:31:58Z`, un único dueño activo y el tenant del Worker coincidente; el
+  valor de la contraseña no se leyó ni se mostró.
+- **declarado por el dueño**: quiere que el CRM cubra lo que hace `crmbybluee`: **remarketing** y
+  envíos masivos con plantillas personalizadas aprobadas por Meta. **NO VERIFICADO / NO CONSTRUIDO**:
+  hoy no hay integración con Meta Ads ni con WhatsApp Business, no hay plantillas, no hay envíos
+  masivos y no están definidos el canal, el alcance ni los requisitos de cuenta. No se inventan
+  tarifas ni conversiones de moneda.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del

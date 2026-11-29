@@ -3099,5 +3099,26 @@ login fuera de Workers o reconsiderar la plataforma.
 
 **NO VERIFICADO**: que el dueño haya refijado con 100.000 y conseguido entrar.
 
+### V.31 · Ingreso logrado y nuevo requerimiento declarado
+
+**declarado por el dueño**: «listo, ya logre ingresar».
+
+**verificado**: `diagnostico-login-db.mjs` mostró `iteraciones=100000`,
+`actualizada=2026-11-29T05:31:58Z`, un solo dueño activo con `fenlorastudiovisual@gmail.com`, tenant
+activo `502c83d8-303d-453b-8165-13524fd8fee6` igual a `LOGIN_TENANT_ID`, y huella con formato válido.
+No se leyó ni se mostró la contraseña.
+
+**declarado por el dueño**: además del CRM de ventas, quiere poder hacer lo que hace `crmbybluee`:
+remarketing y «plantillas personlizadas de meta aprobadas para envios de mensajes masivos y cosas
+así». Se registra como requerimiento de negocio, **NO VERIFICADO y NO CONSTRUIDO**: en el código no
+existe integración con Meta Ads ni con WhatsApp Business Cloud API, no hay gestor de plantillas, no
+hay envíos masivos, no hay segmentación para remarketing y no se ha definido qué cuenta de Meta se
+usaría. No se asume que «aprobadas por Meta» significa WhatsApp HSM ni que el remarketing sea Meta
+Ads: hace falta que el dueño lo precisione. No se publican tarifas de Meta en COP ni se convierten
+USD/INR/GBP/EUR a COP sin fuente verificada; la moneda solo etiqueta.
+
+**NO VERIFICADO**: Cloudflare Access sigue sin configurarse; ERP/productos, WhatsApp, IA
+conversacional, bots y CRM de soporte siguen sin construirse.
+
 
 
