@@ -2,9 +2,10 @@ import { neon } from "@neondatabase/serverless";
 import { requirePgUrl } from "./connection-url.mjs";
 
 // Tenant real con el nombre elegido por el dueño. Sin negocios: no se inventan clientes reales.
-// El correo usa el dominio reservado .test: es un identificador tecnico, no un buzon entregable.
+// El correo del dueño se toma de LOGIN_EMAIL; por defecto el correo real ya corregido en Neon.
 // Solo imprime UUID; nunca la cadena de conexion ni secretos.
 const url = requirePgUrl(process.env.DATABASE_ADMIN_URL, "DATABASE_ADMIN_URL");
+const emailDueno = process.env.LOGIN_EMAIL || "fenlorastudiovisual@gmail.com";
 const db = neon(url);
 const sufijo = Date.now();
 
@@ -19,7 +20,7 @@ if (!tenant) throw new Error("no se pudo crear el tenant real");
 
 const usuarioFilas = await db`
   insert into users (tenant_id, email, nombre, rol, estado)
-  values (${tenant.id}::uuid, 'dueno@fenloravisual.test', 'FENLORA VISUAL STUDIO', 'dueno', 'activo')
+  values (${tenant.id}::uuid, ${emailDueno}, 'FENLORA VISUAL STUDIO', 'dueno', 'activo')
   returning id
 `;
 const usuario = usuarioFilas[0];

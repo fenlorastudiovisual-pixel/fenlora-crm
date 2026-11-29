@@ -2743,7 +2743,9 @@ sigue marcado como FICTICIO y los 22 paquetes de nicho del documento maestro sig
 **declarado por el dueño**: eligió el nombre **FENLORA VISUAL STUDIO** para el primer tenant real.
 `scripts/crear-real.mjs` lo creó con `niche_id=estudios-productoras-visuales`, un embudo `Ventas
 FENLORA`, 4 etapas y **ningún negocio**: no se inventaron clientes reales. El plan quedó en `inicio`
-y el correo del usuario en `dueno@fenloravisual.test`, dominio reservado que no es buzón entregable.
+y el correo del usuario en `dueno@fenloravisual.test`, dominio reservado que no es buzón entregable;
+el 29-nov-2026, tras declarar el dueño su correo real, se corrigió a
+`fenlorastudiovisual@gmail.com` sin tocar la contraseña ni los datos.
 `scripts/token-tablero.ps1 -Real` rotó el pepper, emitió la clave con `HTTP 200` y el dueño confirmó
 que la interfaz cargó `0` en todos los contadores. El piloto ficticio quedó intacto con sus 3 negocios.
 
@@ -3000,6 +3002,24 @@ política configurada en su panel Zero Trust. Los pasos quedaron en `README.md`:
 self-hosted para `crm.fenloravisual.com`, política que permita solo su correo real y exija
 One-time PIN por correo. Hasta comprobarlo desde un navegador sin sesión, no se llama «verificado».
 ERP, WhatsApp, IA, bots y soporte siguen sin construirse.
+
+### V.27 · El correo de acceso era un dato de prueba
+
+**declarado por el dueño**: «¿y porque con ese correo???? si el correo es
+fenlorastudiovisual@gmail.com???». Tenía razón: `dueno@fenloravisual.test` era el identificador
+técnico sembrado por `crear-real.mjs` en el alto inicial, no un buzón entregable. El login compara
+`users.email` de forma exacta, así que con el Gmail no habría entrado.
+
+**verificado**: con autorización explícita del dueño se cambió un solo campo en Neon mediante
+`scripts/cambiar-email-dueno.mjs`. `verificar-usuario-login.mjs` confirma un solo dueño activo con
+correo `fenlorastudiovisual@gmail.com`, y `verificar-password-db.mjs` confirma que la huella PBKDF2
+sigue guardada con fecha y sin sesiones activas, sin leer su valor. No se tocó la contraseña, no se
+borraron datos y no hizo falta otro deploy: el Worker ya consulta `users.email`. Se actualizaron
+`README.md`, este informe, `crear-real.mjs` y el script de verificación para que no quedara el correo
+de prueba como valor vigente.
+
+**NO VERIFICADO**: el primer inicio de sesión real del dueño con su Gmail y su contraseña. ERP,
+WhatsApp, IA, bots y soporte siguen sin construirse.
 
 
 

@@ -13,7 +13,7 @@ const filas = await db`
   from users u
   join tenants t on t.id = u.tenant_id
   where t.nombre = 'FENLORA VISUAL STUDIO'
-    and u.email = 'dueno@fenloravisual.test'
+    and u.email = 'fenlorastudiovisual@gmail.com'
     and u.estado = 'activo'
 `;
 

@@ -259,7 +259,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   nicho `estudios-productoras-visuales`, un embudo `Ventas FENLORA` y las 4 etapas acordes, con
   **0 negocios**. `scripts/token-tablero.ps1 -Real` emitió su clave con `HTTP 200` y el dueño confirmó
   que la web cargó `0` en todo. El plan quedó en `inicio` y `users.email` en
-  `dueno@fenloravisual.test` (dominio reservado, no buzón entregable): valores técnicos provisionales,
+  `dueno@fenloravisual.test` (dominio reservado, no buzón entregable), corregido el 29-nov-2026 a `fenlorastudiovisual@gmail.com` tras declaración del dueño: valores técnicos provisionales,
   no decisiones de negocio. El piloto ficticio sigue intacto y requiere su propia clave.
 - **verificado**: alta de negocios desde la interfaz. El botón `+ Nuevo negocio` abre un modal con
   título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos; la interfaz lo convierte a
@@ -319,6 +319,11 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   con `crm_app`: `check:rls` revisó la forma de 35 tablas y 17 funciones con la cadena de
   administrador, pero no terminó en verde porque la contraseña guardada en el historial local está
   desactualizada.
+- **verificado**: el dueño declaró que su correo real es `fenlorastudiovisual@gmail.com` y autorizó
+  corregir el dato de prueba. `users.email` se actualizó en Neon con `cambiar-email-dueno.mjs`;
+  `verificar-usuario-login.mjs` confirma un solo dueño activo con ese correo y
+  `verificar-password-db.mjs` confirma que la huella sigue válida. No hizo falta otro deploy: el
+  Worker ya compara con `users.email`.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
