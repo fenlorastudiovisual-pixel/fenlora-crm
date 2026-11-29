@@ -375,7 +375,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
    rechazan plantillas no aprobadas al crear campaña y responden `envios_habilitados:false`.
    **NO VERIFICADO**: no hay scope `mensajeria:send`, no hay envíos reales ni llamadas contra la base
    con datos de producción; el disparador se comprobó como objeto, no se ejecutó con datos de prueba.
-   No hubo deploy ni secretos cargados. 204/204 pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
+   Desplegado con autorización: versión `0.8.3-mensajeria-f1`, deploy `018378cf-c590-4bd5-b79b-9be1fb5f6ec3`. verificado en producción: `/api/health` `ok=true` con esa versión, `/app` 200 `no-store`, las 10 rutas nuevas sin credencial devuelven 401 `token_invalido` y `POST /api/v1/mensajeria/envios` 404 `ruta_no_encontrada`. Local: 204/204 pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la

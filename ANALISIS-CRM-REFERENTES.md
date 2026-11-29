@@ -3243,9 +3243,13 @@ rechaza plantillas no aprobadas. Listar y crear campañas responden `envios_habi
 `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. El OpenAPI pasa de 54 a 60 paths
 y las rutas de 65 a 75.
 
+**verificado en producción**: con autorización del dueño se desplegó `ba8d794` con `APP_VERSION=0.8.3-mensajeria-f1`. El deploy devolvió `Current Version ID: 018378cf-c590-4bd5-b79b-9be1fb5f6ec3` y publicó en `crm.fenloravisual.com` y en el Worker `fenlora-crm.fenlorastudiovisual.workers.dev`.
+En ambos, `/api/health` responde `ok=true` y `version=0.8.3-mensajeria-f1`; `/app` responde 200 con `Cache-Control: no-store`; `/api` lista las 10 rutas nuevas.
+Las 10 rutas sin credencial responden 401 `token_invalido` y `POST /api/v1/mensajeria/envios` responde 404 `ruta_no_encontrada`: no existe ruta de envío.
+
 **NO VERIFICADO**: no se llamaron los endpoints contra la base de producción, no se crearon
 plantillas, consentimientos ni campañas reales, no hay cuentas de Meta Ads ni de WhatsApp Business
-configuradas, no hay secretos cargados y no se desplegó. Producción sigue en `0.8.2-ui`.
+configuradas y no hay secretos cargados en el repo.
 
 
 
