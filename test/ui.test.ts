@@ -13,7 +13,8 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("<style>");
     expect(html).toContain("<script>");
     expect(html).not.toMatch(/https?:\/\/(?!crm\.fenloravisual\.com)/i);
-    expect(html).not.toMatch(/<link\b|<img\b|@import/i);
+    expect(html).not.toMatch(/<link\s+(?!rel="icon")|<img\b|@import/i);
+    expect(html).toContain('<link rel="icon" href="data:,">');
   });
 
   it("no contiene secretos ni credenciales escritas", () => {
@@ -109,5 +110,15 @@ describe("interfaz visible del tablero", () => {
       expect(html).toContain(`{ valor: "${moneda}", etiqueta:`);
     }
     expect(html).not.toMatch(/tasa|cambio|conversion|convertir/i);
+  });
+
+  it("borra la clave guardada cuando el servidor dice que ya no sirve", () => {
+    expect(html).toContain('id="borrarToken"');
+    expect(html).toContain("Borrar clave");
+    expect(html).toContain("function olvidarToken()");
+    expect(html).toContain('$("borrarToken").addEventListener("click"');
+    expect(html).toContain('String(error.message).includes("token_invalido")');
+    expect(html).toContain("La clave no sirve y la borré de este navegador");
+    expect(html).toContain('$("salir").addEventListener("click", () => {\n    olvidarToken();');
   });
 });

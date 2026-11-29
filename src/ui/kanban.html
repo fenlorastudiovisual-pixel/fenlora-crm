@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>FENLORA CRM · Tablero</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --bg: #0d1117;
@@ -127,6 +128,7 @@
   </div>
   <div class="controles">
     <input id="token" type="password" autocomplete="off" placeholder="Token de acceso (se escribe aquí)">
+    <button id="borrarToken" title="Borrar la clave guardada en este navegador">Borrar clave</button>
     <select id="embudo" aria-label="Embudo"><option value="">Cargando…</option></select>
     <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
     <button id="cargar" class="primario">Cargar tablero</button>
@@ -237,6 +239,12 @@
     nodo.className = `aviso ${tipo}`.trim();
   }
 
+  function olvidarToken() {
+    sessionStorage.removeItem("fenlora_token");
+    estado.token = "";
+    $("token").value = "";
+  }
+
   async function api(ruta, opciones = {}) {
     const cabeceras = {};
     if (estado.token) cabeceras.Authorization = `Bearer ${estado.token}`;
@@ -316,6 +324,11 @@
       aviso(base + (estado.sinPermisoClientes ? " Tu clave no permite ver clientes." : ""));
       render();
     } catch (error) {
+      if (String(error.message).includes("token_invalido")) {
+        olvidarToken();
+        aviso("La clave no sirve y la borré de este navegador. Genera una nueva con el script de ventas (-Rotar), pégala en el campo y pulsa Cargar tablero.", "error");
+        return;
+      }
       aviso(`No se pudo cargar: ${error.message}. Revisa el token y que el Worker esté accesible.`, "error");
     }
   }
@@ -545,14 +558,16 @@
   });
 
   $("cargar").addEventListener("click", () => void cargar());
+  $("borrarToken").addEventListener("click", () => {
+    olvidarToken();
+    aviso("Clave borrada de este navegador. Pega una nueva y pulsa Cargar tablero.");
+  });
   $("nuevo").addEventListener("click", () => void crear());
   $("nuevoCliente").addEventListener("click", () => void nuevoCliente());
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", () => {
-    sessionStorage.removeItem("fenlora_token");
-    estado.token = "";
-    $("token").value = "";
+    olvidarToken();
     aviso("Token borrado de este navegador.");
   });
 
