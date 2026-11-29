@@ -35,6 +35,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('metodo: "PATCH", cuerpo: { etapa_id: e.target.value }');
     expect(html).toContain("valor_cents: Number(datos.valor_cents)");
     expect(html).toContain("motivo: datos.motivo");
+    expect(html).toContain('await api("/api/v1/negocios", {');
+    expect(html).toContain('metodo: "POST"');
+    expect(html).toContain("valor_cents: Math.round(pesos * 100)");
   });
 
   it("no inventa cifras: el ejemplo está marcado y el ponderado viene de la API", () => {
@@ -59,5 +62,17 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('const esc = (valor) =>');
     expect(html).toContain('esc(n.titulo)');
     expect(html).toContain('esc(etapa.nombre)');
+    expect(html).toContain('esc(o.etiqueta)');
+  });
+
+  it("permite crear negocios desde la interfaz con etapa y valor en pesos", () => {
+    expect(html).toContain('id="nuevo"');
+    expect(html).toContain("+ Nuevo negocio");
+    expect(html).toContain('$("nuevo").addEventListener("click", () => void crear())');
+    expect(html).toContain('c.tipo === "select"');
+    expect(html).toContain("Etapa inicial");
+    expect(html).toContain("Valor en pesos (sin centavos)");
+    expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
+    expect(html).toContain("if (estado.demo) { aviso(\"El modo ejemplo no crea negocios.");
   });
 });

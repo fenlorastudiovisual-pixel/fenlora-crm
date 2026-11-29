@@ -121,6 +121,7 @@
     <select id="embudo" aria-label="Embudo"><option value="">Cargando…</option></select>
     <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
     <button id="cargar" class="primario">Cargar tablero</button>
+    <button id="nuevo">+ Nuevo negocio</button>
     <button id="demo">Ver ejemplo</button>
     <button id="salir">Salir</button>
   </div>
@@ -352,6 +353,10 @@
       <label>${esc(c.etiqueta)}
         ${c.tipo === "textarea"
           ? `<textarea id="campo_${c.nombre}" rows="3"></textarea>`
+          : c.tipo === "select"
+          ? `<select id="campo_${c.nombre}">${(c.opciones || [])
+              .map((o) => `<option value="${esc(o.valor)}"${o.valor === c.valor ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
+              .join("")}</select>`
           : `<input id="campo_${c.nombre}" type="${c.tipo || "text"}" inputmode="${c.inputmode || "numeric"}" value="${esc(c.valor || "")}">`}
       </label>`).join("");
     $("modalAceptar").textContent = aceptar;
@@ -418,6 +423,40 @@
     }
   }
 
+  async function crear() {
+    if (estado.demo) { aviso("El modo ejemplo no crea negocios. Pega tu token para operar con datos reales.", "error"); return; }
+    if (!estado.embudoId) { aviso("Carga un embudo antes de crear negocios.", "error"); return; }
+    const abiertas = estado.etapas.filter((e) => !e.esCierre && e.id);
+    if (!abiertas.length) { aviso("Este embudo no tiene etapas abiertas.", "error"); return; }
+    const datos = await modal({
+      titulo: "Nuevo negocio",
+      campos: [
+        { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text" },
+        { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
+          opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
+        { nombre: "valor", etiqueta: "Valor en pesos (sin centavos)", valor: "0" },
+      ],
+      aceptar: "Crear negocio",
+    });
+    if (!datos) return;
+    const titulo = String(datos.titulo || "").trim();
+    if (!titulo) { aviso("Escribe un título para el negocio.", "error"); return; }
+    const pesos = Number(datos.valor);
+    if (!Number.isFinite(pesos) || pesos < 0) { aviso("Escribe un valor válido en pesos.", "error"); return; }
+    try {
+      await api("/api/v1/negocios", {
+        metodo: "POST",
+        cuerpo: {
+          titulo, embudo_id: estado.embudoId, etapa_id: datos.etapa,
+          valor_cents: Math.round(pesos * 100),
+        },
+      });
+      await cargar();
+    } catch (error) {
+      aviso(`No se pudo crear: ${error.message}`, "error");
+    }
+  }
+
   $("tablero").addEventListener("change", async (e) => {
     const id = e.target?.dataset?.mover;
     if (!id || !e.target.value) return;
@@ -439,6 +478,7 @@
   });
 
   $("cargar").addEventListener("click", () => void cargar());
+  $("nuevo").addEventListener("click", () => void crear());
   $("demo").addEventListener("click", demo);
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; if (!estado.demo) void cargar(); });
   $("cerrados").addEventListener("change", () => { if (!estado.demo) void cargar(); });
