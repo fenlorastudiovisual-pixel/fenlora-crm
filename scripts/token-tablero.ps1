@@ -98,12 +98,15 @@ if ($debemosRotar) {
 
 if ($Piloto) {
     $creador = Join-Path $raiz "scripts/crear-piloto.mjs"
-    $piloto = Ejecutar-Node $creador @()
-    if ($piloto.codigo -ne 0) {
-        ($piloto.salida | Out-String) | Write-Host
+    # Ojo: no llamar a esta variable $piloto; en PowerShell es la MISMA variable que el
+    # parametro [switch]$Piloto (no distingue mayusculas) y al asignarle el Hashtable
+    # intenta convertirlo en booleano con el error "Hashtable -> SwitchParameter".
+    $resPiloto = Ejecutar-Node $creador @()
+    if ($resPiloto.codigo -ne 0) {
+        ($resPiloto.salida | Out-String) | Write-Host
         throw "No se pudo crear el piloto."
     }
-    $lineaPiloto = $piloto.salida | Where-Object { "$_" -match '^PILOTO_OK' } | Select-Object -First 1
+    $lineaPiloto = $resPiloto.salida | Where-Object { "$_" -match '^PILOTO_OK' } | Select-Object -First 1
     if (-not $lineaPiloto -or "$lineaPiloto" -notmatch 'tenant=([0-9a-f-]+) user=([0-9a-f-]+)') {
         throw "El creador de piloto no devolvio los UUID esperados."
     }

@@ -52,7 +52,6 @@ const negocios = [
   [0, "Lenteo · renovación anual (FICTICIO)", 120000000],
   [1, "Estudio Norte · paquete completo (FICTICIO)", 340000000],
   [2, "Taller Aurora · sesión corporativa (FICTICIO)", 85000000],
-  [3, "Casa Mora · producido (FICTICIO)", 210000000],
 ];
 let creados = 0;
 for (const [indiceEtapa, titulo, valorCents] of negocios) {
