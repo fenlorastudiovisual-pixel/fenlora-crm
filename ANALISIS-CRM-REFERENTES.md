@@ -3254,7 +3254,8 @@ configuradas y no hay secretos cargados en el repo.
 ### V.37 · Fase 2 de WhatsApp: canal público y preflight sin envío
 
 **declarado por el dueño**: WhatsApp API es el primer canal y se avanza sin envíos ni secretos.
-No autorizó despliegue ni carga de credenciales.
+Al construirla no autorizó despliegue; después autorizó publicar esta fase, siempre sin carga de
+credenciales.
 
 **verificado en local**: hay 3 rutas nuevas — `GET` y `POST /api/v1/mensajeria/canales` y
 `POST /api/v1/mensajeria/whatsapp/preflight` — con scopes `mensajeria:read` y `mensajeria:write`;
@@ -3266,12 +3267,16 @@ ni teléfonos, `envios_habilitados:false`, `fase3_requerida:true` y `motivo:"fas
 No crea filas en `mensajeria_envios`, no llama a la API de Meta y no existe `mensajeria:send`.
 
 **verificado**: `217/217` pruebas (13 nuevas en `test/mensajeria-whatsapp.test.ts`),
-`npm run typecheck`, `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. La versión
-local declarada es `0.8.4-whatsapp-f2`.
+`npm run typecheck`, `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. Con
+autorización del dueño se desplegó `d375e53` con `APP_VERSION=0.8.4-whatsapp-f2`; el deploy devolvió
+`Current Version ID: 467a30cb-49a2-4bd8-8be2-1e18519b3701` y publicó en `crm.fenloravisual.com`
+y en el Worker `fenlora-crm.fenlorastudiovisual.workers.dev`. En ambos, `/api/health` responde
+`ok=true` y `version=0.8.4-whatsapp-f2`; `/app` responde 200 con `Cache-Control: no-store`; `/api`
+lista las 3 rutas nuevas. Sin credencial, las 3 rutas responden 401 `token_invalido` y
+`POST /api/v1/mensajeria/envios` responde 404 `ruta_no_encontrada`.
 
-**NO VERIFICADO**: no hay deploy autorizado para esta fase, sigue publicada `0.8.3-mensajeria-f1`,
-no existe la cuenta de WhatsApp Business, no se cargaron secretos y no se ejercitaron endpoints
-autenticados contra datos reales. Cloudflare Access continúa sin configurar.
+**NO VERIFICADO**: no existe la cuenta de WhatsApp Business, no se cargaron secretos y no se
+ejercitaron endpoints autenticados contra datos reales. Cloudflare Access continúa sin configurar.
 
 
 

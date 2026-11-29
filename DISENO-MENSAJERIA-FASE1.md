@@ -327,6 +327,9 @@ compuertas; no devuelve nombres, teléfonos ni cuerpos de mensaje. Siempre respo
 `envios_habilitados:false`, `fase3_requerida:true`, `motivo:"fase_2_sin_envio"`, y no crea filas en
 `mensajeria_envios`.
 
-**NO VERIFICADO / NO DESPLEGADO**: no hay cuenta de WhatsApp Business, credenciales cargadas,
-llamadas autenticadas con datos reales ni autorización de deploy. Los secretos futuros se cargan en
-la terminal del dueño con `wrangler secret put`, nunca en el chat ni en `wrangler.toml`.
+**verificado**: desplegada con autorización del dueño como `0.8.4-whatsapp-f2`, deploy
+`467a30cb-49a2-4bd8-8be2-1e18519b3701`.
+
+**NO VERIFICADO**: no hay cuenta de WhatsApp Business, credenciales cargadas ni llamadas
+autenticadas con datos reales. Los secretos futuros se cargan en la terminal del dueño con
+`wrangler secret put`, nunca en el chat ni en `wrangler.toml`.
