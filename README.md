@@ -364,8 +364,18 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
    `VERIFICACION_MENSAJERIA_OK`:
   9/9 tablas presentes, 9/9 con RLS, 4 políticas por tabla, disparador y función presentes, 9/9
    GRANTs a `crm_app`, migración registrada y 0 filas en `mensajeria_envios`.
-  **NO VERIFICADO**: no hay endpoints ni envíos; el disparador se comprobó como objeto, no se ejecutó
-   con datos de prueba. No hubo deploy ni secretos cargados.
+   **verificado en local**: se implementaron 10 endpoints de Fase 1 sin envío:
+   `GET/POST /api/v1/mensajeria/plantillas`,
+   `PATCH /api/v1/mensajeria/plantillas/{id}/estado`,
+   `GET/POST /api/v1/mensajeria/consentimientos`,
+   `GET/POST /api/v1/mensajeria/audiencias`,
+   `GET /api/v1/mensajeria/audiencias/{id}/vista-previa` y
+   `GET/POST /api/v1/mensajeria/campanas`. Todos exigen `mensajeria:read` o `mensajeria:write`,
+   consultan con RLS por tenant, validan la regla de audiencia y las dos variables declaradas,
+   rechazan plantillas no aprobadas al crear campaña y responden `envios_habilitados:false`.
+   **NO VERIFICADO**: no hay scope `mensajeria:send`, no hay envíos reales ni llamadas contra la base
+   con datos de producción; el disparador se comprobó como objeto, no se ejecutó con datos de prueba.
+   No hubo deploy ni secretos cargados. 204/204 pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la

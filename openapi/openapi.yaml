@@ -27,6 +27,7 @@ tags:
   - name: seguridad
   - name: eventos
   - name: acceso
+  - name: mensajeria
 paths:
   /api/health:
     get:
@@ -1346,6 +1347,211 @@ paths:
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "409": { description: "inscripcion_no_activa" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  # Fase 1 de mensajería: configuración, consentimiento, audiencias en borrador y vista previa.
+  # No existe ninguna operación de envío ni scope de envío en esta fase.
+  /api/v1/mensajeria/plantillas:
+    get:
+      tags: [mensajeria]
+      summary: Listar plantillas del tenant (nunca se crean como ya aprobadas)
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      parameters:
+        - { name: canal, in: query, schema: { type: string, enum: [whatsapp, meta_ads] } }
+        - { name: estado, in: query, schema: { type: string, enum: [borrador, enviada, aprobada, rechazada, expirada] } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 0, maximum: 100, default: 25 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200": { description: Plantillas y paginación del tenant }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [mensajeria]
+      summary: Crear plantilla en borrador; la aprobación la registra Meta después
+      security:
+        - bearerAuth: ["mensajeria:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [canal, nombre]
+              properties:
+                canal: { type: string, enum: [whatsapp, meta_ads] }
+                nombre: { type: string, minLength: 1, maxLength: 160 }
+                referenciaMeta: { type: string, maxLength: 160, nullable: true }
+                idioma: { type: string, maxLength: 12, default: es }
+                componentes:
+                  type: array
+                  maxItems: 20
+                  items: { type: object }
+                  description: |
+                    Texto libre. Los únicos marcadores permitidos son {{nombre_cliente}} y
+                    {{nombre_negocio}}; cualquier otra variable se rechaza antes de guardar.
+                estado: { type: string, enum: [borrador], default: borrador }
+      responses:
+        "200": { description: Plantilla creada en borrador; aprobada=false }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "plantilla_duplicada" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/plantillas/{id}/estado:
+    patch:
+      tags: [mensajeria]
+      summary: Registrar un cambio de estado respetando la secuencia de aprobación de Meta
+      security:
+        - bearerAuth: ["mensajeria:write"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [borrador, enviada, aprobada, rechazada, expirada] }
+      responses:
+        "200": { description: Estado registrado }
+        "400": { description: "estado_invalido o transicion_invalida" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "plantilla_inexistente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/consentimientos:
+    get:
+      tags: [mensajeria]
+      summary: Consultar consentimientos por contacto y canal (sin evidencia personal)
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      parameters:
+        - { name: contacto_id, in: query, schema: { type: string, format: uuid } }
+        - { name: canal, in: query, schema: { type: string, enum: [whatsapp, meta_ads] } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 0, maximum: 100, default: 25 } }
+      responses:
+        "200": { description: Historial de consentimiento del tenant }
+        "400": { $ref: "#/components/responses/ParametrosInvalidos" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [mensajeria]
+      summary: Fijar o revocar consentimiento de un contacto para un canal
+      security:
+        - bearerAuth: ["mensajeria:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contacto_id, canal, estado, fuente]
+              properties:
+                contacto_id: { type: string, format: uuid }
+                canal: { type: string, enum: [whatsapp, meta_ads] }
+                estado: { type: string, enum: [sin_confirmar, opt_in, opt_out] }
+                fuente: { type: string, minLength: 1, maxLength: 120 }
+                evidencia: { type: string, maxLength: 200, nullable: true }
+      responses:
+        "200": { description: Consentimiento registrado }
+        "400": { description: "contacto_invalido, canal_invalido, estado_invalido o fuente_invalida" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/audiencias:
+    get:
+      tags: [mensajeria]
+      summary: Listar audiencias guardadas; no materializan contactos por sí solas
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      responses:
+        "200": { description: Audiencias del tenant }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [mensajeria]
+      summary: Crear audiencia en borrador con regla cerrada
+      security:
+        - bearerAuth: ["mensajeria:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, regla]
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+                regla:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    canal: { type: string, enum: [whatsapp, meta_ads] }
+                    etapas: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 60 } }
+                    con_telefono: { type: boolean }
+                    con_consentimiento: { type: boolean }
+      responses:
+        "200": { description: Audiencia creada en borrador; materializada=false }
+        "400": { description: "nombre_invalido o regla_invalida" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "audiencia_duplicada" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/audiencias/{id}/vista-previa:
+    get:
+      tags: [mensajeria]
+      summary: Vista previa de audiencia sobre datos reales; no guarda ni envía nada
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Total y muestra de hasta 20 contactos coincidentes }
+        "400": { description: "parametros_invalidos o regla_invalida" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "audiencia_inexistente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/campanas:
+    get:
+      tags: [mensajeria]
+      summary: Listar campañas en borrador con envios_habilitados=false
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      responses:
+        "200": { description: Campañas del tenant, sin envíos }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [mensajeria]
+      summary: Crear campaña en borrador; rechaza plantillas no aprobadas y no activa gasto
+      security:
+        - bearerAuth: ["mensajeria:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [canal, nombre]
+              properties:
+                canal: { type: string, enum: [whatsapp, meta_ads] }
+                nombre: { type: string, minLength: 1, maxLength: 120 }
+                audiencia_id: { type: string, format: uuid, nullable: true }
+                plantilla_id: { type: string, format: uuid, nullable: true }
+      responses:
+        "200": { description: Campaña creada en borrador; envios_habilitados=false }
+        "400": { description: "canal_invalido, nombre_invalido, plantilla_no_aprobada o audiencia_inexistente" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: "campana_duplicada" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
 components:
   securitySchemes:

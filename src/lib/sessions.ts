@@ -15,6 +15,9 @@ export const SCOPES_SESION = [
   "contacto:write",
   "actividades:read",
   "actividades:write",
+  // Fase 1 de mensajería: configuración, consentimiento y vista previa. No hay `mensajeria:send`.
+  "mensajeria:read",
+  "mensajeria:write",
 ];
 
 const DIAS = 7;

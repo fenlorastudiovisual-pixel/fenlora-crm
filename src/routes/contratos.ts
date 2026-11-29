@@ -67,7 +67,17 @@ export type Manejador =
   | "pasoCrear"
   | "secuenciaInscribir"
   | "inscripcionListar"
-  | "inscripcionDetener";
+  | "inscripcionDetener"
+  | "mensajeriaPlantillasListar"
+  | "mensajeriaPlantillaCrear"
+  | "mensajeriaPlantillaEstado"
+  | "mensajeriaConsentimientosListar"
+  | "mensajeriaConsentimientoFijar"
+  | "mensajeriaAudienciasListar"
+  | "mensajeriaAudienciaCrear"
+  | "mensajeriaAudienciaVistaPrevia"
+  | "mensajeriaCampanasListar"
+  | "mensajeriaCampanaCrear";
 
 export type Route = {
   method: Metodo;

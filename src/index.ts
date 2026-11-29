@@ -59,6 +59,18 @@ import {
   reabrirNegocio,
 } from "./routes/embudo";
 import { revocar, rotar } from "./routes/tokens";
+import {
+  cambiarEstadoPlantilla,
+  crearAudiencia,
+  crearCampana,
+  crearPlantilla,
+  fijarConsentimiento,
+  listarAudiencias,
+  listarCampanas,
+  listarConsentimientos,
+  listarPlantillas,
+  vistaPreviaAudiencia,
+} from "./routes/mensajeria";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
 import { cambiarEstado, provision } from "./routes/tenancy";
 import { puede } from "./lib/rbac";
@@ -296,6 +308,48 @@ export const ROUTES: readonly Route[] = [
     method: "POST", path: "/api/v1/secuencias/inscripciones/{id}/detener", scope: "negocios:write", manejador: "inscripcionDetener",
     recurso: "negocios", accion: "write",
   },
+  // Fase 1 de mensajería: nunca existe una ruta de envío. Los scopes son de configuración y lectura;
+  // RBAC reutiliza campanas/contactos y la sesión del navegador los recibe automáticamente.
+  {
+    method: "GET", path: "/api/v1/mensajeria/plantillas", scope: "mensajeria:read", manejador: "mensajeriaPlantillasListar",
+    recurso: "campanas", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/mensajeria/plantillas", scope: "mensajeria:write", manejador: "mensajeriaPlantillaCrear",
+    recurso: "campanas", accion: "write",
+  },
+  {
+    method: "PATCH", path: "/api/v1/mensajeria/plantillas/{id}/estado", scope: "mensajeria:write", manejador: "mensajeriaPlantillaEstado",
+    recurso: "campanas", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/mensajeria/consentimientos", scope: "mensajeria:read", manejador: "mensajeriaConsentimientosListar",
+    recurso: "contactos", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/mensajeria/consentimientos", scope: "mensajeria:write", manejador: "mensajeriaConsentimientoFijar",
+    recurso: "contactos", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/mensajeria/audiencias", scope: "mensajeria:read", manejador: "mensajeriaAudienciasListar",
+    recurso: "campanas", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/mensajeria/audiencias", scope: "mensajeria:write", manejador: "mensajeriaAudienciaCrear",
+    recurso: "campanas", accion: "write",
+  },
+  {
+    method: "GET", path: "/api/v1/mensajeria/audiencias/{id}/vista-previa", scope: "mensajeria:read", manejador: "mensajeriaAudienciaVistaPrevia",
+    recurso: "campanas", accion: "read",
+  },
+  {
+    method: "GET", path: "/api/v1/mensajeria/campanas", scope: "mensajeria:read", manejador: "mensajeriaCampanasListar",
+    recurso: "campanas", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/mensajeria/campanas", scope: "mensajeria:write", manejador: "mensajeriaCampanaCrear",
+    recurso: "campanas", accion: "write",
+  },
   {
     method: "POST", path: "/api/v1/tokens/rotate", scope: "tenant:admin", manejador: "tokenRotar",
     recurso: "users", accion: "admin",
@@ -493,6 +547,26 @@ async function despachar(
       return correrRelay(env, db, request);
     case "outboxMetrics":
       return metricasOutbox(env, db);
+    case "mensajeriaPlantillasListar":
+      return listarPlantillas(env, db, url, token!);
+    case "mensajeriaPlantillaCrear":
+      return crearPlantilla(env, db, request, token!);
+    case "mensajeriaPlantillaEstado":
+      return cambiarEstadoPlantilla(env, db, request, parametros.id ?? "", token!);
+    case "mensajeriaConsentimientosListar":
+      return listarConsentimientos(env, db, url, token!);
+    case "mensajeriaConsentimientoFijar":
+      return fijarConsentimiento(env, db, request, token!);
+    case "mensajeriaAudienciasListar":
+      return listarAudiencias(env, db, token!);
+    case "mensajeriaAudienciaCrear":
+      return crearAudiencia(env, db, request, token!);
+    case "mensajeriaAudienciaVistaPrevia":
+      return vistaPreviaAudiencia(env, db, parametros.id ?? "", token!);
+    case "mensajeriaCampanasListar":
+      return listarCampanas(env, db, token!);
+    case "mensajeriaCampanaCrear":
+      return crearCampana(env, db, request, token!);
   }
 }
 

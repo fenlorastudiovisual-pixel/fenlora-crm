@@ -3225,5 +3225,27 @@ y `check:secrets` en verde.
 de prueba: no se insertaron contactos, plantillas ni envíos. Tampoco hay endpoints, envíos reales,
 secretos ni deploy. La sintaxis quedó comprobada por el motor Postgres real al aplicarse en Neon.
 
+### V.36 · Endpoints de Fase 1 sin envío y vista previa de audiencias
+
+**declarado por el dueño**: «si, hazlo», como autorización para implementar los endpoints de Fase 1
+sin envíos reales y la vista previa de audiencias. No autorizó deploy ni carga de secretos.
+
+**verificado en local**: hay 10 rutas nuevas bajo `/api/v1/mensajeria`: listado y creación de
+plantillas, registro del cambio de estado, consulta y fijación de consentimientos, listado y creación
+de audiencias, vista previa de una audiencia y listado y creación de campañas. Los scopes son
+`mensajeria:read` y `mensajeria:write`; la sesión del navegador los recibe, y no existe
+`mensajeria:send` en rutas, scopes ni contrato OpenAPI. Las consultas pasan por `conTenant`, las
+plantillas se crean solo en borrador, la aprobación sigue la secuencia borrador → enviada →
+aprobada, los componentes solo admiten `{{nombre_cliente}}` y `{{nombre_negocio}}`, y crear campaña
+rechaza plantillas no aprobadas. Listar y crear campañas responden `envios_habilitados:false`.
+
+**verificado**: `204/204` pruebas (20 nuevas en `test/mensajeria.test.ts`), `npm run typecheck`,
+`npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. El OpenAPI pasa de 54 a 60 paths
+y las rutas de 65 a 75.
+
+**NO VERIFICADO**: no se llamaron los endpoints contra la base de producción, no se crearon
+plantillas, consentimientos ni campañas reales, no hay cuentas de Meta Ads ni de WhatsApp Business
+configuradas, no hay secretos cargados y no se desplegó. Producción sigue en `0.8.2-ui`.
+
 
 

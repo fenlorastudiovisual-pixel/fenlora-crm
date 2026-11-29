@@ -532,3 +532,152 @@ export const webhookDeliveries = pgTable(
   },
   (t) => [index("idx_webhook_deliveries_tenant").on(t.tenantId)],
 );
+
+// Fase 1 de mensajería. Espejo de migrations/0010_mensajeria_base.sql (aplicada en Neon). Fase 1 no
+// envía nada: la tabla `mensajeriaEnvios` existe para consultas futuras y su disparador en la base
+// rechaza plantillas no aprobadas y contactos en opt_out.
+export const mensajeriaCanales = pgTable(
+  "mensajeria_canales",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    canal: text("canal").$type<"whatsapp" | "meta_ads">().notNull(),
+    cuentaRef: text("cuenta_ref").notNull(),
+    estado: text("estado").$type<"inactivo" | "activo" | "suspendido">().notNull().default("inactivo"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_mensajeria_canales_tenant").on(t.tenantId)],
+);
+
+export const contactoConsentimientos = pgTable(
+  "contacto_consentimientos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+    canal: text("canal").$type<"whatsapp" | "meta_ads">().notNull(),
+    estado: text("estado").$type<"sin_confirmar" | "opt_in" | "opt_out">().notNull(),
+    fuente: text("fuente").notNull(),
+    evidencia: text("evidencia"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_cconsent_tenant_contacto").on(t.tenantId, t.contactoId)],
+);
+
+export const mensajeriaPlantillas = pgTable(
+  "mensajeria_plantillas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    canal: text("canal").$type<"whatsapp" | "meta_ads">().notNull(),
+    nombre: text("nombre").notNull(),
+    referenciaMeta: text("referencia_meta"),
+    idioma: text("idioma").notNull().default("es"),
+    componentes: jsonb("componentes").$type<unknown[]>().notNull().default([]),
+    estado: text("estado")
+      .$type<"borrador" | "enviada" | "aprobada" | "rechazada" | "expirada">()
+      .notNull()
+      .default("borrador"),
+    aprobadaAt: timestamp("aprobada_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_mplantillas_tenant_estado").on(t.tenantId, t.estado)],
+);
+
+export const mensajeriaAudiencias = pgTable(
+  "mensajeria_audiencias",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    nombre: text("nombre").notNull(),
+    regla: jsonb("regla").$type<Record<string, unknown>>().notNull(),
+    estado: text("estado").$type<"borrador" | "generada" | "archivada">().notNull().default("borrador"),
+    totalContactos: integer("total_contactos").notNull().default(0),
+    generadaAt: timestamp("generada_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_mensajeria_audiencias_tenant").on(t.tenantId)],
+);
+
+export const mensajeriaAudienciaContactos = pgTable(
+  "mensajeria_audiencia_contactos",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    audienciaId: uuid("audiencia_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+  },
+  (t) => [index("idx_maudiencia_contactos_tenant").on(t.tenantId, t.audienciaId)],
+);
+
+export const mensajeriaCampanas = pgTable(
+  "mensajeria_campanas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    canal: text("canal").$type<"whatsapp" | "meta_ads">().notNull(),
+    nombre: text("nombre").notNull(),
+    audienciaId: uuid("audiencia_id"),
+    plantillaId: uuid("plantilla_id"),
+    externoId: text("externo_id"),
+    estado: text("estado")
+      .$type<"borrador" | "programada" | "en_curso" | "pausada" | "finalizada" | "cancelada">()
+      .notNull()
+      .default("borrador"),
+    creadoPor: uuid("creado_por"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_mcampanas_tenant_estado").on(t.tenantId, t.estado)],
+);
+
+export const mensajeriaEnvios = pgTable(
+  "mensajeria_envios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    campanaId: uuid("campana_id").notNull(),
+    contactoId: uuid("contacto_id").notNull(),
+    plantillaId: uuid("plantilla_id").notNull(),
+    estado: text("estado")
+      .$type<"pendiente" | "enviado" | "entregado" | "leido" | "fallido" | "cancelado">()
+      .notNull()
+      .default("pendiente"),
+    proveedorId: text("proveedor_id"),
+    intentos: integer("intentos").notNull().default(0),
+    errorCodigo: text("error_codigo"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    enviadoAt: timestamp("enviado_at", { withTimezone: true }),
+    actualizadoAt: timestamp("actualizado_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_menvios_tenant_campana_estado").on(t.tenantId, t.campanaId, t.estado)],
+);
+
+export const mensajeriaEventos = pgTable(
+  "mensajeria_eventos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    envioId: uuid("envio_id"),
+    proveedorEventoId: text("proveedor_evento_id").notNull(),
+    tipo: text("tipo").notNull(),
+    detalle: jsonb("detalle").$type<Record<string, unknown>>().notNull().default({}),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_meventos_tenant_envio").on(t.tenantId, t.envioId)],
+);
+
+export const mensajeriaContadores = pgTable(
+  "mensajeria_contadores",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    canal: text("canal").$type<"whatsapp" | "meta_ads">().notNull(),
+    ventana: text("ventana").$type<"minuto" | "mes">().notNull(),
+    inicio: timestamp("inicio", { withTimezone: true }).notNull(),
+    cantidad: bigint("cantidad", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [index("idx_mensajeria_contadores_tenant").on(t.tenantId)],
+);
