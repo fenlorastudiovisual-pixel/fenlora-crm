@@ -237,12 +237,17 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `scripts/token-tablero.ps1 -Piloto` y se validó contra la API con `HTTP 200`; ese mismo comando creó
   el piloto con `scripts/crear-piloto.mjs` y rotó `TOKEN_PEPPER` en el Worker con autorización del
   dueño (valor nunca mostrado ni guardado en el repo).
-- **NO VERIFICADO**: las operaciones de escritura del tablero (mover, ganar, perder y reabrir) con
-  datos reales: solo se ejercitó la lectura. Tampoco se ejecutó el SQL contra un motor local (no hay
-  Postgres ni daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la
-  salida del dueño. Siguen sin comprobarse por separado la cadena de las filas preexistentes al
-  backfill, la entrega real a un endpoint de webhook, la latencia de arrastre y la capacidad de
-  negocios.
+- **declarado por el dueño**: escritura verificada en el tablero. Movió `Lenteo · renovación anual
+  (FICTICIO)` de `Nuevo` a `Negociación` con el desplegable «Mover a…». La tarjeta pasó a `80% según
+  etapa`, `Nuevo` quedó en `0`, `Negociación` mostró `1 · $ 960.000 COP` y el ponderado subió de
+  `$ 2.110.000 COP` a `$ 2.830.000 COP`, sin cambiar el total de `$ 5.450.000 COP`. El
+  `PATCH /api/v1/negocios/{id}/etapa` quedó así **verificado** por la respuesta de la API y por la
+  recarga posterior.
+- **NO VERIFICADO**: `ganar`, `perder` y `reabrir` con datos reales: solo se ejercitó el movimiento
+  entre etapas. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker
+  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. Siguen sin
+  comprobarse por separado la cadena de las filas preexistentes al backfill, la entrega real a un
+  endpoint de webhook, la latencia de arrastre y la capacidad de negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 

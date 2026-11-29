@@ -2715,8 +2715,14 @@ con autorización expresa del dueño. El valor del pepper y la clave nunca se mo
 en el repositorio. La causa del fallo previo de PowerShell 5.1 quedó verificada y corregida: la
 variable local `$piloto` colisionaba, por ser case-insensitive, con el parámetro `[switch]$Piloto`.
 
-**NO VERIFICADO**: las operaciones de escritura del tablero (mover, ganar, perder y reabrir) con datos
-reales; solo se ejercitó la lectura. Tampoco se midió arrastre ni capacidad.
+**declarado por el dueño**: también se verificó la escritura. Movió `Lenteo · renovación anual
+(FICTICIO)` de `Nuevo` a `Negociación` desde el desplegable «Mover a…». `crm_mover_negocio` actualizó
+`etapa_id` y `probabilidad` a `80` y registró el movimiento; la interfaz recargó mostrando `Nuevo 0`,
+`Negociación 1 · $ 960.000 COP`, la tarjeta con `80% según etapa` y el ponderado en
+`$ 2.830.000 COP` (antes `$ 2.110.000 COP`), con el total intacto en `$ 5.450.000 COP`.
+
+**NO VERIFICADO**: `ganar`, `perder` y `reabrir` con datos reales; solo se ejercitó el movimiento
+entre etapas. Tampoco se midió arrastre ni capacidad.
 
 
 
