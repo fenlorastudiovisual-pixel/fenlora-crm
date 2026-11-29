@@ -16,6 +16,8 @@ const comprobaciones = {
   sinCampoToken: !html.includes('id="token"'),
   sinBearer: !html.includes("Bearer"),
   sinClaveGuardada: !html.includes("fenlora_token") && !html.includes("localStorage"),
+  ojito: html.includes('id="verContra"') && html.includes('aria-pressed="false"'),
+  ojitoFunciona: html.includes('password.type = mostrar ? "text" : "password"'),
 };
 console.log(
   `APP status=${appRes.status} cache=${appRes.headers.get("cache-control")} ` +
@@ -35,7 +37,7 @@ const cuerpoLogin = await login.json();
 console.log(`LOGIN_INVALIDO status=${login.status} error=${cuerpoLogin.error ?? "ninguno"}`);
 
 const correcto =
-  healthRes.status === 200 && health.ok === true && health.version === "0.8.0-ui" &&
+  healthRes.status === 200 && health.ok === true && health.version === "0.8.1-ui" &&
   appRes.status === 200 && appRes.headers.get("cache-control") === "no-store" &&
   Object.values(comprobaciones).every(Boolean) &&
   sesion.status === 401 && cuerpoSesion.error === "sesion_invalida" &&
@@ -45,4 +47,6 @@ if (!correcto) {
   console.error("VERIFICACION_PRODUCCION_FALLO");
   process.exit(1);
 }
-console.log("VERIFICACION_PRODUCCION_OK · 0.8.0-ui sirve acceso con correo y contraseña; sin token visible.");
+console.log(
+  "VERIFICACION_PRODUCCION_OK · 0.8.1-ui sirve acceso con correo y contraseña, ojito para verla; sin token visible.",
+);

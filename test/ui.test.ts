@@ -32,6 +32,22 @@ describe("interfaz visible del tablero", () => {
     expect(acceso).not.toMatch(/token|clave de acceso/i);
   });
 
+  it("permite ver y ocultar la contraseña con un ojito accesible", () => {
+    expect(acceso).toContain('id="verContra"');
+    expect(acceso).toContain('class="ojito" type="button"');
+    expect(acceso).toContain('aria-label="Mostrar contraseña"');
+    expect(acceso).toContain('aria-pressed="false"');
+    expect(acceso).toContain('aria-controls="password"');
+    expect(acceso).toContain('verContra.addEventListener("click"');
+    expect(acceso).toContain('password.type = mostrar ? "text" : "password"');
+    expect(acceso).toContain('verContra.setAttribute("aria-pressed", String(mostrar))');
+    expect(acceso).toContain('$("icono-ver").hidden = mostrar;');
+    expect(acceso).toContain('$("icono-ocultar").hidden = !mostrar;');
+    expect(acceso).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(acceso).not.toMatch(/https?:\/\/(?!crm\.fenloravisual\.com)/i);
+    expect(accesoGenerado).toContain(JSON.stringify(acceso));
+  });
+
   it("habla solo con los endpoints verificados de la API", () => {
     for (const ruta of [
       "/api/v1/embudos",

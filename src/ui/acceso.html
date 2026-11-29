@@ -20,6 +20,16 @@
   input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #354357;
           background: #10161e; color: inherit; font: inherit; }
   input:focus { outline: 2px solid #4d9fff; border-color: transparent; }
+  .contra { position: relative; }
+  .contra input { padding-right: 54px; }
+  .ojito { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+           width: 38px; height: 38px; margin: 0; padding: 8px; border: 0; border-radius: 8px;
+           background: transparent; color: #9fb0c3; display: grid; place-items: center; }
+  .ojito:hover { background: #22303e; color: #e8edf4; }
+  .ojito:focus-visible { outline: 2px solid #4d9fff; outline-offset: 2px; }
+  .ojito svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
+               stroke-linecap: round; stroke-linejoin: round; }
+  .ojito svg[hidden] { display: none; }
   button { width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 10px;
            background: #2f7de1; color: white; font: inherit; font-weight: 700; cursor: pointer; }
   button:disabled { opacity: .6; cursor: wait; }
@@ -37,7 +47,22 @@
     <label for="email">Correo</label>
     <input id="email" name="email" type="email" autocomplete="username" required placeholder="tu@correo.com">
     <label for="password">Contraseña</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="contra">
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button id="verContra" class="ojito" type="button" aria-label="Mostrar contraseña"
+              aria-pressed="false" aria-controls="password" title="Mostrar contraseña">
+        <svg id="icono-ver" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg id="icono-ocultar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
+          <path d="M3 3l18 18"/>
+          <path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-2.4 3.1"/>
+          <path d="M6.3 7.8A17 17 0 0 0 2 12s3.6 6 10 6a10 10 0 0 0 3.5-.6"/>
+          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+        </svg>
+      </button>
+    </div>
     <button id="boton" type="submit">Entrar al tablero</button>
   </form>
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
@@ -58,6 +83,27 @@
     negocio_suspendido: "Este negocio está suspendido. No se puede entrar.",
   };
 
+  const password = $("password");
+  const verContra = $("verContra");
+  const ocultarContra = () => {
+    password.type = "password";
+    verContra.setAttribute("aria-pressed", "false");
+    verContra.setAttribute("aria-label", "Mostrar contraseña");
+    verContra.title = "Mostrar contraseña";
+    $("icono-ver").hidden = false;
+    $("icono-ocultar").hidden = true;
+  };
+  verContra.addEventListener("click", () => {
+    const mostrar = password.type === "password";
+    password.type = mostrar ? "text" : "password";
+    verContra.setAttribute("aria-pressed", String(mostrar));
+    verContra.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+    verContra.title = mostrar ? "Ocultar contraseña" : "Mostrar contraseña";
+    $("icono-ver").hidden = mostrar;
+    $("icono-ocultar").hidden = !mostrar;
+    password.focus();
+  });
+
   $("entrar").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     $("boton").disabled = true;
@@ -71,15 +117,15 @@
       let datos = null;
       try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
       if (!respuesta.ok) {
-        $("password").value = "";
+        $("password").value = ""; ocultarContra();
         aviso(mensajes[datos?.error] || "No se pudo entrar. Inténtalo de nuevo.", "error");
         return;
       }
-      $("password").value = "";
+      $("password").value = ""; ocultarContra();
       aviso("Acceso correcto. Abriendo el tablero…");
       location.assign("/app");
     } catch {
-      $("password").value = "";
+      $("password").value = ""; ocultarContra();
       aviso("No se pudo conectar con el servidor. Inténtalo de nuevo.", "error");
     } finally {
       $("boton").disabled = false;
