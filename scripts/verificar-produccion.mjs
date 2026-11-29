@@ -37,7 +37,7 @@ const cuerpoLogin = await login.json();
 console.log(`LOGIN_INVALIDO status=${login.status} error=${cuerpoLogin.error ?? "ninguno"}`);
 
 const correcto =
-  healthRes.status === 200 && health.ok === true && health.version === "0.8.1-ui" &&
+  healthRes.status === 200 && health.ok === true && health.version === "0.8.2-ui" &&
   appRes.status === 200 && appRes.headers.get("cache-control") === "no-store" &&
   Object.values(comprobaciones).every(Boolean) &&
   sesion.status === 401 && cuerpoSesion.error === "sesion_invalida" &&
@@ -48,5 +48,5 @@ if (!correcto) {
   process.exit(1);
 }
 console.log(
-  "VERIFICACION_PRODUCCION_OK · 0.8.1-ui sirve acceso con correo y contraseña, ojito para verla; sin token visible.",
+  "VERIFICACION_PRODUCCION_OK · 0.8.2-ui sirve acceso con correo y contraseña, ojito para verla; sin token visible.",
 );
