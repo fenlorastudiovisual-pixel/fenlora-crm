@@ -2984,14 +2984,17 @@ verde y `wrangler deploy --dry-run` sin avisos.
 terminó en verde porque la conexión con `crm_app` usó una contraseña desactualizada del historial
 local; por eso esa conexión sigue **NO VERIFICADA** y no se cambió ninguna credencial.
 
-**verificado en producción**: commit `6f0a86a`, deploy
-`707797e1-e652-477d-83af-6a93cba44f02` (`APP_VERSION=0.8.0-ui`). El dueño confirmó que fijó la
-contraseña; `verificar-password-db.mjs` comprobó huella PBKDF2 con fecha y sin sesiones activas sin
-leer su valor. `verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`: `/app` respondió
-`200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña», `id="email"` e
-`id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni `localStorage`;
-`/api/health` devolvió `ok:true` y `version:"0.8.0-ui"`; `/api/v1/sesion` respondió
-`401 sesion_invalida` y `/api/v1/login` con credenciales vacías `401 credenciales_invalidas`.
+**verificado en producción**: el dueño autorizó dos deploys. El primero, commit `6f0a86a`, deploy
+`707797e1-e652-477d-83af-6a93cba44f02` (`APP_VERSION=0.8.0-ui`), sustituyó el token visible por el
+login con contraseña. El actual, commit `901216d`, deploy
+`f974f8bd-6bf8-4e9c-a463-8f1ec0476f09` (`APP_VERSION=0.8.1-ui`), añade el ojito. El dueño confirmó
+que fijó la contraseña; `verificar-password-db.mjs` comprobó huella PBKDF2 con fecha y sin sesiones
+activas sin leer su valor. `verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`: `/app`
+respondió `200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña», `id="email"` e
+`id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni `localStorage`, con
+`ojito=true` y `ojitoFunciona=true`; `/api/health` devolvió `ok:true` y `version:"0.8.1-ui"`;
+`/api/v1/sesion` respondió `401 sesion_invalida` y `/api/v1/login` con credenciales vacías
+`401 credenciales_invalidas`.
 
 **NO VERIFICADO**: un inicio de sesión real con la contraseña del dueño (no se pidió ni se leyó) y
 una llamada con una clave Bearer real (la que había en el portapapeles ya no estaba). La lógica de
@@ -3020,6 +3023,26 @@ de prueba como valor vigente.
 
 **NO VERIFICADO**: el primer inicio de sesión real del dueño con su Gmail y su contraseña. ERP,
 WhatsApp, IA, bots y soporte siguen sin construirse.
+
+### V.28 · Ojito para ver la contraseña
+
+**pedido por el dueño**: «coloca el ojito para ver la contraseña en el login por fa».
+
+**verificado en código**: `src/ui/acceso.html` es la única fuente; `scripts/generar-ui.mjs` regeneró
+`src/ui/acceso.generada.ts`, que es lo que sirve `/app`. El botón `id="verContra"` es `type="button"`
+—no dispara el `submit`— y alterna `password.type` entre `password` y `text`. Incluye `aria-label`,
+`aria-pressed`, `aria-controls="password"` y dos SVG en línea sin dependencias externas; al mostrar
+cambia el icono y el texto accesible a «Ocultar contraseña». Tras un login correcto o fallido se
+borra el campo y se vuelve a ocultar. `test/ui.test.ts` añadió 1 prueba: `182/182` en 16 archivos,
+con `typecheck` limpio, `check:secrets` en verde y `wrangler deploy --dry-run` en `0.8.1-ui`.
+
+**verificado en producción**: con autorización explícita del dueño se hizo commit `901216d`, push y
+deploy `f974f8bd-6bf8-4e9c-a463-8f1ec0476f09`. `verificar-produccion.mjs` confirmó
+`VERIFICACION_PRODUCCION_OK` con `ojito=true`, `ojitoFunciona=true`, `version="0.8.1-ui"`, sin token
+visible y sin `localStorage`. No se tocó la base de datos ni la contraseña.
+
+**NO VERIFICADO**: que el dueño haya pulsado el ojito en su navegador y entrado con su contraseña.
+Cloudflare Access sigue sin configurar; ERP, WhatsApp, IA, bots y soporte siguen sin construirse.
 
 
 

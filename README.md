@@ -409,18 +409,22 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `707797e1-e652-477d-83af-6a93cba44f02`, `APP_VERSION`
-   `0.8.0-ui`, commit `6f0a86a`; incluye las Etapas 2, 3 y 4, el tablero real en `GET /app`, alta de
-   negocios y clientes, indicativos y monedas, y el acceso con correo y contraseña sin token visible.
-   **verificado**: `node scripts/verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`:
-   `/app` respondió `200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña»,
-   `id="email"` e `id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni
-   `localStorage`; `/api/health` devolvió `ok:true` y `version:"0.8.0-ui"`;
+   autorización del dueño. Versión actual: `f974f8bd-6bf8-4e9c-a463-8f1ec0476f09`, `APP_VERSION`
+   `0.8.1-ui`, commit `901216d`; incluye las Etapas 2, 3 y 4, el tablero real en `GET /app`, alta de
+   negocios y clientes, indicativos y monedas, el acceso con correo y contraseña sin token visible y
+   el ojito para mostrar u ocultar la contraseña. **verificado**: `182/182` pruebas en 16 archivos,
+   `typecheck` limpio, `check:secrets` en verde, `wrangler deploy --dry-run` sin avisos y
+   `node scripts/verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK`: `/app` respondió
+   `200` con `Cache-Control: no-store`, «Entra con tu correo y contraseña», `id="email"` e
+   `id="password"`, sin `id="token"`, sin `Bearer`, sin `fenlora_token` ni `localStorage`, con
+   `ojito=true` y `ojitoFunciona=true`; `/api/health` devolvió `ok:true` y `version:"0.8.1-ui"`;
    `/api/v1/sesion` devolvió `401 sesion_invalida` y `/api/v1/login` con credenciales vacías
    `401 credenciales_invalidas`. **NO VERIFICADO**: un inicio de sesión real con tu contraseña (no se
-   pidió ni se leyó) y una llamada con una clave Bearer real (la del portapapeles ya no estaba).
+   pidió ni se leyó), que hayas probado el ojito en tu navegador y una llamada con una clave Bearer
+   real (la del portapapeles ya no estaba).
    Versiones anteriores:
-   `78207348-…` (`0.7.3-ui`), `8f75a649-…` (`0.7.2-ui`), `48e3a773-…` (`0.7.1-ui`),
+   `707797e1-…` (`0.8.0-ui`), `78207348-…` (`0.7.3-ui`), `8f75a649-…` (`0.7.2-ui`),
+   `48e3a773-…` (`0.7.1-ui`),
    `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
    `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
    `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
@@ -460,7 +464,7 @@ es:
 está configurado ni comprobado; requiere tu cuenta y tu panel Zero Trust. No pegues códigos ni
 secretos en el chat.
 
-La migración, la contraseña y el deploy `0.8.0-ui` ya están hechos. Para completar la segunda capa,
+La migración, la contraseña y el deploy `0.8.1-ui` ya están hechos. Para completar la segunda capa,
 configura Cloudflare Access en tu panel Zero Trust y comprueba el recorrido desde un navegador sin
 sesión. El código de correo se escribe en la página de Cloudflare, nunca en el chat. Después, en tu
 navegador:
