@@ -1,10 +1,14 @@
 # Prueba cada pepper guardado en el historial contra la API real.
+# Con -Rotar genera uno nuevo, lo sube al Worker y lo usa para la clave.
 # Solo deja en el portapapeles la clave que responde HTTP 200.
 # No imprime secretos ni los guarda en el repo.
+
+param([switch]$Rotar)
 
 $ErrorActionPreference = "Stop"
 
 $raiz = Split-Path -Parent $PSScriptRoot
+Set-Location $raiz
 $emisor = Join-Path $raiz "scripts/issue-token.mjs"
 $historial = Join-Path $env:APPDATA "Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt"
 $api = "https://crm.fenloravisual.com/api/v1/embudos"
@@ -70,10 +74,27 @@ foreach ($linea in $todas) {
         }
     }
 }
-if ($candidatos.Count -eq 0) {
+if ($Rotar) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $pepperNuevo = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
+
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $salidaPut = $pepperNuevo | & npx wrangler secret put TOKEN_PEPPER 2>&1
+    $codigoPut = $LASTEXITCODE
+    $ErrorActionPreference = $anterior
+    if ($codigoPut -ne 0) {
+        $salidaPut | ForEach-Object { Write-Host $_ }
+        throw "No se pudo subir el pepper nuevo al Worker (codigo $codigoPut). No se emitio ninguna clave."
+    }
+    Write-Host "OK · pepper nuevo subido al Worker (valor no mostrado)."
+    $candidatos = @($pepperNuevo)
+} elseif ($candidatos.Count -eq 0) {
     throw "No hay TOKEN_PEPPER valido en el historial. Pegalo una vez con: `$env:TOKEN_PEPPER = '...'"
 }
 
+$maxIntentos = if ($Rotar) { 5 } else { 1 }
 $env:DATABASE_ADMIN_URL = $url
 $encontrada = $false
 
@@ -105,18 +126,24 @@ try {
 
         $estado = -1
         $errorApi = ""
-        try {
-            $respuesta = Invoke-WebRequest -Uri $api -Headers @{ Authorization = "Bearer $clave" } -UseBasicParsing -TimeoutSec 25
-            $estado = [int]$respuesta.StatusCode
-        } catch {
-            if ($_.Exception.Response) {
-                $estado = [int]$_.Exception.Response.StatusCode.value__
-                try {
-                    $lector = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
-                    $errorApi = $lector.ReadToEnd()
-                    $lector.Dispose()
-                } catch { }
+        for ($intento = 1; $intento -le $maxIntentos; $intento++) {
+            $estado = -1
+            $errorApi = ""
+            try {
+                $respuesta = Invoke-WebRequest -Uri $api -Headers @{ Authorization = "Bearer $clave" } -UseBasicParsing -TimeoutSec 25
+                $estado = [int]$respuesta.StatusCode
+            } catch {
+                if ($_.Exception.Response) {
+                    $estado = [int]$_.Exception.Response.StatusCode.value__
+                    try {
+                        $lector = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
+                        $errorApi = $lector.ReadToEnd()
+                        $lector.Dispose()
+                    } catch { }
+                }
             }
+            if ($estado -eq 200) { break }
+            if ($intento -lt $maxIntentos) { Start-Sleep -Seconds 2 }
         }
 
         if ($estado -eq 200) {
