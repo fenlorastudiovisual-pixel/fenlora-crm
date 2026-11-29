@@ -330,7 +330,10 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `$clave | node` antepone un BOM UTF-8 (`EF BB BF`) al escribir en un proceso nativo; se reprodujo
   con una cadena ficticia (`HEX=efbbbf616263...`) y la huella quedó calculada con ese carácter
   invisible. `clave-acceso.ps1` ahora escribe los bytes exactos en `StandardInput.BaseStream` sin
-  BOM ni salto de línea; la prueba ficticia dio `HEX=616263...`. **NO VERIFICADO**: el dueño aún no
+  BOM ni salto de línea; la prueba ficticia dio `HEX=616263...`. Para comparar la contraseña del
+  navegador con la huella sin mostrarla ni escribirla en el chat: `npm run acceso:diagnosticar`
+  (`scripts/diagnosticar-clave.ps1` + `verificar-clave-db.mjs`) imprime solo `COINCIDE_*` booleanos.
+  **NO VERIFICADO**: el dueño aún no
   ha vuelto a fijar su contraseña con el script corregido ni ha entrado; no se le pidió ni se leyó su
   contraseña en el chat.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
