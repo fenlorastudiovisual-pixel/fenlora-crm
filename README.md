@@ -254,6 +254,14 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `scripts/marcar-nicho.mjs`: `NICHO_OK ... niche=estudios-productoras-visuales filas=1`, escrito en
   `tenants.niche_id`. El tenant sigue siendo **FICTICIO**: no se inventó un nombre comercial ni se
   creó un tenant real sin ese dato del dueño. Los «22 paquetes de nicho» siguen **NO VERIFICADOS**.
+- **declarado por el dueño**: tenant real creado con el nombre que eligió, **FENLORA VISUAL STUDIO**,
+  nicho `estudios-productoras-visuales`, un embudo `Ventas FENLORA` y las 4 etapas acordes, con
+  **0 negocios**. `scripts/token-tablero.ps1 -Real` emitió su clave con `HTTP 200` y el dueño confirmó
+  que la web cargó `0` en todo. El plan quedó en `inicio` y `users.email` en
+  `dueno@fenloravisual.test` (dominio reservado, no buzón entregable): valores técnicos provisionales,
+  no decisiones de negocio. El piloto ficticio sigue intacto y requiere su propia clave.
+- **verificado en código**: el tablero **no crea negocios**. Solo lee, mueve entre etapas, gana,
+  pierde y reabre; alta de negocios existe únicamente en `POST /api/v1/negocios`.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del

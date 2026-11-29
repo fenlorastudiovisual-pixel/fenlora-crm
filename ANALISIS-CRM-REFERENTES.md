@@ -2736,6 +2736,19 @@ La recomendación de nichos vecinos (agencias creativas, consultorías B2B y for
 **declarada** por conveniencia de capacidades, **NO VERIFICADA** como demanda de mercado. El tenant
 sigue marcado como FICTICIO y los 22 paquetes de nicho del documento maestro siguen **NO VERIFICADOS**.
 
+### V.18 · Tenant real, vacío a propósito
+
+**declarado por el dueño**: eligió el nombre **FENLORA VISUAL STUDIO** para el primer tenant real.
+`scripts/crear-real.mjs` lo creó con `niche_id=estudios-productoras-visuales`, un embudo `Ventas
+FENLORA`, 4 etapas y **ningún negocio**: no se inventaron clientes reales. El plan quedó en `inicio`
+y el correo del usuario en `dueno@fenloravisual.test`, dominio reservado que no es buzón entregable.
+`scripts/token-tablero.ps1 -Real` rotó el pepper, emitió la clave con `HTTP 200` y el dueño confirmó
+que la interfaz cargó `0` en todos los contadores. El piloto ficticio quedó intacto con sus 3 negocios.
+
+**verificado en código**: `src/ui/kanban.html` no ofrece alta de negocios; sus únicas acciones son
+`mover`, `ganar`, `perder` y `reabrir`. El alta existe solo en `POST /api/v1/negocios`. Esa es la
+razón por la que el tenant real está vacío y no puede llenarse desde la interfaz hoy.
+
 **NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
 etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
 
