@@ -3150,8 +3150,38 @@ de las cuentas, quién podrá enviar en Fase 3, variables permitidas de plantill
 guarda en auditoría y si `mensajeria_whatsapp` en plan `inicio` basta. No se cambian planes ni se
 habla de precios sin decisión del dueño.
 
-**NO VERIFICADO**: Cloudflare Access; envíos reales; activación de gasto en Meta Ads; segmentación; y el resto de
-proyectos (ERP, IA, bots, soporte).
+**NO VERIFICADO**: Cloudflare Access; envíos reales; activación de gasto en Meta Ads; segmentación;
+y el resto de proyectos (ERP, IA, bots, soporte).
+
+### V.33 · Decisiones del dueño y visión multitenant
+
+**declarado por el dueño**, al responder las 5 decisiones del diseño:
+
+- Cuentas de WhatsApp Business y Meta Ads: **por crear**. La Fase 1 no carga secretos ni envía.
+- Variables de plantilla: **nombre del cliente y nombre del negocio**.
+- Auditoría: **solo la referencia del mensaje**, sin cuerpo con datos personales.
+- Catálogo de planes: **no tocar** en la Fase 1; se mantiene `provisional_no_acordado`.
+- Alcance: «este sistema debe ser multitenant, por lo tanto este sistema debemos recrearlo para
+  muchos clientes y cada uno por ejemplo en el caso de las plantillas personalizadas serán
+  diferentes según sus necesidades y su nicho. Lo mismo para su crm de ventas y de soporte».
+
+**verificado**: el esquema existente (`0001_tenancy.sql`) ya usa `tenant_id` y RLS con
+`app.tenant_id`, y las 9 tablas propuestas en `DISENO-MENSAJERIA-FASE1.md` repiten ese patrón, de
+modo que cada tenant tendría sus propias plantillas y campañas. También es **verificado** que el
+tenant real es uno solo (`502c83d8-…`) y que el diseño no crea cuentas ni secretos.
+
+**NO CONSTRUIDO / NO VERIFICADO**: alta automática de nuevos tenants, aprovisionamiento de números
+de WhatsApp y cuentas de Ads por cliente, segmentación por nicho y CRM de soporte. Se registra como
+visión de producto, no como capacidad entregada. No se promete replicación de clientes sin diseño y
+autorización separados.
+
+**pendiente de confirmación**: quién podrá enviar en la Fase 3. Propuesta por defecto acorde al
+modelo multitenant: **el dueño de cada tenant**; sin extender a `admin` ni `vendedor`. El scope
+`mensajeria:send` no se entrega en la Fase 1. No se repitió la pregunta de precio ni la de roles de
+administración global.
+
+**NO VERIFICADO**: la migración `0010` sigue sin crearse ni aplicarse; se requiere autorización
+explícita para convertir el diseño en archivo y otra autorización para ejecutarlo.
 
 
 

@@ -271,17 +271,34 @@ en la Fase 3, después de la prueba con un destinatario.
 - `mensajeria_envios` con **0 filas**: nadie ha enviado nada.
 - Sin secretos en el repo y sin modo ejemplo en la interfaz.
 
-## 7. Decisiones tuyas que faltan (sin secretos)
+## 7. Decisiones recibidas (sin secretos)
 
-1. ¿Qué referencia pública de cuenta de WhatsApp Business y de Meta Ads se usará? (nombre o id,
-   nunca tokens).
-2. ¿Quién podrá enviar cuando llegue la Fase 3: solo `dueno`, o también `admin`/`vendedor`?
-3. ¿Qué campos del CRM se podrán usar como variables de las plantillas?
-4. ¿Se guarda en auditoría solo la referencia del mensaje o también el cuerpo con los valores?
-5. ¿Confirmas que `mensajeria_whatsapp` en plan `inicio` es suficiente, o debe revisarse el catálogo
-   de funciones antes de crear campañas? No se cambiará nada ni se hablará de precios sin tu decisión.
+1. **declarado**: las cuentas de WhatsApp Business y Meta Ads están **por crear**. La Fase 1 guarda
+   solo la referencia pública cuando exista; no carga secretos ni envía nada.
+2. **declarado**: el sistema es multitenant y debe poder recrearse para muchos clientes, con
+   plantillas distintas según las necesidades y el nicho de cada uno; lo mismo aplica al CRM de
+   ventas y al de soporte. El esquema propuesto ya separa cada tabla por `tenant_id` y aplica RLS,
+   así que las plantillas son propias de cada cliente. **NO CONSTRUIDO**: el alta automática de
+   nuevos tenants, el aprovisionamiento por cliente y el CRM de soporte no existen hoy.
+3. **declarado**: variables permitidas en plantillas = **nombre del cliente y nombre del negocio**.
+   Son datos que ya viven en el CRM; no se añaden campos nuevos ni se inventan valores.
+4. **declarado**: la auditoría guarda **solo la referencia del mensaje** (identificador del
+   proveedor, estado y fecha), no el cuerpo con datos personales.
+5. **declarado**: **no tocar el catálogo de planes** en la Fase 1; se mantiene
+   `provisional_no_acordado`. No se cambian planes ni se habla de precios.
+6. **pendiente de confirmación**: quién podrá enviar en la Fase 3. Propuesta por defecto, acorde con
+   el modelo multitenant: **el dueño de cada tenant**, sin extender el permiso a `admin` ni a
+   `vendedor` hasta que lo decidas. El scope `mensajeria:send` no se entrega en la Fase 1.
 
-## 8. Fuera de alcance
+## 8. Alcance posterior declarado
+
+**declarado**: el producto se recreará para muchos clientes, cada uno con sus propias plantillas
+según su nicho, y lo mismo para el CRM de ventas y el CRM de soporte. Esto se registra aquí como
+visión de producto. **NO VERIFICADO / NO CONSTRUIDO**: hoy solo existe un tenant real, no hay
+autoservicio de alta, no hay CRM de soporte y no hay segmentación por nicho de cliente. Ninguna de
+esas capacidades se da por hecha ni se incluye en la migración de la Fase 1.
+
+## 9. Fuera de alcance de la Fase 1
 
 Envíos reales, activación de gasto en Meta Ads, IA conversacional, bots, ERP/productos, CRM de
-soporte, tarifas y conversiones de moneda.
+soporte, alta automática de tenants, tarifas y conversiones de moneda.

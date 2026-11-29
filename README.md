@@ -361,6 +361,16 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   aceptación. **NO APLICADO**: no se creó `migrations/0010_*.sql`, no se ejecutó SQL contra Neon y
   `mensajeria_envios` no existe. Quedan 5 decisiones del dueño sin secretos antes de convertir el
   diseño en migración; no se ejecutará sin autorización explícita.
+- **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
+  plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
+  el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la
+  propuesta de Fase 1 aplica el mismo patrón a las 9 tablas nuevas. **NO CONSTRUIDO / NO VERIFICADO**:
+  no hay alta automática de tenants, ni aprovisionamiento por cliente, ni CRM de soporte, ni
+  segmentación por nicho. Visión registrada, no capacidad entregada.
+- **declarado por el dueño**, decisiones de Fase 1: cuentas **por crear** (sin secretos en Fase 1);
+  variables de plantilla = **nombre del cliente y nombre del negocio**; auditoría guarda **solo la
+  referencia del mensaje**; **no tocar planes** ni hablar de precios. Queda pendiente confirmar quién
+  podrá enviar en Fase 3; propuesta por defecto: el dueño de cada tenant.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
