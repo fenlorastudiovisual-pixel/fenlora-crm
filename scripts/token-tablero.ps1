@@ -3,7 +3,9 @@
 # Solo deja en el portapapeles la clave que responde HTTP 200.
 # No imprime secretos ni los guarda en el repo.
 
-param([switch]$Rotar)
+param([switch]$Rotar, [switch]$Piloto)
+
+$debemosRotar = $Rotar -or $Piloto
 
 $ErrorActionPreference = "Stop"
 
@@ -74,7 +76,7 @@ foreach ($linea in $todas) {
         }
     }
 }
-if ($Rotar) {
+if ($debemosRotar) {
     $bytes = New-Object byte[] 32
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     $pepperNuevo = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
@@ -94,7 +96,23 @@ if ($Rotar) {
     throw "No hay TOKEN_PEPPER valido en el historial. Pegalo una vez con: `$env:TOKEN_PEPPER = '...'"
 }
 
-$maxIntentos = if ($Rotar) { 5 } else { 1 }
+if ($Piloto) {
+    $creador = Join-Path $raiz "scripts/crear-piloto.mjs"
+    $piloto = Ejecutar-Node $creador @()
+    if ($piloto.codigo -ne 0) {
+        ($piloto.salida | Out-String) | Write-Host
+        throw "No se pudo crear el piloto."
+    }
+    $lineaPiloto = $piloto.salida | Where-Object { "$_" -match '^PILOTO_OK' } | Select-Object -First 1
+    if (-not $lineaPiloto -or "$lineaPiloto" -notmatch 'tenant=([0-9a-f-]+) user=([0-9a-f-]+)') {
+        throw "El creador de piloto no devolvio los UUID esperados."
+    }
+    $tenantId = $Matches[1]
+    $userId = $Matches[2]
+    Write-Host "OK · piloto ficticio creado: 1 embudo, 4 etapas y 3 negocios marcados como FICTICIO."
+}
+
+$maxIntentos = if ($debemosRotar) { 5 } else { 1 }
 $env:DATABASE_ADMIN_URL = $url
 $encontrada = $false
 
@@ -102,7 +120,7 @@ try {
     for ($i = 0; $i -lt $candidatos.Count; $i++) {
         $numero = $i + 1
         $env:TOKEN_PEPPER = $candidatos[$i]
-        $nombre = "Tablero web candidato $numero"
+        $nombre = "$(if ($Piloto) { 'Tablero piloto' } else { 'Tablero web' }) candidato $numero"
 
         $emision = Ejecutar-Node $emisor @(
             "--name", $nombre, "--kind", "user", "--scopes", $scopes,
