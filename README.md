@@ -336,6 +336,14 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   **NO VERIFICADO**: el dueño aún no
   ha vuelto a fijar su contraseña con el script corregido ni ha entrado; no se le pidió ni se leyó su
   contraseña en el chat.
+- **verificado**: causa raíz del `401` con contraseña correcta (`COINCIDE_exacta=true` en el
+  diagnóstico). Cloudflare Workers limita PBKDF2 a **100.000 iteraciones** en producción
+  (`workerd#1346`, abierto desde 2023): con 210.000, `crypto.subtle.deriveBits` lanza
+  `NotSupportedError` y `verificarPassword` devuelve `false`. `fijar-clave.mjs` y `passwords.ts` usan
+  ahora 100.000 y el Worker publicado ya acepta ese valor, así que basta refijar la contraseña; el
+  cambio de `passwords.ts` queda pendiente de deploy para que no se generen huellas sobre el límite.
+  **declarado**: 100.000 está por debajo de la guía OWASP (600.000 para PBKDF2-SHA-256); es el techo
+  del entorno y la segunda capa prevista es Cloudflare Access, aún **NO VERIFICADO**.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del

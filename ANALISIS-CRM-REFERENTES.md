@@ -3070,5 +3070,34 @@ el mensaje final para indicar el Gmail real. Este cambio es solo local: no requi
 conseguido entrar. Su contraseña no se pidió ni se leyó en el chat. Si tras refijarla persiste el
 `401`, el siguiente paso será comprobar si el Worker y los scripts apuntan a la misma base.
 
+### V.30 · Causa real del 401: techo de PBKDF2 en Workers
+
+**declarado por el dueño**: tras refijar la contraseña con el script corregido, volvió el `401`. La
+huella se había actualizado a `2026-11-29T05:22:17Z` en el usuario correcto y `/api/health` mostró
+base accesible (`db_latency_ms=45`).
+
+**verificado**: `npm run acceso:diagnosticar` devolvió
+`COINCIDE_exacta=true`, `COINCIDE_recortada=true` y el resto en `false`: la contraseña escrita es
+exactamente la que produce la huella guardada. Por tanto el fallo estaba en la verificación dentro
+del Worker. Cloudflare limita `PBKDF2` a **100.000 iteraciones** en producción
+(issue `cloudflare/workerd#1346`, abierto desde 2023; aun en 2026 los intentos de 210.000 siguen
+fallando). Nuestra huella usaba 210.000: `crypto.subtle.deriveBits` lanza `NotSupportedError` y el
+`catch` de `verificarPassword` lo convierte en `false`, que la ruta traduce a
+`401 credenciales_invalidas`. Las pruebas en Vitest usaban Node, que no aplica el techo, por eso
+pasaban.
+
+**verificado en código**: `scripts/fijar-clave.mjs` y `src/lib/passwords.ts` usan ahora 100.000
+iteraciones, con `MAX_ITERACIONES_WORKERS` para rechazar huellas por encima del límite. El Worker
+publicado (`0.8.1-ui`) ya acepta 100.000, así que no hace falta deploy para que el login funcione
+tras refijar; el cambio de `passwords.ts` queda pendiente de publicar para no generar huellas
+incompatibles en el futuro. `183/183` pruebas, `typecheck` y `check:secrets` en verde.
+
+**declarado**: 100.000 iteraciones está por debajo de la recomendación actual de OWASP (600.000
+para PBKDF2-SHA-256). Es el techo del entorno elegido; la mitigación prevista es Cloudflare Access
+como segunda capa, todavía **NO VERIFICADO**. Si se necesita una KDF más fuerte, habría que mover el
+login fuera de Workers o reconsiderar la plataforma.
+
+**NO VERIFICADO**: que el dueño haya refijado con 100.000 y conseguido entrar.
+
 
 

@@ -1,7 +1,10 @@
 // Contraseñas: PBKDF2-SHA-256 con sal por usuario. Nunca se guarda la contraseña, solo la huella.
 // El formato es `pbkdf2$iteraciones$sal$resumen`, todo en base64url salvo las iteraciones.
 
-const ITERACIONES = 210_000;
+// Cloudflare Workers rechaza PBKDF2 por encima de 100.000 iteraciones en producción.
+// Las huellas nuevas se fijan con ese máximo (scripts/fijar-clave.mjs).
+const ITERACIONES = 100_000;
+const MAX_ITERACIONES_WORKERS = 100_000;
 const LONGITUD_SAL = 16;
 const LONGITUD_RESUMEN = 32;
 
@@ -47,7 +50,9 @@ export async function verificarPassword(password: string, guardado: string | nul
   const [esquema, iteracionesTexto, salTexto, resumenTexto] = partes;
   if (esquema !== "pbkdf2" || !iteracionesTexto || !salTexto || !resumenTexto) return false;
   const iteraciones = Number(iteracionesTexto);
-  if (!Number.isInteger(iteraciones) || iteraciones < 100_000 || iteraciones > 1_000_000) return false;
+  if (!Number.isInteger(iteraciones) || iteraciones < ITERACIONES || iteraciones > MAX_ITERACIONES_WORKERS) {
+    return false;
+  }
 
   try {
     const sal = deBase64Url(salTexto);

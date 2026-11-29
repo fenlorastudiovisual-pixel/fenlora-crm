@@ -16,6 +16,14 @@ describe("login con contraseña", () => {
     expect(await verificarPassword("cualquiera", "no-es-una-huella")).toBe(false);
   });
 
+  it("respeta el techo de PBKDF2 de Cloudflare Workers", async () => {
+    const guardado = await huellaPassword("Clave-De-Prueba-2026");
+    const iteraciones = Number(guardado.split("$")[1]);
+    expect(iteraciones).toBeLessThanOrEqual(100_000);
+    const sobreElLimite = guardado.replace(`pbkdf2$${iteraciones}$`, "pbkdf2$210000$");
+    expect(await verificarPassword("Clave-De-Prueba-2026", sobreElLimite)).toBe(false);
+  });
+
   it("lee la cookie de sesión sin confundir otras cookies", () => {
     const request = new Request("https://crm.fenloravisual.com/app", {
       headers: { cookie: `otro=1; ${SESSION_COOKIE}=ses_abc123; mas=2` },

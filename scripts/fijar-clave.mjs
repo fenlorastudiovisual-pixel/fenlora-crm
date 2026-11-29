@@ -4,7 +4,9 @@ import { requirePgUrl } from "./connection-url.mjs";
 
 // Recibe la contraseña por stdin (nunca por argumentos: esos quedan en el historial).
 // Guarda solo la huella PBKDF2 con el mismo formato que verifica el Worker.
-const ITERACIONES = 210_000;
+// Cloudflare Workers limita PBKDF2 a 100.000 iteraciones en producción; con 210.000 la verificación
+// lanza NotSupportedError y el login responde 401 aunque la contraseña sea correcta.
+const ITERACIONES = 100_000;
 
 const partes = [];
 for await (const trozo of process.stdin) partes.push(trozo);
