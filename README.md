@@ -354,6 +354,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   masivos y no están definidos el alcance ni los requisitos de cuenta. **precisado por el dueño**:
   quiere **ambos** canales —remarketing en Meta Ads y mensajería masiva con WhatsApp API usando
   plantillas aprobadas—. No se inventan tarifas ni conversiones de moneda.
+- **declarado**: orden acordado para construirlo: seguridad → datos → consentimiento → un canal →
+  el otro → panel; Fase 1 solo diseño, sin envíos reales. **verificado**:
+  `DISENO-MENSAJERIA-FASE1.md` contiene la propuesta de 9 tablas con `tenant_id` y RLS, disparador
+  que exige plantilla aprobada y consentimiento vigente, endpoints sin envío y criterios de
+  aceptación. **NO APLICADO**: no se creó `migrations/0010_*.sql`, no se ejecutó SQL contra Neon y
+  `mensajeria_envios` no existe. Quedan 5 decisiones del dueño sin secretos antes de convertir el
+  diseño en migración; no se ejecutará sin autorización explícita.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -439,8 +446,8 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `f974f8bd-6bf8-4e9c-a463-8f1ec0476f09`, `APP_VERSION`
-   `0.8.1-ui`, commit `901216d`; incluye las Etapas 2, 3 y 4, el tablero real en `GET /app`, alta de
+   autorización del dueño. Versión `f974f8bd-6bf8-4e9c-a463-8f1ec0476f09`, `APP_VERSION`
+   `0.8.1-ui`, commit `901216d`; incluía las Etapas 2, 3 y 4, el tablero real en `GET /app`, alta de
    negocios y clientes, indicativos y monedas, el acceso con correo y contraseña sin token visible y
    el ojito para mostrar u ocultar la contraseña. **verificado**: `182/182` pruebas en 16 archivos,
    `typecheck` limpio, `check:secrets` en verde, `wrangler deploy --dry-run` sin avisos y
@@ -452,6 +459,12 @@ es:
    `401 credenciales_invalidas`. **NO VERIFICADO**: un inicio de sesión real con tu contraseña (no se
    pidió ni se leyó), que hayas probado el ojito en tu navegador y una llamada con una clave Bearer
    real (la del portapapeles ya no estaba).
+   **Versión actual, publicada con autorización del dueño**: `a240f3ea-7a7a-45d3-9c4d-8792422c380d`,
+   `APP_VERSION` `0.8.2-ui`, commit `a5ca7c1`; publica el guard de PBKDF2 a 100.000 iteraciones.
+   **verificado**: `183/183` pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en
+   verde; `node scripts/verificar-produccion.mjs` devolvió `VERIFICACION_PRODUCCION_OK` con
+   `/api/health` `ok=true`, `version=0.8.2-ui`, `/app` `200` con `Cache-Control: no-store`, ojito
+   funcional y sin token visible. **NO VERIFICADO**: Cloudflare Access sigue sin configurarse.
    Versiones anteriores:
    `707797e1-…` (`0.8.0-ui`), `78207348-…` (`0.7.3-ui`), `8f75a649-…` (`0.7.2-ui`),
    `48e3a773-…` (`0.7.1-ui`),

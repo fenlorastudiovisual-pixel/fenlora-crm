@@ -3121,5 +3121,37 @@ USD/INR/GBP/EUR a COP sin fuente verificada; la moneda solo etiqueta.
 **NO VERIFICADO**: Cloudflare Access sigue sin configurarse; ERP/productos, WhatsApp, IA
 conversacional, bots y CRM de soporte siguen sin construirse.
 
+### V.32 · Orden de trabajo, deploy 0.8.2-ui y diseño de Fase 1
+
+**declarado por el dueño**: «ok empieza» al proponer el orden
+seguridad → datos → consentimiento → un canal → el otro → panel, con Fase 1 como solo diseño.
+
+**verificado — Fase 0**: commit `a5ca7c1` pusheado y deploy autorizado
+`a240f3ea-7a7a-45d3-9c4d-8792422c380d`, `APP_VERSION=0.8.2-ui`, que publica el guard de PBKDF2 a
+100.000 iteraciones. `183/183` pruebas en 16 archivos, `typecheck`, `check:secrets` y
+`wrangler deploy --dry-run` en verde. `node scripts/verificar-produccion.mjs` devolvió
+`VERIFICACION_PRODUCCION_OK`: `/api/health` `status=200 ok=true version=0.8.2-ui estado=ok`, `/app`
+`200` con `cache=no-store`, `acceso=true correo=true contrasena=true sinCampoToken=true
+sinBearer=true sinClaveGuardada=true ojito=true ojitoFunciona=true`, `/api/v1/sesion` `401
+sesion_invalida` y `/api/v1/login` `401 credenciales_invalidas`.
+
+**verificado — diseño**: `DISENO-MENSAJERIA-FASE1.md` propone 9 tablas nuevas (`mensajeria_canales`,
+`contacto_consentimientos`, `mensajeria_plantillas`, `mensajeria_audiencias`,
+`mensajeria_audiencia_contactos`, `mensajeria_campanas`, `mensajeria_envios`, `mensajeria_eventos`,
+`mensajeria_contadores`) con `tenant_id`, RLS fail-closed y GRANTs a `crm_app`; un disparador que
+rechaza envíos con plantilla no aprobada o contacto en `opt_out`; seis endpoints sin envío y
+criterios de aceptación. Reutiliza la idempotencia por tenant y los contadores en Neon de la
+migración `0002`, sin alterar `rate_limits`. El scope `mensajeria:send` queda fuera de Fase 1.
+
+**NO APLICADO**: no se creó `migrations/0010_*.sql`, no se ejecutó SQL contra Neon, no hay secretos
+cargados y no existe la tabla `mensajeria_envios`. La migración solo se convertirá en archivo y se
+ejecutará con autorización explícita del dueño. Faltan 5 decisiones sin secretos: referencia pública
+de las cuentas, quién podrá enviar en Fase 3, variables permitidas de plantilla, si el cuerpo se
+guarda en auditoría y si `mensajeria_whatsapp` en plan `inicio` basta. No se cambian planes ni se
+habla de precios sin decisión del dueño.
+
+**NO VERIFICADO**: Cloudflare Access; envíos reales; activación de gasto en Meta Ads; segmentación; y el resto de
+proyectos (ERP, IA, bots, soporte).
+
 
 
