@@ -333,3 +333,25 @@ compuertas; no devuelve nombres, teléfonos ni cuerpos de mensaje. Siempre respo
 **NO VERIFICADO**: no hay cuenta de WhatsApp Business, credenciales cargadas ni llamadas
 autenticadas con datos reales. Los secretos futuros se cargan en la terminal del dueño con
 `wrangler secret put`, nunca en el chat ni en `wrangler.toml`.
+
+## 11. Fase 2 del canal de Meta Ads (sin gasto)
+
+**declarado por el dueño**: quiere remarketing en Meta Ads además de WhatsApp API.
+
+| Método | Ruta | Permiso |
+| --- | --- | --- |
+| `POST` | `/api/v1/mensajeria/meta-ads/preflight` | `mensajeria:read` |
+
+El registro de canales ya acepta `meta_ads` con la misma regla que WhatsApp: solo `cuenta_ref`
+pública, rechazo de claves con forma de secreto y `estado: "inactivo"`.
+
+El preflight valida la campaña de Meta Ads, la plantilla aprobada cuando la campaña la declara,
+las dos variables permitidas, la audiencia resuelta con RLS, el `opt_in` vigente, el `opt_out` y el
+teléfono. Devuelve únicamente recuentos y compuertas. Siempre responde `envios_habilitados:false`,
+`gasto_habilitado:false`, `fase3_requerida:true` y `motivo:"fase_2_sin_gasto"`. No crea audiencias
+en Meta, no activa presupuesto, no llama a la API y no escribe `mensajeria_envios`.
+
+**NO VERIFICADO / NO DESPLEGADO**: no hay cuenta publicitaria, credenciales cargadas ni llamadas
+autenticadas con datos reales. Los secretos futuros (`META_ADS_ACCESS_TOKEN` y
+`META_ADS_ACCOUNT_ID`) se cargan en la terminal del dueño con `wrangler secret put`, nunca en el
+chat ni en `wrangler.toml`.

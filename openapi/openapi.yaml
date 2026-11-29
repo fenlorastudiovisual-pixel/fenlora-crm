@@ -1567,7 +1567,7 @@ paths:
         "503": { $ref: "#/components/responses/BaseInaccesible" }
     post:
       tags: [mensajeria]
-      summary: Registrar un canal de WhatsApp en estado inactivo
+      summary: Registrar un canal de WhatsApp o Meta Ads en estado inactivo
       description: |
         Solo se guarda `cuenta_ref`, una referencia pública. Cualquier campo con forma de secreto
         se rechaza; el canal nunca se crea activo porque todavía no hay credenciales cargadas.
@@ -1587,7 +1587,7 @@ paths:
               required: [canal, cuenta_ref]
               additionalProperties: false
               properties:
-                canal: { type: string, enum: [whatsapp] }
+                canal: { type: string, enum: [whatsapp, meta_ads] }
                 cuenta_ref: { type: string, minLength: 1, maxLength: 160 }
                 estado: { type: string, enum: [inactivo], default: inactivo }
       responses:
@@ -1621,6 +1621,34 @@ paths:
       responses:
         "200": { description: Preflight sin envío; devuelve recuentos y compuertas }
         "400": { description: "campana_invalida, canal_incorrecto, plantilla_no_aprobada, variables_no_permitidas, audiencia_requerida o plantilla_requerida" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: "campana_inexistente o audiencia_inexistente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/meta-ads/preflight:
+    post:
+      tags: [mensajeria]
+      summary: Validar compuertas de remarketing en Meta Ads sin gasto ni envío
+      description: |
+        Comprueba campaña de Meta Ads, plantilla aprobada cuando existe, variables permitidas,
+        audiencia con RLS, opt_in vigente, opt_out y teléfono. Solo devuelve recuentos: no crea
+        audiencias en Meta, no activa presupuesto, no llama a la API y no escribe envíos.
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [campana_id]
+              properties:
+                campana_id: { type: string, format: uuid }
+                plantilla_id: { type: string, format: uuid, nullable: true }
+                audiencia_id: { type: string, format: uuid, nullable: true }
+      responses:
+        "200": { description: "Preflight sin gasto; envios_habilitados=false y gasto_habilitado=false" }
+        "400": { description: "campana_invalida, canal_incorrecto, plantilla_no_aprobada, variables_no_permitidas, audiencia_requerida, plantilla_requerida o secreto_no_aceptado" }
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "404": { description: "campana_inexistente o audiencia_inexistente" }

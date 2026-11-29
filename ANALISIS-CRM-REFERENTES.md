@@ -3278,5 +3278,28 @@ lista las 3 rutas nuevas. Sin credencial, las 3 rutas responden 401 `token_inval
 **NO VERIFICADO**: no existe la cuenta de WhatsApp Business, no se cargaron secretos y no se
 ejercitaron endpoints autenticados contra datos reales. Cloudflare Access continúa sin configurar.
 
+### V.38 · Segundo canal: Meta Ads sin gasto ni secretos
+
+**declarado por el dueño**: quiere remarketing en Meta Ads además de WhatsApp API. La fase se
+construye sin secretos, sin gasto y sin envíos. Respondió «ok, no lo daré» respecto a los secretos
+en el chat.
+
+**verificado en local**: el registro `POST /api/v1/mensajeria/canales` acepta `whatsapp` y
+`meta_ads`, rechaza claves con forma de secreto y fuerza `estado: "inactivo"`. Se añade
+`POST /api/v1/mensajeria/meta-ads/preflight`, que valida campaña del canal, plantilla aprobada
+cuando existe, variables declaradas, audiencia con RLS, consentimiento vigente, `opt_out` y
+teléfono. Devuelve recuentos sin datos personales, `envios_habilitados:false`,
+`gasto_habilitado:false`, `fase3_requerida:true` y `motivo:"fase_2_sin_gasto"`. No llama a la API
+de Meta, no crea audiencias externas, no activa presupuesto y no escribe `mensajeria_envios`.
+La superficie pasa de 78 a 79 rutas y de 62 a 63 paths en OpenAPI.
+
+**verificado**: `226/226` pruebas (9 nuevas en `test/mensajeria-meta-ads.test.ts`),
+`npm run typecheck`, `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. La versión
+local declarada es `0.8.5-meta-ads-f2`.
+
+**NO VERIFICADO**: no hay deploy autorizado para esta fase, sigue publicada
+`0.8.4-whatsapp-f2`, no existe la cuenta publicitaria, no se cargaron secretos y no se ejercitaron
+endpoints autenticados contra datos reales. Cloudflare Access continúa sin configurar.
+
 
 

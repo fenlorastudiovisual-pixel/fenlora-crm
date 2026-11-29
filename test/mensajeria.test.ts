@@ -68,8 +68,8 @@ function dbConFilas(filas: unknown[]): Database {
 }
 
 describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
-  it("las trece rutas de mensajería existen y ninguna lleva `mensajeria:send`", () => {
-    expect(RUTAS_MENSAJERIA).toHaveLength(13);
+  it("las catorce rutas de mensajería existen y ninguna lleva `mensajeria:send`", () => {
+    expect(RUTAS_MENSAJERIA).toHaveLength(14);
     for (const ruta of RUTAS_MENSAJERIA) {
       expect(ruta.scope).toMatch(/^mensajeria:(read|write)$/);
       expect(ruta.scope).not.toBe("mensajeria:send");
@@ -87,7 +87,11 @@ describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
     // El adaptador de Fase 2 menciona la tabla en un comentario para declarar que no la toca;
     // la comprobación estricta del literal se conserva para el módulo original de Fase 1.
     expect(leer("src/routes/mensajeria.ts")).not.toContain("mensajeria_envios");
-    for (const archivo of ["src/routes/mensajeria.ts", "src/routes/mensajeria-whatsapp.ts"]) {
+    for (const archivo of [
+      "src/routes/mensajeria.ts",
+      "src/routes/mensajeria-whatsapp.ts",
+      "src/routes/mensajeria-meta-ads.ts",
+    ]) {
       const codigo = leer(archivo);
       expect(codigo).not.toContain("mensajeriaEnvios");
       expect(codigo).not.toContain("proveedorId");

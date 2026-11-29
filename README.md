@@ -392,6 +392,18 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
   **NO VERIFICADO**: no hay cuenta de WhatsApp Business, credenciales cargadas ni llamadas
   autenticadas contra datos reales; Cloudflare Access sigue sin configurar.
+- **declarado por el dueño**: quiere ambos canales; construido el segundo, Meta Ads, en modo sin
+  secretos, sin gasto y sin envíos. **verificado en local**: el registro de canales acepta
+  `whatsapp` y `meta_ads`, siempre en `inactivo`, y añade
+  `POST /api/v1/mensajeria/meta-ads/preflight`. El preflight valida campaña de Meta Ads, plantilla
+  aprobada cuando existe, las dos variables permitidas, audiencia con RLS, `opt_in`, `opt_out` y
+  teléfono; devuelve solo recuentos con `envios_habilitados:false`, `gasto_habilitado:false`,
+  `fase3_requerida:true` y `motivo:"fase_2_sin_gasto"`. No crea audiencias en Meta, no activa
+  presupuesto y no escribe `mensajeria_envios`. Superficie: 79 rutas y 63 paths en OpenAPI.
+  **NO VERIFICADO / NO DESPLEGADO**: la versión local queda en `0.8.5-meta-ads-f2` y sigue
+  publicada `0.8.4-whatsapp-f2`; no hay autorización de deploy para esta fase, ni cuenta
+  publicitaria, ni secretos cargados. Local: 226/226 pruebas, `typecheck`, `check:secrets` y
+  `wrangler deploy --dry-run` en verde.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la

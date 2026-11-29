@@ -80,7 +80,8 @@ export type Manejador =
   | "mensajeriaCampanaCrear"
   | "mensajeriaCanalesListar"
   | "mensajeriaCanalRegistrar"
-  | "mensajeriaWhatsappPreflight";
+  | "mensajeriaWhatsappPreflight"
+  | "mensajeriaMetaAdsPreflight";
 
 export type Route = {
   method: Metodo;

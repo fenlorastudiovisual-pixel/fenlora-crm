@@ -76,6 +76,7 @@ import {
   preflightWhatsapp,
   registrarCanal,
 } from "./routes/mensajeria-whatsapp";
+import { preflightMetaAds } from "./routes/mensajeria-meta-ads";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
 import { cambiarEstado, provision } from "./routes/tenancy";
 import { puede } from "./lib/rbac";
@@ -355,7 +356,7 @@ export const ROUTES: readonly Route[] = [
     method: "POST", path: "/api/v1/mensajeria/campanas", scope: "mensajeria:write", manejador: "mensajeriaCampanaCrear",
     recurso: "campanas", accion: "write",
   },
-  // Fase 2 del canal de WhatsApp: registro público y preflight. Sin secretos, sin `mensajeria:send`.
+  // Fase 2 de canales: registro público y preflights. Sin secretos, sin gasto y sin `mensajeria:send`.
   {
     method: "GET", path: "/api/v1/mensajeria/canales", scope: "mensajeria:read", manejador: "mensajeriaCanalesListar",
     recurso: "campanas", accion: "read",
@@ -366,6 +367,10 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "POST", path: "/api/v1/mensajeria/whatsapp/preflight", scope: "mensajeria:read", manejador: "mensajeriaWhatsappPreflight",
+    recurso: "campanas", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/mensajeria/meta-ads/preflight", scope: "mensajeria:read", manejador: "mensajeriaMetaAdsPreflight",
     recurso: "campanas", accion: "read",
   },
   {
@@ -591,6 +596,8 @@ async function despachar(
       return registrarCanal(env, db, request, token!);
     case "mensajeriaWhatsappPreflight":
       return preflightWhatsapp(env, db, request, token!);
+    case "mensajeriaMetaAdsPreflight":
+      return preflightMetaAds(env, db, request, token!);
   }
 }
 

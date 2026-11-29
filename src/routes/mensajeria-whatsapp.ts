@@ -5,7 +5,7 @@ import {
   mensajeriaCanales,
   mensajeriaPlantillas,
 } from "../db/schema";
-import { componentesValidos, resolverAudiencia, texto, uuid } from "./mensajeria";
+import { componentesValidos, esCanal, resolverAudiencia, texto, uuid } from "./mensajeria";
 import { codigoDb, type Database } from "../lib/db";
 import type { Env } from "../lib/env";
 import type { TokenRecord } from "../lib/auth";
@@ -14,7 +14,7 @@ import { conTenant } from "../lib/tenancy";
 
 // Fase 2 del canal de WhatsApp: registrar la referencia pública de la cuenta y validar, sin enviar,
 // que una campaña podría pasar las compuertas. No hay token de API, no hay envíos y no se activa gasto.
-const SECRETO_EN_CLAVE = /token|secret|clave|password|app_secret|phone_number_id/i;
+export const SECRETO_EN_CLAVE = /token|secret|clave|password|app_secret|phone_number_id/i;
 const CANAL = "whatsapp" as const;
 
 function sinTenant<T extends Env>(env: T) {
@@ -61,7 +61,7 @@ export async function registrarCanal(
   if (Object.keys(valor).some((clave) => SECRETO_EN_CLAVE.test(clave))) {
     return readError(env, "secreto_no_aceptado", 400);
   }
-  if (valor.canal !== CANAL) return readError(env, "canal_invalido", 400);
+  if (!esCanal(valor.canal)) return readError(env, "canal_invalido", 400);
   const cuentaRef = texto(valor.cuenta_ref, 160);
   if (!cuentaRef) return readError(env, "cuenta_ref_invalida", 400);
   // Activar un canal sin credenciales cargadas sería un falso verde.
@@ -77,7 +77,7 @@ export async function registrarCanal(
         .insert(mensajeriaCanales)
         .values({
           tenantId: token.tenantId,
-          canal: CANAL,
+          canal: valor.canal,
           cuentaRef,
           estado: "inactivo",
         })
