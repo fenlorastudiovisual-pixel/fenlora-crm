@@ -1,8 +1,10 @@
 # Diseño Fase 1 · Base de datos para mensajería y remarketing
 
-**Estado: PROPUESTA. NO APLICADA.** Este documento es un diseño para tu revisión. No se ha creado
-`migrations/0010_*.sql`, no se ha ejecutado SQL contra Neon y no se ha tocado la base de datos. Nada
-de lo aquí descrito está construido ni verificado en producción.
+**Estado: DISEÑO CONVERTIDO A ARCHIVO. NO APLICADO.** El dueño autorizó crear
+`migrations/0010_mensajeria_base.sql` con este contenido, ajustado al patrón de `0001` y `0009`
+(`drop policy if exists` y GRANTs protegidos por `to_regrole`). **NO se ha ejecutado SQL contra Neon,
+no hay deploy ni secretos cargados, y ninguna tabla nueva existe en producción.** Nada de lo aquí
+descrito está verificado en producción.
 
 ## 1. Contexto
 
@@ -286,9 +288,8 @@ en la Fase 3, después de la prueba con un destinatario.
    proveedor, estado y fecha), no el cuerpo con datos personales.
 5. **declarado**: **no tocar el catálogo de planes** en la Fase 1; se mantiene
    `provisional_no_acordado`. No se cambian planes ni se habla de precios.
-6. **pendiente de confirmación**: quién podrá enviar en la Fase 3. Propuesta por defecto, acorde con
-   el modelo multitenant: **el dueño de cada tenant**, sin extender el permiso a `admin` ni a
-   `vendedor` hasta que lo decidas. El scope `mensajeria:send` no se entrega en la Fase 1.
+6. **declarado**: en la Fase 3 podrá enviar **el dueño de cada tenant**, sin extender el permiso a
+   `admin` ni a `vendedor`. El scope `mensajeria:send` no se entrega en la Fase 1.
 
 ## 8. Alcance posterior declarado
 

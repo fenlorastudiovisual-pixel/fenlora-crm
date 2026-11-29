@@ -358,9 +358,11 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   el otro → panel; Fase 1 solo diseño, sin envíos reales. **verificado**:
   `DISENO-MENSAJERIA-FASE1.md` contiene la propuesta de 9 tablas con `tenant_id` y RLS, disparador
   que exige plantilla aprobada y consentimiento vigente, endpoints sin envío y criterios de
-  aceptación. **NO APLICADO**: no se creó `migrations/0010_*.sql`, no se ejecutó SQL contra Neon y
-  `mensajeria_envios` no existe. Quedan 5 decisiones del dueño sin secretos antes de convertir el
-  diseño en migración; no se ejecutará sin autorización explícita.
+  aceptación. **verificado**: con autorización del dueño se creó el archivo
+   `migrations/0010_mensajeria_base.sql` (9 tablas, RLS, disparador y GRANTs). **NO APLICADO**: no se
+   ejecutó SQL contra Neon ni hubo deploy o secretos, y
+  `mensajeria_envios` no existe en producción.
+  No se aplicará ni desplegará sin autorización explícita.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la
@@ -369,8 +371,8 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   segmentación por nicho. Visión registrada, no capacidad entregada.
 - **declarado por el dueño**, decisiones de Fase 1: cuentas **por crear** (sin secretos en Fase 1);
   variables de plantilla = **nombre del cliente y nombre del negocio**; auditoría guarda **solo la
-  referencia del mensaje**; **no tocar planes** ni hablar de precios. Queda pendiente confirmar quién
-  podrá enviar en Fase 3; propuesta por defecto: el dueño de cada tenant.
+  referencia del mensaje**; **no tocar planes** ni hablar de precios.
+  En Fase 3 podrá enviar el dueño de cada tenant, sin extender a `admin` ni a `vendedor`; el scope de envío no se entrega en Fase 1.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del

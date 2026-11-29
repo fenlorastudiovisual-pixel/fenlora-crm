@@ -3143,9 +3143,9 @@ rechaza envíos con plantilla no aprobada o contacto en `opt_out`; seis endpoint
 criterios de aceptación. Reutiliza la idempotencia por tenant y los contadores en Neon de la
 migración `0002`, sin alterar `rate_limits`. El scope `mensajeria:send` queda fuera de Fase 1.
 
-**NO APLICADO**: no se creó `migrations/0010_*.sql`, no se ejecutó SQL contra Neon, no hay secretos
-cargados y no existe la tabla `mensajeria_envios`. La migración solo se convertirá en archivo y se
-ejecutará con autorización explícita del dueño. Faltan 5 decisiones sin secretos: referencia pública
+**NO APLICADO**: no se ejecutó SQL contra Neon, no hay secretos
+cargados y no existe la tabla `mensajeria_envios`. El archivo se creó después con autorización y solo
+se ejecutará con autorización explícita. Las decisiones sin secretos quedan en V.33: referencia pública
 de las cuentas, quién podrá enviar en Fase 3, variables permitidas de plantilla, si el cuerpo se
 guarda en auditoría y si `mensajeria_whatsapp` en plan `inicio` basta. No se cambian planes ni se
 habla de precios sin decisión del dueño.
@@ -3173,15 +3173,33 @@ tenant real es uno solo (`502c83d8-…`) y que el diseño no crea cuentas ni sec
 **NO CONSTRUIDO / NO VERIFICADO**: alta automática de nuevos tenants, aprovisionamiento de números
 de WhatsApp y cuentas de Ads por cliente, segmentación por nicho y CRM de soporte. Se registra como
 visión de producto, no como capacidad entregada. No se promete replicación de clientes sin diseño y
-autorización separados.
+autorizaciones separadas.
 
-**pendiente de confirmación**: quién podrá enviar en la Fase 3. Propuesta por defecto acorde al
-modelo multitenant: **el dueño de cada tenant**; sin extender a `admin` ni `vendedor`. El scope
-`mensajeria:send` no se entrega en la Fase 1. No se repitió la pregunta de precio ni la de roles de
-administración global.
+**declarado**: en la Fase 3 podrá enviar **el dueño de cada tenant**; sin extender a `admin` ni a
+`vendedor`. El scope `mensajeria:send` no se entrega en la Fase 1. No se repitió la pregunta de
+precio ni la de roles de administración global.
 
-**NO VERIFICADO**: la migración `0010` sigue sin crearse ni aplicarse; se requiere autorización
-explícita para convertir el diseño en archivo y otra autorización para ejecutarlo.
+**NO VERIFICADO**: la migración `0010` seguía sin crearse al cierre de V.33. V.34 registra su
+creación; sigue sin aplicarse.
+
+### V.34 · Archivo de migración 0010 creado, NO aplicado
+
+**declarado por el dueño**: «Sí, crearla» al preguntar si autorizaba convertir el diseño en
+`migrations/0010_mensajeria_base.sql`, aclarando que no se ejecutaría contra Neon ni habría deploy.
+
+**verificado**: el archivo `migrations/0010_mensajeria_base.sql` existe en el repositorio. Contiene
+9 `create table if not exists`, índices, la función `crm_validar_envio_mensajeria()` con disparador
+`before insert or update` sobre `mensajeria_envios`, un bloque RLS con cuatro políticas por tabla
+usando `nullif(current_setting('app.tenant_id', true), '')::uuid` y un bloque de GRANTs protegido por
+`to_regrole('crm_app')`. Se ajustó el diseño al patrón de `0001` (`drop policy if exists`) y `0009`
+(GRANTs condicionados). Comprobación estática: 9 tablas, 1 `begin`, 1 `commit`, 3 bloques
+dollar-quote balanceados. `check:secrets` en verde: ni cadenas de conexión, ni llave maestra, ni
+tokens.
+
+**NO APLICADO / NO VERIFICADO**: no se ejecutó SQL contra Neon, no hubo deploy, no se cargaron
+secretos y `mensajeria_envios` no existe en producción. No se ha comprobado la sintaxis con un motor
+Postgres real (no hay motor local disponible aquí). Hace falta autorización explícita del dueño para
+ejecutar la migración; otra decisión separada sería necesaria para publicar endpoints.
 
 
 
