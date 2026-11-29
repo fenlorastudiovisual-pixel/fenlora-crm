@@ -2,6 +2,8 @@
 # No crea tenants, no rota secretos y no muestra la clave: solo la deja en el portapapeles.
 # El tenant y el usuario se resuelven desde la base; se prueban las firmas guardadas en el historial.
 
+param([switch]$Rotar)
+
 $ErrorActionPreference = "Stop"
 
 $raiz = Split-Path -Parent $PSScriptRoot
@@ -46,7 +48,25 @@ foreach ($linea in $todas) {
     }
 }
 if ($urls.Count -eq 0) { throw "No hay cadena de base valida en el historial." }
-if ($peppers.Count -eq 0) { throw "No hay firma de clave guardada en el historial." }
+if ($Rotar) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $pepperNuevo = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
+
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $salidaPut = $pepperNuevo | & npx wrangler secret put TOKEN_PEPPER 2>&1
+    $codigoPut = $LASTEXITCODE
+    $ErrorActionPreference = $anterior
+    if ($codigoPut -ne 0) {
+        ($salidaPut | Out-String) | Write-Host
+        throw "No se pudo subir la firma nueva (codigo $codigoPut). No se emitio ninguna clave."
+    }
+    Write-Host "OK · firma nueva subida al Worker (valor no mostrado). Las claves anteriores dejan de servir."
+    $peppers = @($pepperNuevo)
+} elseif ($peppers.Count -eq 0) {
+    throw "No hay firma de clave guardada en el historial."
+}
 
 $url = $null
 $tenantId = $null
@@ -93,18 +113,25 @@ try {
         }
 
         $rutas = @("/api/v1/embudos", "/api/v1/negocios?limite=1", "/api/v1/contactos?limite=1")
+        $maxIntentos = if ($Rotar) { 5 } else { 1 }
         $detalle = @()
-        $valida = $true
-        foreach ($ruta in $rutas) {
-            $estado = -1
-            try {
-                $respuesta = Invoke-WebRequest -Uri ($api + $ruta) -Headers @{ Authorization = "Bearer $clave" } -UseBasicParsing -TimeoutSec 25
-                $estado = [int]$respuesta.StatusCode
-            } catch {
-                if ($_.Exception.Response) { $estado = [int]$_.Exception.Response.StatusCode.value__ }
+        $valida = $false
+        for ($intento = 1; $intento -le $maxIntentos; $intento++) {
+            $detalle = @()
+            $valida = $true
+            foreach ($ruta in $rutas) {
+                $estado = -1
+                try {
+                    $respuesta = Invoke-WebRequest -Uri ($api + $ruta) -Headers @{ Authorization = "Bearer $clave" } -UseBasicParsing -TimeoutSec 25
+                    $estado = [int]$respuesta.StatusCode
+                } catch {
+                    if ($_.Exception.Response) { $estado = [int]$_.Exception.Response.StatusCode.value__ }
+                }
+                $detalle += "$ruta=$estado"
+                if ($estado -ne 200) { $valida = $false }
             }
-            $detalle += "$ruta=$estado"
-            if ($estado -ne 200) { $valida = $false }
+            if ($valida) { break }
+            if ($intento -lt $maxIntentos) { Start-Sleep -Seconds 2 }
         }
 
         if ($valida) {

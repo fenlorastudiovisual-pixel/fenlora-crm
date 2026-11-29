@@ -2817,5 +2817,38 @@ negocio o marca Ver cerrados». Una prueba nueva exige ese texto y prohíbe `cre
 **NO VERIFICADO**: que el dueño haya creado ya un negocio real desde la web; el conteo en Neon sigue
 en `0` hasta que lo haga.
 
+### V.22 · CRM de ventas con clientes, y aclarándole al dueño qué se está construyendo
+
+**declarado por el dueño**: «no sé qué es lo que vas a construir», y describió lo que necesita: CRM de
+ventas, conexión con un ERP para saber qué productos hay, WhatsApp que converse y venda con ese
+catálogo, bot de texto/llamadas y CRM de soporte para servicios. Respondí en lenguaje de producto, sin
+jargon: lo que hay hoy es el cimiento (base, permisos y tablero), no la casa. Eligió terminar ventas
+primero. El alcance de esta entrega es **solo ventas**: ERP, WhatsApp, IA y soporte quedan
+**NO VERIFICADOS** y sin construir; las tablas `tickets` y `mensajes` existen en la base desde la
+migración inicial, pero no tienen pantalla ni flujo operativo.
+
+**verificado**: `+ Nuevo cliente` crea contactos con nombre, teléfono y correo mediante `POST
+/api/v1/contactos`; la pantalla lista los clientes del tenant y el modal de negocio permite elegir
+cuál se asocia, enviando `contacto_id`. `listarNegocios` hace `leftJoin` con `contactos` y devuelve
+`contacto_id` y `contacto_nombre`, que se muestran en la tarjeta. `170/170` pruebas en 15 archivos
+(dos nuevas), `typecheck` limpio, `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: `npm run deploy` publicó
+`2cf0224c-7852-4ff4-9086-653e25bcf426` (`APP_VERSION=0.7.0-ui`). `GET /app` respondió `200` y
+`Cache-Control: no-store`, con `+ Nuevo cliente`, `id="clientes"`, el chip `Clientes` y «Sin clientes
+todavía» en el HTML; `GET /api/health` devolvió `ok:true` y `version:"0.7.0-ui"`.
+
+**verificado**: la clave anterior solo tenía scopes de negocios, por lo que la pantalla nueva no
+podía leer clientes. `scripts/token-ventas.ps1` sin `-Rotar` falló con `401` en los tres endpointos:
+wrangler 4.156.2 no ofrece `secret get`, así que la firma vigente no se podía recuperar sin mostrarla.
+Con la rotación de `TOKEN_PEPPER` ya autorizada, `-Rotar` generó y subió una firma nueva sin imprimirla,
+resolvió `tenant` y `user` desde la base sin crear nada, emitió la clave con scopes de negocios y
+clientes y la validó con `200` en `/api/v1/embudos`, `/api/v1/negocios` y `/api/v1/contactos`. La clave
+quedó en el portapapeles; las anteriores quedaron invalidadas.
+
+**NO VERIFICADO**: que el dueño haya pegado la clave nueva y creado un cliente y un negocio reales;
+que el botón `+ Nuevo cliente` funcione de punta a punta en su navegador; ERP, WhatsApp, IA, bot de
+voz y soporte siguen sin construirse.
+
 
 
