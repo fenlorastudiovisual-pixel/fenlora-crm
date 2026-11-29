@@ -2926,5 +2926,33 @@ que ya haya creado un cliente real con la clave nueva. La causa se diagnosticó 
 comportamiento del navegador, no por lectura del valor inválido. ERP, WhatsApp, IA, bots y soporte
 siguen sin construirse.
 
+### V.25 · La clave se recuerda: dejar de pedirla en cada visita
+
+**declarado por el dueño**: «¿pero para qué necesito el token? ¿cada vez necesito poner eso??». Se le
+explicó en lenguaje de negocio: es la llave que identifica al tenant `FENLORA VISUAL STUDIO` y al
+usuario ante la API; sin ella cualquier visitante de la dirección podría ver y modificar clientes.
+No es una contraseña nueva que se le pida por gusto, sino la credencial que ya se había emitido.
+
+**verificado**: el tablero pasó de `sessionStorage` (se borra al cerrar la pestaña) a `localStorage`
+(permanece en ese navegador). `claveGuardada = localStorage.getItem("fenlora_token") ||
+sessionStorage.getItem("fenlora_token") || ""` traspasa sola la clave de la versión anterior;
+`cargar()` escribe en `localStorage`, limpia la copia vieja en `sessionStorage` y, si hay clave,
+`if (estado.token) void cargar()` carga el tablero sin que el dueño toque nada. `olvidarToken()`
+borra ambas copias y lo usan `Borrar clave`, `Salir` y el manejo de `token_invalido`. El aviso
+visible dice «La clave se guarda en este navegador y el tablero carga solo al abrirlo. No vuelvas a
+pegarla». `173/173` pruebas en 15 archivos, `typecheck` limpio, `check:secrets` en verde y
+`wrangler deploy --dry-run` sin avisos. No se rotó la firma en esta entrega: la clave del
+portapapeles sigue siendo la vigente.
+
+**verificado en producción**: commit `3db1dae`, deploy
+`78207348-7f7a-4142-bb11-d5f547d572ff` (`APP_VERSION=0.7.3-ui`). `GET /app` respondió `200` con
+`Cache-Control: no-store` y sirve `No vuelvas a pegarla`, `localStorage.getItem("fenlora_token")`,
+`if (estado.token) void cargar();`, `id="borrarToken"` e `Indicativo del país`. `GET /api/health`
+devolvió `ok:true` y `version:"0.7.3-ui"`.
+
+**NO VERIFICADO**: que el dueño haya cerrado y reabierto el navegador y comprobado que no vuelve a
+pedirle la clave; que ya haya creado un cliente real. ERP, WhatsApp, IA, bots y soporte siguen sin
+construirse.
+
 
 

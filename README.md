@@ -299,6 +299,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   servidor responde `token_invalido` y muestra cómo generar una nueva; el `404` de `favicon.ico` se
   silencia con un icono en línea. **NO VERIFICADO**: cuál fue exactamente el texto pegado ni que el
   dueño ya haya creado un cliente con la clave nueva.
+- **declarado por el dueño**: «¿para qué necesito el token? ¿cada vez necesito poner eso?».
+  **verificado**: la clave ahora se guarda en `localStorage` del navegador (antes solo en la pestaña),
+  se traspasa automáticamente la clave de la versión anterior si existía en `sessionStorage`, y el
+  tablero se carga solo al abrir la página cuando hay clave guardada. El aviso dice «No vuelvas a
+  pegarla» y `Salir` sigue borrándola. El token es la credencial que identifica al tenant y al usuario
+  ante la API: sin ella cualquier visitante podría operar el CRM. **NO VERIFICADO**: que el dueño haya
+  comprobado en su navegador que no tiene que volver a pegarla tras cerrar y reabrir.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -378,15 +385,17 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `8f75a649-b2f1-4c90-9532-da08d95a1c7d`, `APP_VERSION`
-   `0.7.2-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
+   autorización del dueño. Versión actual: `78207348-7f7a-4142-bb11-d5f547d572ff`, `APP_VERSION`
+   `0.7.3-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
    indicativos de país desplegables, moneda por país, visualización del cliente y su teléfono en cada
-   negocio, botón `Borrar clave`, limpieza automática al recibir `token_invalido` y **sin modo
-   ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con `id="borrarToken"`,
-   `Borrar clave`, `La clave no sirve y la borré de este navegador`, `Indicativo del país`,
-   `País de la venta / moneda`, `+ Nuevo negocio` y `+ Nuevo cliente` presentes, sin `demo` ni
-   `ejemplo`; `GET /api/health` devolvió `ok:true` y `version:"0.7.2-ui"`. Versiones anteriores:
-   `48e3a773-…` (`0.7.1-ui`), `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
+   negocio, clave recordada en el navegador con carga automática, botón `Borrar clave`, limpieza al
+   recibir `token_invalido` y **sin modo ejemplo**. `GET /app` respondió `200` y
+   `Cache-Control: no-store`, con `No vuelvas a pegarla`, `localStorage.getItem("fenlora_token")`,
+   `if (estado.token) void cargar();`, `id="borrarToken"`, `Indicativo del país`, `+ Nuevo negocio` y
+   `+ Nuevo cliente` presentes, sin `demo` ni `ejemplo`; `GET /api/health` devolvió `ok:true` y
+   `version:"0.7.3-ui"`. Versiones anteriores:
+   `8f75a649-…` (`0.7.2-ui`), `48e3a773-…` (`0.7.1-ui`), `2cf0224c-…` (`0.7.0-ui`),
+   `9c456b4d-…` (`0.6.2-ui`),
    `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
    `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
    `b8c8dcf5-…`.
