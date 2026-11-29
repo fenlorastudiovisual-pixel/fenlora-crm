@@ -230,12 +230,19 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `version:"0.5.1-ui"` y `db_latency_ms:246` medido en esa llamada. La página se abrió en el navegador
   sin errores de consola: el resumen del modo ejemplo muestra `$ 75.500 COP` y `$ 37.900 COP`, con el
   aviso explícito de datos inventados. No se pegó ningún token en el chat ni en el repo.
-- **NO VERIFICADO**: tablero con datos reales del tenant (requiere que el dueño pegue su token en la
-  pantalla). Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker
-  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. No se
-  comprobó por separado la cadena de las filas preexistentes al backfill, la entrega real a un
-  endpoint de webhook, la latencia de arrastre, la carga del tablero con datos reales ni la capacidad
-  de negocios.
+- **declarado por el dueño**: tablero cargado con datos reales del tenant piloto el 2026-11-28, sin
+  pegar la clave en el chat. Mostró 3 negocios etiquetados `(FICTICIO)` repartidos en 4 etapas, con
+  total `$ 5.450.000 COP` y ponderado `$ 2.110.000 COP`; ambas cifras cuadran aritméticamente con los
+  valores y probabilidades de etapa (20% / 40% / 60%). La clave se emitió con
+  `scripts/token-tablero.ps1 -Piloto` y se validó contra la API con `HTTP 200`; ese mismo comando creó
+  el piloto con `scripts/crear-piloto.mjs` y rotó `TOKEN_PEPPER` en el Worker con autorización del
+  dueño (valor nunca mostrado ni guardado en el repo).
+- **NO VERIFICADO**: las operaciones de escritura del tablero (mover, ganar, perder y reabrir) con
+  datos reales: solo se ejercitó la lectura. Tampoco se ejecutó el SQL contra un motor local (no hay
+  Postgres ni daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la
+  salida del dueño. Siguen sin comprobarse por separado la cadena de las filas preexistentes al
+  backfill, la entrega real a un endpoint de webhook, la latencia de arrastre y la capacidad de
+  negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 

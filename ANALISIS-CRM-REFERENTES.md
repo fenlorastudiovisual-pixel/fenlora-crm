@@ -2699,8 +2699,24 @@ avisos. La vista previa del archivo se abrió en el Review pane.
 La URL se abrió en el navegador sin errores de consola y el resumen del modo ejemplo mostró
 `$ 75.500 COP` y `$ 37.900 COP`, marcados como datos inventados. El token no se escribió en el chat.
 
-**NO VERIFICADO**: el tablero con datos reales del tenant, que exige pegar el token en la pantalla.
-Tampoco se midió arrastre, carga del tablero con datos reales ni capacidad.
+### V.17 · Tablero operativo con piloto ficticio
+
+**declarado por el dueño**: el 2026-11-28 pegó la clave en la pantalla y el tablero cargó 3 negocios
+reales de un tenant piloto, etiquetados `(FICTICIO)`, en 4 etapas (`Nuevo`, `Calificado`, `Propuesta`
+y `Negociación`). El resumen mostró `3` negocios abiertos, `$ 5.450.000 COP` de valor total y
+`$ 2.110.000 COP` de valor ponderado. Ambas cifras cuadran aritméticamente con los tres valores
+(1.200.000, 3.400.000 y 850.000) y las probabilidades de etapa (20%, 40% y 60%), con la fórmula
+declarada `(valor × probabilidad + 50) / 100`; la cuarta columna quedó vacía, coherente con 3 negocios.
+
+**verificado**: la clave de usuario se emitió con `scripts/token-tablero.ps1 -Piloto` y respondió
+`HTTP 200` en `GET /api/v1/embudos`. El mismo comando creó el piloto con `scripts/crear-piloto.mjs`
+(1 tenant, 1 usuario, 1 embudo, 4 etapas y 3 negocios ficticios) y rotó `TOKEN_PEPPER` en el Worker
+con autorización expresa del dueño. El valor del pepper y la clave nunca se mostraron ni se guardaron
+en el repositorio. La causa del fallo previo de PowerShell 5.1 quedó verificada y corregida: la
+variable local `$piloto` colisionaba, por ser case-insensitive, con el parámetro `[switch]$Piloto`.
+
+**NO VERIFICADO**: las operaciones de escritura del tablero (mover, ganar, perder y reabrir) con datos
+reales; solo se ejercitó la lectura. Tampoco se midió arrastre ni capacidad.
 
 
 
