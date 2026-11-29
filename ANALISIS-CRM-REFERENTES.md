@@ -3113,8 +3113,9 @@ remarketing y «plantillas personlizadas de meta aprobadas para envios de mensaj
 así». Se registra como requerimiento de negocio, **NO VERIFICADO y NO CONSTRUIDO**: en el código no
 existe integración con Meta Ads ni con WhatsApp Business Cloud API, no hay gestor de plantillas, no
 hay envíos masivos, no hay segmentación para remarketing y no se ha definido qué cuenta de Meta se
-usaría. No se asume que «aprobadas por Meta» significa WhatsApp HSM ni que el remarketing sea Meta
-Ads: hace falta que el dueño lo precisione. No se publican tarifas de Meta en COP ni se convierten
+usaría. **precisado por el dueño** al preguntarle: «ambos, con whatsapp api» — remarketing en Meta Ads y
+envíos masivos por WhatsApp API con plantillas aprobadas. Sigue sin definirse qué cuenta de Meta se
+usaría ni el alcance de cada fase. No se publican tarifas de Meta en COP ni se convierten
 USD/INR/GBP/EUR a COP sin fuente verificada; la moneda solo etiqueta.
 
 **NO VERIFICADO**: Cloudflare Access sigue sin configurarse; ERP/productos, WhatsApp, IA

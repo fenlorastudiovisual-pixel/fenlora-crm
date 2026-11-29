@@ -351,8 +351,9 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **declarado por el dueño**: quiere que el CRM cubra lo que hace `crmbybluee`: **remarketing** y
   envíos masivos con plantillas personalizadas aprobadas por Meta. **NO VERIFICADO / NO CONSTRUIDO**:
   hoy no hay integración con Meta Ads ni con WhatsApp Business, no hay plantillas, no hay envíos
-  masivos y no están definidos el canal, el alcance ni los requisitos de cuenta. No se inventan
-  tarifas ni conversiones de moneda.
+  masivos y no están definidos el alcance ni los requisitos de cuenta. **precisado por el dueño**:
+  quiere **ambos** canales —remarketing en Meta Ads y mensajería masiva con WhatsApp API usando
+  plantillas aprobadas—. No se inventan tarifas ni conversiones de moneda.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
