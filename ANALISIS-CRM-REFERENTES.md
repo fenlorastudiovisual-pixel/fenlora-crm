@@ -2791,5 +2791,31 @@ y dice «Este tablero muestra únicamente datos reales de tu tenant». `GET /api
 **NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
 etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
 
+### V.21 · Aviso de tablero vacío corregido
+
+**declarado por el dueño**: pegó el texto que veía en pantalla: «El tenant no tiene negocios
+abiertos. Prueba con Ver cerrados o crea uno desde la API», junto con `Negocios abiertos 0` y las
+cuatro etapas en `0`. El aviso era correcto en el fondo pero desactualizado: ya existía el botón
+`+ Nuevo negocio`.
+
+**verificado en Neon (solo lectura)**: `scripts/contar-negocios.mjs` consultó sin imprimir secretos y
+devolvió `TENANT_REAL tenant=502c83d8-303d-453b-8165-13524fd8fee6 negocios=0 etapas=4`. El primer
+intento terminó con un error de cierre del proceso de Node; se cambió `process.exit(0)` por
+`process.exitCode` y la segunda ejecución terminó con código `0`. No se creó ningún negocio.
+
+**verificado**: el aviso ahora dice «El tenant no tiene negocios abiertos. Crea uno con + Nuevo
+negocio o marca Ver cerrados». Una prueba nueva exige ese texto y prohíbe `crea uno desde la API`.
+`168/168` pruebas en 15 archivos, `typecheck` limpio, `check:secrets` en verde y
+`wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: `npm run deploy` publicó
+`9c456b4d-d4c6-4820-bf04-2a2bc1360e63` (`APP_VERSION=0.6.2-ui`). `GET /app` respondió `200` con
+`Cache-Control: no-store`; el HTML servido contiene el texto nuevo y `+ Nuevo negocio`, y no contiene
+`crea uno desde la API`, `demo` ni `ejemplo`. `GET /api/health` devolvió `ok:true` y
+`version:"0.6.2-ui"`.
+
+**NO VERIFICADO**: que el dueño haya creado ya un negocio real desde la web; el conteo en Neon sigue
+en `0` hasta que lo haga.
+
 
 

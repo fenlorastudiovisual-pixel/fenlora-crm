@@ -221,7 +221,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   el token se pega en la pantalla y vive solo en `sessionStorage`. Habla con los endpoints ya
   verificados (`/api/v1/embudos`, `/api/v1/negocios`, alta, mover, ganar, perder y reabrir). Su primera
   versión incluía un modo ejemplo con datos inventados; **eliminado en `0.6.1-ui`** a petición del
-  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **167/167 en 15 archivos** y
+  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **168/168 en 15 archivos** y
   `wrangler deploy --dry-run` sin avisos.
 - **verificado**: despliegue del tablero con autorización del dueño. `npm run deploy` publicó primero
   `a155a6d8-a9c3-4903-92e8-e8464e91d384` (`APP_VERSION=0.5.0-ui`) y, tras corregir el sufijo COP,
@@ -263,10 +263,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   no decisiones de negocio. El piloto ficticio sigue intacto y requiere su propia clave.
 - **verificado**: alta de negocios desde la interfaz. El botón `+ Nuevo negocio` abre un modal con
   título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos; la interfaz lo convierte a
-  centavos con `Math.round(pesos * 100)` y llama `POST /api/v1/negocios`, luego recarga. El modo
-  ejemplo bloquea la acción. `166/166` pruebas en 15 archivos, `typecheck` limpio, `check:secrets` en
-  verde y `wrangler deploy --dry-run` sin avisos. **NO VERIFICADO**: el alta ejecutada con datos reales
-  desde la web; lo verificado es el código y el despliegue.
+  centavos con `Math.round(pesos * 100)` y llama `POST /api/v1/negocios`, luego recarga. No hay modo
+  ejemplo: sin token no se opera. `168/168` pruebas en 15 archivos, `typecheck` limpio,
+  `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos. **NO VERIFICADO**: el alta
+  ejecutada con datos reales desde la web; lo verificado es el código y el despliegue.
+- **verificado en Neon (solo lectura)**: `node scripts/contar-negocios.mjs` consultó el tenant real
+  `502c83d8-303d-453b-8165-13524fd8fee6` cuando el dueño reportó el aviso de tablero vacío:
+  `negocios=0 etapas=4`. El script lee la cadena del historial local sin imprimirla.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
@@ -346,13 +349,15 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `e97ae406-7930-4572-bbd5-9ea6b328e49e`, `APP_VERSION`
-   `0.6.1-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, el alta de negocios desde la
-   interfaz y **sin modo ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con
-   `+ Nuevo negocio` presente y sin las cadenas `demo` ni `ejemplo` en el HTML; `GET /api/health`
-   devolvió `ok:true` y `version:"0.6.1-ui"`. Versiones anteriores: `fa119a76-…` (`0.6.0-ui`),
-   `975cb861-…` (`0.5.1-ui`), `a155a6d8-…` (`0.5.0-ui`),
-   `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y `b8c8dcf5-…`.
+   autorización del dueño. Versión actual: `9c456b4d-d4c6-4820-bf04-2a2bc1360e63`, `APP_VERSION`
+   `0.6.2-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, el alta de negocios desde la
+   interfaz y **sin modo ejemplo**. El aviso de tablero vacío invita a crear con `+ Nuevo negocio` y ya
+   no menciona la API. `GET /app` respondió `200` y `Cache-Control: no-store`, con el texto nuevo,
+   `+ Nuevo negocio` presente, sin `crea uno desde la API` y sin las cadenas `demo` ni `ejemplo`;
+   `GET /api/health` devolvió `ok:true` y `version:"0.6.2-ui"`. Versiones anteriores:
+   `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
+   `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
+   `b8c8dcf5-…`.
 
 9. **Comprobación posterior** al deploy: `health`, el `401` sin token en rutas nuevas, los esquemas
    `deal.won`/`deal.lost` (`200`) y un tipo inexistente (`404`) ya están verificados. El `200` con
