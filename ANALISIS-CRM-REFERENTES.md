@@ -3182,7 +3182,7 @@ precio ni la de roles de administración global.
 **NO VERIFICADO**: la migración `0010` seguía sin crearse al cierre de V.33. V.34 registra su
 creación; sigue sin aplicarse.
 
-### V.34 · Archivo de migración 0010 creado, NO aplicado
+### V.34 · Archivo de migración 0010 creado
 
 **declarado por el dueño**: «Sí, crearla» al preguntar si autorizaba convertir el diseño en
 `migrations/0010_mensajeria_base.sql`, aclarando que no se ejecutaría contra Neon ni habría deploy.
@@ -3192,14 +3192,38 @@ creación; sigue sin aplicarse.
 `before insert or update` sobre `mensajeria_envios`, un bloque RLS con cuatro políticas por tabla
 usando `nullif(current_setting('app.tenant_id', true), '')::uuid` y un bloque de GRANTs protegido por
 `to_regrole('crm_app')`. Se ajustó el diseño al patrón de `0001` (`drop policy if exists`) y `0009`
-(GRANTs condicionados). Comprobación estática: 9 tablas, 1 `begin`, 1 `commit`, 3 bloques
-dollar-quote balanceados. `check:secrets` en verde: ni cadenas de conexión, ni llave maestra, ni
-tokens.
+(GRANTs condicionados). Comprobación estática: 9 tablas y 3 bloques dollar-quote balanceados.
+`check:secrets` en verde: ni cadenas de conexión, ni llave maestra, ni tokens.
 
-**NO APLICADO / NO VERIFICADO**: no se ejecutó SQL contra Neon, no hubo deploy, no se cargaron
-secretos y `mensajeria_envios` no existe en producción. No se ha comprobado la sintaxis con un motor
-Postgres real (no hay motor local disponible aquí). Hace falta autorización explícita del dueño para
-ejecutar la migración; otra decisión separada sería necesaria para publicar endpoints.
+**Ajuste antes de aplicar**: `scripts/migrate.mjs` ya envuelve cada migración en
+`sql.transaction([...])`, y ninguna otra migración lleva `begin;`/`commit;`. Los del archivo 0010 se
+retiraron: un `commit;` interno habría cerrado la transacción del runner antes del insert en
+`crm_migrations`. Tras el ajuste, `splitStatements` devuelve 20 sentencias, 0 `begin` y 0 `commit`.
+
+**NO APLICADO en ese momento**: no se ejecutó SQL contra Neon ni hubo deploy. V.35 registra la
+aplicación autorizada y verificada.
+
+### V.35 · Migración 0010 aplicada y verificada
+
+**declarado por el dueño**: «sigue con la migracion», después de que se le indicara que el siguiente
+paso era aplicarla con autorización explícita. Se interpretó como autorización para ejecutar la
+migración, **no** para desplegar ni cargar secretos.
+
+**verificado**: `scripts/migrate-con-historial.ps1 -Script scripts\migrate.mjs` resolvió la cadena de
+administrador desde el historial local sin mostrarla y confirmó:
+`aplicada 0010_mensajeria_base · 20 sentencias en una transaccion`, `11 archivos leidos, 1 aplicadas
+en esta corrida`. Las migraciones `0000` a `0009` figuraban como ya aplicadas; no se reejecutaron.
+
+**verificado**: `scripts/verificar-mensajeria-db.mjs` (solo lectura, sin secretos ni datos de
+contacto) devolvió `VERIFICACION_MENSAJERIA_OK` con `TABLAS_ESPERADAS=9 TABLAS_PRESENTES=9
+FALTAN=ninguna`, `RLS_ACTIVO=9/9 SIN_RLS=ninguna`, 4 políticas en cada una de las 9 tablas,
+`DISPARADOR=1 FUNCION=1`, `GRANTS_CRM_APP=9/9 INCOMPLETOS=ninguno`,
+`MIGRACION_REGISTRADA=true`, `MENSAJERIA_ENVIOS_FILAS=0` y `COLUMNAS_SENSIBLES=0`. `node --check`
+y `check:secrets` en verde.
+
+**NO VERIFICADO**: el disparador se comprobó como objeto (`DISPARADOR=1`), no se ejercitó con filas
+de prueba: no se insertaron contactos, plantillas ni envíos. Tampoco hay endpoints, envíos reales,
+secretos ni deploy. La sintaxis quedó comprobada por el motor Postgres real al aplicarse en Neon.
 
 
 

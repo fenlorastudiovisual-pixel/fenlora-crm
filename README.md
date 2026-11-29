@@ -359,10 +359,13 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `DISENO-MENSAJERIA-FASE1.md` contiene la propuesta de 9 tablas con `tenant_id` y RLS, disparador
   que exige plantilla aprobada y consentimiento vigente, endpoints sin envío y criterios de
   aceptación. **verificado**: con autorización del dueño se creó el archivo
-   `migrations/0010_mensajeria_base.sql` (9 tablas, RLS, disparador y GRANTs). **NO APLICADO**: no se
-   ejecutó SQL contra Neon ni hubo deploy o secretos, y
-  `mensajeria_envios` no existe en producción.
-  No se aplicará ni desplegará sin autorización explícita.
+   `migrations/0010_mensajeria_base.sql` (9 tablas, RLS, disparador y GRANTs). **verificado**:
+   aplicada con autorización del dueño: 20 sentencias en una transacción y
+   `VERIFICACION_MENSAJERIA_OK`:
+  9/9 tablas presentes, 9/9 con RLS, 4 políticas por tabla, disparador y función presentes, 9/9
+   GRANTs a `crm_app`, migración registrada y 0 filas en `mensajeria_envios`.
+  **NO VERIFICADO**: no hay endpoints ni envíos; el disparador se comprobó como objeto, no se ejecutó
+   con datos de prueba. No hubo deploy ni secretos cargados.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la

@@ -1,10 +1,12 @@
 # Diseño Fase 1 · Base de datos para mensajería y remarketing
 
-**Estado: DISEÑO CONVERTIDO A ARCHIVO. NO APLICADO.** El dueño autorizó crear
-`migrations/0010_mensajeria_base.sql` con este contenido, ajustado al patrón de `0001` y `0009`
-(`drop policy if exists` y GRANTs protegidos por `to_regrole`). **NO se ha ejecutado SQL contra Neon,
-no hay deploy ni secretos cargados, y ninguna tabla nueva existe en producción.** Nada de lo aquí
-descrito está verificado en producción.
+**Estado: MIGRACIÓN APLICADA EN NEON. SIN ENDPOINTS NI ENVÍOS.** El dueño autorizó crear
+`migrations/0010_mensajeria_base.sql`, ajustado al patrón de `0001` y `0009` (`drop policy if exists`
+y GRANTs protegidos por `to_regrole`), y después autorizó aplicarla: 20 sentencias en una sola
+transacción, con `VERIFICACION_MENSAJERIA_OK`. **verificado**: 9/9 tablas, 9/9 con RLS, 4 políticas
+por tabla, disparador y función presentes, 9/9 GRANTs a `crm_app`, migración registrada y 0 filas en
+`mensajeria_envios`. **NO hay deploy, secretos ni endpoints**: el disparador se comprobó como objeto,
+no se ejercitó con datos de prueba.
 
 ## 1. Contexto
 

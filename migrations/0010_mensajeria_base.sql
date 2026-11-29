@@ -6,8 +6,6 @@
 -- Reglas: una plantilla solo se usa si está aprobada por Meta; un contacto solo se envía si tiene
 -- opt_in vigente. Elaborado según DISENO-MENSAJERIA-FASE1.md y las decisiones del dueño.
 
-begin;
-
 create table if not exists mensajeria_canales (
   id          uuid primary key default gen_random_uuid(),
   tenant_id   uuid not null references tenants(id),
@@ -222,5 +220,3 @@ begin
   end if;
 end
 $permisos$;
-
-commit;
