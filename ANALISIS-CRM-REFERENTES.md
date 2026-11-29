@@ -3044,5 +3044,31 @@ visible y sin `localStorage`. No se tocó la base de datos ni la contraseña.
 **NO VERIFICADO**: que el dueño haya pulsado el ojito en su navegador y entrado con su contraseña.
 Cloudflare Access sigue sin configurar; ERP, WhatsApp, IA, bots y soporte siguen sin construirse.
 
+### V.29 · Causa del 401: BOM al fijar la contraseña
+
+**declarado por el dueño**: «no entra, no funciona la contraseña», con `POST /api/v1/login` → `401`
+en tres intentos desde `/app`. No envió la contraseña al chat.
+
+**verificado**: `diagnostico-login-db.mjs` leyó solo metadata: un único usuario activo con
+`fenlorastudiovisual@gmail.com`, rol `dueno`, tenant `FENLORA VISUAL STUDIO` activo con id
+`502c83d8-303d-453b-8165-13524fd8fee6`, igual a `LOGIN_TENANT_ID` del Worker; huella PBKDF2 válida
+de 210000 iteraciones con fecha. La ruta `login` normaliza el correo a minúsculas y compara con
+`users.email`, y `verificarPassword` usa el mismo PBKDF2 sin pepper que el script de fijado, así que
+el `401` apuntaba a un carácter invisible en la contraseña guardada. Se reprodujo con una cadena
+ficticia: en PowerShell 5.1, `$clave | & node ...` con `$OutputEncoding=UTF8` entrega
+`HEX=efbbbf616263...`, es decir, un BOM UTF-8 delante. `fijar-clave.mjs` solo recortaba el salto
+final, de modo que la huella se calculó con `\uFEFF` + contraseña; al escribir solo la contraseña,
+la comparación falla.
+
+**verificado en código**: `clave-acceso.ps1` ya no usa la canalización para la contraseña. Abre el
+proceso `node` con `ProcessStartInfo`, escribe `[System.Text.UTF8Encoding]::new($false).GetBytes($clave)`
+en `StandardInput.BaseStream`, cierra y lee salida y errores. La prueba con la cadena ficticia dio
+`HEX=616263444546474831` y `LIMPIO="abcDEFGH1"`: sin BOM y sin salto de línea. También se corrigió
+el mensaje final para indicar el Gmail real. Este cambio es solo local: no requiere deploy.
+
+**NO VERIFICADO**: el dueño aún no ha vuelto a fijar su contraseña con el script corregido ni ha
+conseguido entrar. Su contraseña no se pidió ni se leyó en el chat. Si tras refijarla persiste el
+`401`, el siguiente paso será comprobar si el Worker y los scripts apuntan a la misma base.
+
 
 

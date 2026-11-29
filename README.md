@@ -324,6 +324,15 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `verificar-usuario-login.mjs` confirma un solo dueño activo con ese correo y
   `verificar-password-db.mjs` confirma que la huella sigue válida. No hizo falta otro deploy: el
   Worker ya compara con `users.email`.
+- **verificado**: diagnóstico del `401` en `/api/v1/login`. `diagnostico-login-db.mjs` confirmó un
+  solo dueño activo con ese Gmail, tenant `502c83d8-…` activo e igual a `LOGIN_TENANT_ID` del Worker,
+  huella PBKDF2 de 210000 iteraciones con fecha. La causa fue el fijado: en PowerShell 5.1,
+  `$clave | node` antepone un BOM UTF-8 (`EF BB BF`) al escribir en un proceso nativo; se reprodujo
+  con una cadena ficticia (`HEX=efbbbf616263...`) y la huella quedó calculada con ese carácter
+  invisible. `clave-acceso.ps1` ahora escribe los bytes exactos en `StandardInput.BaseStream` sin
+  BOM ni salto de línea; la prueba ficticia dio `HEX=616263...`. **NO VERIFICADO**: el dueño aún no
+  ha vuelto a fijar su contraseña con el script corregido ni ha entrado; no se le pidió ni se leyó su
+  contraseña en el chat.
 - **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
   etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
   daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del

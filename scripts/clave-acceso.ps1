@@ -29,6 +29,34 @@ function Ejecutar-Node([string]$script) {
     return @{ salida = $salida; codigo = $codigo }
 }
 
+# La canalización de PowerShell 5.1 añade un BOM (EF BB BF) al escribir en un proceso nativo.
+# Ese carácter invisible terminó dentro de la huella PBKDF2 y hacía fallar el login.
+# Aquí se escriben los bytes UTF-8 exactos, sin BOM y sin salto de línea, directamente en stdin.
+function Ejecutar-Con-Clave([string]$script, [string]$clave) {
+    $inicio = [System.Diagnostics.ProcessStartInfo]::new()
+    $inicio.FileName = "node"
+    $inicio.Arguments = '"' + $script + '"'
+    $inicio.UseShellExecute = $false
+    $inicio.RedirectStandardInput = $true
+    $inicio.RedirectStandardOutput = $true
+    $inicio.RedirectStandardError = $true
+    $inicio.CreateNoWindow = $true
+    $proceso = [System.Diagnostics.Process]::Start($inicio)
+    try {
+        $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($clave)
+        $proceso.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $proceso.StandardInput.BaseStream.Flush()
+        $proceso.StandardInput.Close()
+    } finally {
+        $clave = $null
+        $bytes = $null
+    }
+    $salida = $proceso.StandardOutput.ReadToEnd()
+    $errores = $proceso.StandardError.ReadToEnd()
+    $proceso.WaitForExit()
+    return @{ salida = $salida; errores = $errores; codigo = $proceso.ExitCode }
+}
+
 $urls = @()
 foreach ($linea in @(Get-Content $historial)) {
     if ($linea -match 'DATABASE_ADMIN_URL\s*=') {
@@ -64,19 +92,14 @@ if ($clave -cne $confirmacion) {
 }
 $confirmacion = $null
 
-$OutputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$anterior = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-$salida = $clave | & node $fijar 2>&1
-$codigo = $LASTEXITCODE
-$ErrorActionPreference = $anterior
+$res = Ejecutar-Con-Clave -script $fijar -clave $clave
 $clave = $null
 
-if ($codigo -ne 0) {
-    ($salida | Out-String).Trim() | Write-Host
+if ($res.codigo -ne 0) {
+    $res.salida.Trim() | Write-Host
+    if ($res.errores) { $res.errores.Trim() | Write-Host }
     throw "No se pudo fijar la contraseña. No se muestra ningún valor."
 }
-($salida | Out-String).Trim() | Write-Host
+$res.salida.Trim() | Write-Host
 $env:DATABASE_ADMIN_URL = ""
-Write-Host "Entra en https://crm.fenloravisual.com/app condu@fenloravisual.test y tu contraseña nueva."
+Write-Host "Listo. Entra en https://crm.fenloravisual.com/app con fenlorastudiovisual@gmail.com y tu contraseña."
