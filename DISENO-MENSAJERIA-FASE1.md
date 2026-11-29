@@ -351,7 +351,9 @@ teléfono. Devuelve únicamente recuentos y compuertas. Siempre responde `envios
 `gasto_habilitado:false`, `fase3_requerida:true` y `motivo:"fase_2_sin_gasto"`. No crea audiencias
 en Meta, no activa presupuesto, no llama a la API y no escribe `mensajeria_envios`.
 
-**NO VERIFICADO / NO DESPLEGADO**: no hay cuenta publicitaria, credenciales cargadas ni llamadas
-autenticadas con datos reales. Los secretos futuros (`META_ADS_ACCESS_TOKEN` y
-`META_ADS_ACCOUNT_ID`) se cargan en la terminal del dueño con `wrangler secret put`, nunca en el
-chat ni en `wrangler.toml`.
+**verificado**: desplegada con autorización del dueño como `0.8.5-meta-ads-f2`, deploy
+`a787d15e-d5f2-4263-a757-65a2c6f1a54d`.
+
+**NO VERIFICADO**: no hay cuenta publicitaria, credenciales cargadas ni llamadas autenticadas con
+datos reales. Los secretos futuros (`META_ADS_ACCESS_TOKEN` y `META_ADS_ACCOUNT_ID`) se cargan en
+la terminal del dueño con `wrangler secret put`, nunca en el chat ni en `wrangler.toml`.

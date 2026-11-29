@@ -3297,8 +3297,15 @@ La superficie pasa de 78 a 79 rutas y de 62 a 63 paths en OpenAPI.
 `npm run typecheck`, `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. La versión
 local declarada es `0.8.5-meta-ads-f2`.
 
-**NO VERIFICADO**: no hay deploy autorizado para esta fase, sigue publicada
-`0.8.4-whatsapp-f2`, no existe la cuenta publicitaria, no se cargaron secretos y no se ejercitaron
+**verificado**: con autorización del dueño se desplegó `fc01a91` con
+`APP_VERSION=0.8.5-meta-ads-f2`; el deploy devolvió
+`Current Version ID: a787d15e-d5f2-4263-a757-65a2c6f1a54d` y publicó en `crm.fenloravisual.com`
+y en el Worker `fenlora-crm.fenlorastudiovisual.workers.dev`. En ambos, `/api/health` responde
+`ok=true` y `version=0.8.5-meta-ads-f2`; `/app` responde 200 con `Cache-Control: no-store`; `/api`
+lista la ruta nueva. Sin credencial, las 4 rutas de mensajería responden 401 `token_invalido` y
+`POST /api/v1/mensajeria/envios` responde 404 `ruta_no_encontrada`.
+
+**NO VERIFICADO**: no existe la cuenta publicitaria, no se cargaron secretos y no se ejercitaron
 endpoints autenticados contra datos reales. Cloudflare Access continúa sin configurar.
 
 

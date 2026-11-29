@@ -400,10 +400,15 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   teléfono; devuelve solo recuentos con `envios_habilitados:false`, `gasto_habilitado:false`,
   `fase3_requerida:true` y `motivo:"fase_2_sin_gasto"`. No crea audiencias en Meta, no activa
   presupuesto y no escribe `mensajeria_envios`. Superficie: 79 rutas y 63 paths en OpenAPI.
-  **NO VERIFICADO / NO DESPLEGADO**: la versión local queda en `0.8.5-meta-ads-f2` y sigue
-  publicada `0.8.4-whatsapp-f2`; no hay autorización de deploy para esta fase, ni cuenta
-  publicitaria, ni secretos cargados. Local: 226/226 pruebas, `typecheck`, `check:secrets` y
+  **verificado**: con autorización del dueño se desplegó `fc01a91` con
+  `APP_VERSION=0.8.5-meta-ads-f2`; deploy `a787d15e-d5f2-4263-a757-65a2c6f1a54d`. En
+  `crm.fenloravisual.com` y en el Worker, `/api/health` responde `ok=true` con esa versión; `/app`
+  responde 200 con `Cache-Control: no-store`; `/api` lista la ruta nueva. Sin credencial, las 4
+  rutas de mensajería responden 401 `token_invalido` y `POST /api/v1/mensajeria/envios` responde
+  404 `ruta_no_encontrada`. Local: 226/226 pruebas, `typecheck`, `check:secrets` y
   `wrangler deploy --dry-run` en verde.
+  **NO VERIFICADO**: no hay cuenta publicitaria, secretos cargados ni llamadas autenticadas contra
+  datos reales; Cloudflare Access sigue sin configurar.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la
