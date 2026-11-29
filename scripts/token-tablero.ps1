@@ -1,11 +1,12 @@
 # Prueba cada pepper guardado en el historial contra la API real.
 # Con -Rotar genera uno nuevo, lo sube al Worker y lo usa para la clave.
+# -Piloto crea datos ficticios; -Real crea el tenant FENLORA VISUAL STUDIO sin negocios.
 # Solo deja en el portapapeles la clave que responde HTTP 200.
 # No imprime secretos ni los guarda en el repo.
 
-param([switch]$Rotar, [switch]$Piloto)
+param([switch]$Rotar, [switch]$Piloto, [switch]$Real)
 
-$debemosRotar = $Rotar -or $Piloto
+$debemosRotar = $Rotar -or $Piloto -or $Real
 
 $ErrorActionPreference = "Stop"
 
@@ -96,23 +97,27 @@ if ($debemosRotar) {
     throw "No hay TOKEN_PEPPER valido en el historial. Pegalo una vez con: `$env:TOKEN_PEPPER = '...'"
 }
 
-if ($Piloto) {
-    $creador = Join-Path $raiz "scripts/crear-piloto.mjs"
-    # Ojo: no llamar a esta variable $piloto; en PowerShell es la MISMA variable que el
-    # parametro [switch]$Piloto (no distingue mayusculas) y al asignarle el Hashtable
-    # intenta convertirlo en booleano con el error "Hashtable -> SwitchParameter".
-    $resPiloto = Ejecutar-Node $creador @()
-    if ($resPiloto.codigo -ne 0) {
-        ($resPiloto.salida | Out-String) | Write-Host
-        throw "No se pudo crear el piloto."
+if ($Piloto -or $Real) {
+    $creador = Join-Path $raiz $(if ($Real) { "scripts/crear-real.mjs" } else { "scripts/crear-piloto.mjs" })
+    # Ojo: no llamar a esta variable $piloto ni $real; en PowerShell son las MISMAS variables
+    # que los parametros [switch]$Piloto y [switch]$Real (no distingue mayusculas).
+    $resCreacion = Ejecutar-Node $creador @()
+    if ($resCreacion.codigo -ne 0) {
+        ($resCreacion.salida | Out-String) | Write-Host
+        throw "No se pudo crear el tenant."
     }
-    $lineaPiloto = $resPiloto.salida | Where-Object { "$_" -match '^PILOTO_OK' } | Select-Object -First 1
-    if (-not $lineaPiloto -or "$lineaPiloto" -notmatch 'tenant=([0-9a-f-]+) user=([0-9a-f-]+)') {
-        throw "El creador de piloto no devolvio los UUID esperados."
+    $prefijo = if ($Real) { 'REAL_OK' } else { 'PILOTO_OK' }
+    $lineaCreacion = $resCreacion.salida | Where-Object { "$_" -match "^$prefijo" } | Select-Object -First 1
+    if (-not $lineaCreacion -or "$lineaCreacion" -notmatch 'tenant=([0-9a-f-]+) user=([0-9a-f-]+)') {
+        throw "El creador no devolvio los UUID esperados."
     }
     $tenantId = $Matches[1]
     $userId = $Matches[2]
-    Write-Host "OK · piloto ficticio creado: 1 embudo, 4 etapas y 3 negocios marcados como FICTICIO."
+    if ($Real) {
+        Write-Host "OK · tenant real FENLORA VISUAL STUDIO creado: 1 embudo, 4 etapas y 0 negocios."
+    } else {
+        Write-Host "OK · piloto ficticio creado: 1 embudo, 4 etapas y 3 negocios marcados como FICTICIO."
+    }
 }
 
 $maxIntentos = if ($debemosRotar) { 5 } else { 1 }
@@ -123,7 +128,7 @@ try {
     for ($i = 0; $i -lt $candidatos.Count; $i++) {
         $numero = $i + 1
         $env:TOKEN_PEPPER = $candidatos[$i]
-        $nombre = "$(if ($Piloto) { 'Tablero piloto' } else { 'Tablero web' }) candidato $numero"
+        $nombre = "$(if ($Real) { 'Tablero FENLORA' } elseif ($Piloto) { 'Tablero piloto' } else { 'Tablero web' }) candidato $numero"
 
         $emision = Ejecutar-Node $emisor @(
             "--name", $nombre, "--kind", "user", "--scopes", $scopes,
