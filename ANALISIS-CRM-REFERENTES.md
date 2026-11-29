@@ -2721,8 +2721,15 @@ variable local `$piloto` colisionaba, por ser case-insensitive, con el parámetr
 `Negociación 1 · $ 960.000 COP`, la tarjeta con `80% según etapa` y el ponderado en
 `$ 2.830.000 COP` (antes `$ 2.110.000 COP`), con el total intacto en `$ 5.450.000 COP`.
 
-**NO VERIFICADO**: `ganar`, `perder` y `reabrir` con datos reales; solo se ejercitó el movimiento
-entre etapas. Tampoco se midió arrastre ni capacidad.
+**declarado por el dueño**: también se verificó el cierre ganado. Cerró `Lenteo · renovación anual
+(FICTICIO)` desde el modal «Cerrar negocio ganado» con `120000000` centavos y `COP`. `crm_cerrar_negocio`
+marcó `ganado=true` y el `POST /api/v1/negocios/{id}/ganar` insertó el evento `deal.won` en la outbox
+con su clave de deduplicación. La interfaz recargó con `2` abiertos, `$ 4.250.000 COP` de total y
+`$ 1.870.000 COP` de ponderado, `Negociación` en `0`, y la tarjeta como **GANADO** al activar «Ver
+cerrados». El valor se introdujo en centavos, tal como exige el contrato de la API.
+
+**NO VERIFICADO**: `perder` y `reabrir` con datos reales; solo se ejercitaron el movimiento entre
+etapas y el cierre ganado. Tampoco se midió arrastre ni capacidad.
 
 
 

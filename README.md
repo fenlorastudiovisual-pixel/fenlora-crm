@@ -243,11 +243,17 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   `$ 2.110.000 COP` a `$ 2.830.000 COP`, sin cambiar el total de `$ 5.450.000 COP`. El
   `PATCH /api/v1/negocios/{id}/etapa` quedó así **verificado** por la respuesta de la API y por la
   recarga posterior.
-- **NO VERIFICADO**: `ganar`, `perder` y `reabrir` con datos reales: solo se ejercitó el movimiento
-  entre etapas. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni daemon de Docker
-  disponibles aquí); su efecto se verificó directamente en Neon con la salida del dueño. Siguen sin
-  comprobarse por separado la cadena de las filas preexistentes al backfill, la entrega real a un
-  endpoint de webhook, la latencia de arrastre y la capacidad de negocios.
+- **declarado por el dueño**: cierre ganado verificado. Cerró `Lenteo · renovación anual (FICTICIO)`
+  con `valor_cents=120000000` y `moneda=COP` desde el modal «Cerrar negocio ganado». Los abiertos
+  bajaron a `2`, el total a `$ 4.250.000 COP` y el ponderado a `$ 1.870.000 COP`; `Negociación`
+  quedó en `0` y la tarjeta apareció como **GANADO** al marcar «Ver cerrados». El `POST
+  /api/v1/negocios/{id}/ganar` quedó **verificado** por la respuesta de la API, que también devolvió
+  el evento `deal.won` registrado en la outbox (no visible en la interfaz).
+- **NO VERIFICADO**: `perder` y `reabrir` con datos reales: solo se ejercitaron el movimiento entre
+  etapas y el cierre ganado. Tampoco se ejecutó el SQL contra un motor local (no hay Postgres ni
+  daemon de Docker disponibles aquí); su efecto se verificó directamente en Neon con la salida del
+  dueño. Siguen sin comprobarse por separado la cadena de las filas preexistentes al backfill, la
+  entrega real a un endpoint de webhook, la latencia de arrastre y la capacidad de negocios.
 - **NO VERIFICADO**: entrega real a un endpoint de webhook y las decisiones de negocio abiertas de la
   lista siguiente.
 
