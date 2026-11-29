@@ -221,7 +221,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   el token se pega en la pantalla y vive solo en `sessionStorage`. Habla con los endpoints ya
   verificados (`/api/v1/embudos`, `/api/v1/negocios`, alta, mover, ganar, perder y reabrir). Su primera
   versión incluía un modo ejemplo con datos inventados; **eliminado en `0.6.1-ui`** a petición del
-  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **170/170 en 15 archivos** y
+  dueño: hoy solo muestra datos del tenant. `typecheck` limpio, **172/172 en 15 archivos** y
   `wrangler deploy --dry-run` sin avisos.
 - **verificado**: despliegue del tablero con autorización del dueño. `npm run deploy` publicó primero
   `a155a6d8-a9c3-4903-92e8-e8464e91d384` (`APP_VERSION=0.5.0-ui`) y, tras corregir el sufijo COP,
@@ -264,7 +264,7 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
 - **verificado**: alta de negocios desde la interfaz. El botón `+ Nuevo negocio` abre un modal con
   título, etapa inicial (solo etapas abiertas del embudo) y valor en pesos; la interfaz lo convierte a
   centavos con `Math.round(pesos * 100)` y llama `POST /api/v1/negocios`, luego recarga. No hay modo
-  ejemplo: sin token no se opera. `170/170` pruebas en 15 archivos, `typecheck` limpio,
+  ejemplo: sin token no se opera. `172/172` pruebas en 15 archivos, `typecheck` limpio,
   `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos. **NO VERIFICADO**: el alta
   ejecutada con datos reales desde la web; lo verificado es el código y el despliegue.
 - **verificado en Neon (solo lectura)**: `node scripts/contar-negocios.mjs` consultó el tenant real
@@ -275,6 +275,15 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
   (nombre, teléfono o WhatsApp y correo), lista los clientes del tenant y permite elegir cuál va en
   cada negocio; `GET /api/v1/negocios` devuelve `contacto_id` y `contacto_nombre` para mostrarlo en la
   tarjeta. **NO VERIFICADO**: que el dueño ya haya creado un cliente o un negocio desde la web.
+- **declarado por el dueño**: habrá muchos clientes y negocios extranjeros, y pidió el indicativo del
+  país en un botón desplegable al dar de alta cliente o negocio. **verificado**: `+ Nuevo cliente`
+  ofrece 18 indicativos (de `+57` Colombia a `+971` Emiratos Árabes), compone el teléfono como
+  `+código número` y permite escribir `+código` directamente si el país no está en la lista.
+  `+ Nuevo negocio` ofrece un desplegable de país/moneda (COP, USD, EUR, MXN, PEN, CLP, ARS, BRL,
+  GBP, INR), valida código de 3 letras en mayúsculas y guarda la moneda elegida; la tarjeta muestra
+  el teléfono del cliente con su indicativo. `negocios` no tiene columna propia de teléfono: el
+  indicativo vive en el cliente. No hay conversión ni tasas: la moneda solo etiqueta el valor.
+  **NO VERIFICADO**: el alta real de un cliente o negocio extranjero desde el navegador.
 - **verificado**: `powershell -ExecutionPolicy Bypass -File "…\scripts\token-ventas.ps1" -Rotar`
   rotó `TOKEN_PEPPER` (valor nunca mostrado), resolvió el tenant real desde la base sin crear uno,
   emitió una clave con scopes de negocios y clientes y la validó con `200` en `/api/v1/embudos`,
@@ -359,12 +368,14 @@ es:
    Los tres canales de eventos nacen `off`. RBAC y los scopes no dependen de estos flags.
 
 8. **Deploy** (solo cuando lo autorices explícitamente): `npm run deploy`. **Ya ejecutado** con
-   autorización del dueño. Versión actual: `2cf0224c-7852-4ff4-9086-653e25bcf426`, `APP_VERSION`
-   `0.7.0-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
-   visualización del cliente en cada negocio y **sin modo ejemplo**. `GET /app` respondió `200` y
-   `Cache-Control: no-store`, con `+ Nuevo negocio`, `+ Nuevo cliente`, el panel `Clientes` y el chip
-   `Clientes` presentes, sin `demo` ni `ejemplo`; `GET /api/health` devolvió `ok:true` y
-   `version:"0.7.0-ui"`. Versiones anteriores: `9c456b4d-…` (`0.6.2-ui`),
+   autorización del dueño. Versión actual: `48e3a773-7f06-4828-8b27-a798b52872ac`, `APP_VERSION`
+   `0.7.1-ui`; incluye las Etapas 2, 3 y 4, el tablero en `GET /app`, alta de negocios y clientes,
+   indicativos de país desplegables, moneda por país, visualización del cliente y su teléfono en cada
+   negocio y **sin modo ejemplo**. `GET /app` respondió `200` y `Cache-Control: no-store`, con
+   `Indicativo del país`, `Colombia +57`, `Emiratos Árabes +971`, `País de la venta / moneda`,
+   `+ Nuevo negocio`, `+ Nuevo cliente` y `contacto_telefono` presentes, sin `demo` ni `ejemplo`;
+   `GET /api/health` devolvió `ok:true` y `version:"0.7.1-ui"`. Versiones anteriores:
+   `2cf0224c-…` (`0.7.0-ui`), `9c456b4d-…` (`0.6.2-ui`),
    `e97ae406-…` (`0.6.1-ui`), `fa119a76-…` (`0.6.0-ui`), `975cb861-…` (`0.5.1-ui`),
    `a155a6d8-…` (`0.5.0-ui`), `73c8972f-…` (`0.4.1-etapa3`), `b1975b72-…` (`0.4.0-etapa3`) y
    `b8c8dcf5-…`.

@@ -2850,5 +2850,43 @@ quedó en el portapapeles; las anteriores quedaron invalidadas.
 que el botón `+ Nuevo cliente` funcione de punta a punta en su navegador; ERP, WhatsApp, IA, bot de
 voz y soporte siguen sin construirse.
 
+### V.23 · Indicativos de país desplegables y moneda por país en el tablero
+
+**declarado por el dueño**: «Necesitamos colocar los indicativos de país al crear negocio o cliente,
+el indicativo con botón desplegado porque la intención es que tendremos muchísimos clientes y
+negocios extranjeros». No pidió conversiones ni tarifas; este apéndice no publica ninguna.
+
+**verificado**: `src/ui/kanban.html` define `INDICATIVOS` con 18 países (`+57` Colombia, `+1`
+EE. UU./Canadá, `+52` México, `+34` España, `+51` Perú, `+56` Chile, `+54` Argentina, `+55` Brasil,
+`+44` Reino Unido, `+33` Francia, `+49` Alemania, `+39` Italia, `+61` Australia, `+91` India, `+86`
+China, `+81` Japón, `+82` Corea del Sur y `+971` Emiratos Árabes) y `MONEDAS` con COP, USD, EUR,
+MXN, PEN, CLP, ARS, BRL, GBP e INR. El alta de cliente muestra el indicativo en un `<select>` y
+guarda `${indicativo} ${numero}`; si el dueño escribe un número que empieza por `+`, se respeta tal
+cual (escape para países no listados). El alta de negocio muestra el desplegable «País de la venta /
+moneda», envía `moneda` en `POST /api/v1/negocios` y el desplegable de cliente incluye el teléfono
+con indicativo. La tabla `negocios` no tiene columna de teléfono: el indicativo se guarda en el
+cliente y `listarNegocios` lo devuelve como `contacto_telefono` para mostrarlo en la tarjeta.
+
+**verificado**: `crearNegocio` acepta `moneda` con valor por omisión `COP` y valida exactamente tres
+letras mayúsculas (`/^[A-Z]{3}$/`); no hay lógica de tasas, cambio, conversión ni factores en esa
+función. La moneda se usa solo como etiqueta del valor: no se convierte entre divisas. El modal de
+cierre ganado también usa el desplegable de moneda. La primera prueba de esta tanda falló por un
+falso positivo: `/tasa|cambio|conversion/i` encontraba la variable `cambios` de otra función; se
+limitó la comprobación al cuerpo de `crearNegocio`. Resultado final: `172/172` pruebas en 15
+archivos, `typecheck` limpio, `check:secrets` en verde y `wrangler deploy --dry-run` sin avisos.
+
+**verificado en producción**: commit `682677c`, deploy
+`48e3a773-7f06-4828-8b27-a798b52872ac` (`APP_VERSION=0.7.1-ui`). `GET /app` respondió `200` con
+`Cache-Control: no-store` y el HTML servido contiene `Indicativo del país`, `Colombia +57`,
+`Emiratos Árabes +971`, `País de la venta / moneda`, `moneda: datos.moneda`, `numero.startsWith`,
+`contacto_telefono`, `+ Nuevo cliente` y `+ Nuevo negocio`, sin `demo` ni `ejemplo`. `GET
+/api/health` devolvió `ok:true` y `version:"0.7.1-ui"`.
+
+**NO VERIFICADO**: que el dueño haya creado ya un cliente o negocio extranjero real desde su
+navegador con la clave vigente; que el indicativo se vea en un teléfono guardado de verdad. ERP,
+WhatsApp, IA conversacional, bots de texto/llamadas y CRM de soporte siguen sin construirse; las
+tablas `tickets` y `mensajes` siguen sin pantalla ni flujo operativo. Tampoco hay tarifas de Meta ni
+conversiones USD/INR/GBP/EUR a COP publicadas: no hay fuente verificada para hacerlo.
+
 
 
