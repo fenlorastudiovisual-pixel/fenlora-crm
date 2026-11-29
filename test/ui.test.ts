@@ -40,9 +40,7 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("valor_cents: Math.round(pesos * 100)");
   });
 
-  it("no inventa cifras: el ejemplo está marcado y el ponderado viene de la API", () => {
-    expect(html).toContain("MODO EJEMPLO · datos inventados solo para ver la interfaz");
-    expect(html).toContain("No son datos de tu tenant ni cifras reales.");
+  it("no inventa cifras: el ponderado viene de la API", () => {
     expect(html).toContain("valor_ponderado_cents");
     expect(html).toContain("(valor × probabilidad de la etapa + 50) / 100");
     expect(html).toContain("No se convierten monedas ni se inventan tarifas.");
@@ -73,6 +71,13 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("Etapa inicial");
     expect(html).toContain("Valor en pesos (sin centavos)");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
-    expect(html).toContain("if (estado.demo) { aviso(\"El modo ejemplo no crea negocios.");
+  });
+
+  it("no tiene modo ejemplo ni datos inventados: solo muestra el tenant", () => {
+    expect(html).not.toMatch(/demo|ejemplo|inventad/i);
+    expect(html).toContain("Este tablero muestra únicamente datos reales de tu tenant.");
+    expect(html).not.toContain('id="demo"');
+    expect(html).not.toContain("estado.demo");
+    expect(html).not.toContain("MODO EJEMPLO");
   });
 });

@@ -59,7 +59,6 @@
     border: 1px solid var(--line); border-left: 3px solid var(--warn); background: var(--panel);
     border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: var(--muted);
   }
-  .aviso.demo { border-left-color: var(--warn); color: #f0d58b; }
   .aviso.error { border-left-color: var(--bad); color: #ffb4ae; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
@@ -122,14 +121,13 @@
     <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
     <button id="cargar" class="primario">Cargar tablero</button>
     <button id="nuevo">+ Nuevo negocio</button>
-    <button id="demo">Ver ejemplo</button>
     <button id="salir">Salir</button>
   </div>
 </header>
 <main>
   <div id="aviso" class="aviso" role="status" aria-live="polite">
     Pega tu token y pulsa <b>Cargar tablero</b>. El token se guarda solo en este navegador y nunca se envía al repo.
-    Si quieres ver la interfaz sin credenciales, pulsa <b>Ver ejemplo</b>.
+    Este tablero muestra únicamente datos reales de tu tenant.
   </div>
   <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
@@ -152,14 +150,13 @@
   "use strict";
 
   // Misma ventana, misma API: en el Worker desplegado las llamadas salen de /app al mismo origen.
-  // En una vista previa local se usa la URL pública; si no hay token, el modo ejemplo no llama a nada.
+  // En una vista previa local se usa la URL pública; sin token no se llama a la API.
   const origin = location.origin && location.origin !== "null" ? location.origin : "https://crm.fenloravisual.com";
   const BASE = origin.replace(/\/$/, "");
 
   const $ = (id) => document.getElementById(id);
   const estado = {
     token: sessionStorage.getItem("fenlora_token") || "",
-    demo: false,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -229,50 +226,18 @@
     };
   }
 
-  function demo() {
-    const embudo = { id: "demo", nombre: "Ventas (ejemplo)", etapas: [
-      { id: "d1", nombre: "Nuevo", orden: 1, probabilidad: 20 },
-      { id: "d2", nombre: "Calificado", orden: 2, probabilidad: 40 },
-      { id: "d3", nombre: "Propuesta", orden: 3, probabilidad: 60 },
-      { id: "d4", nombre: "Negociación", orden: 4, probabilidad: 80 },
-    ] };
-    estado.embudos = [embudo];
-    estado.etapas = embudo.etapas.map(normalizarEtapa);
-    estado.negocios = [
-      { id: "e1", titulo: "Lenteo · renovación anual", etapaId: "d1", valorCents: 1_200_000, probabilidad: 20, moneda: "COP" },
-      { id: "e2", titulo: "Estudio Norte · paquete completo", etapaId: "d2", valorCents: 3_400_000, probabilidad: 40, moneda: "COP" },
-      { id: "e3", titulo: "Taller Aurora · sesión corporativa", etapaId: "d3", valorCents: 850_000, probabilidad: 60, moneda: "COP" },
-      { id: "e4", titulo: "Casa Mora · producido", etapaId: "d4", valorCents: 2_100_000, probabilidad: 80, moneda: "COP" },
-    ].map(normalizarNegocio);
-    estado.resumen = estado.etapas.map((e) => {
-      const filas = estado.negocios.filter((n) => n.etapaId === e.id);
-      return {
-        etapa: e.nombre,
-        negocios: filas.length,
-        valor_cents: filas.reduce((a, n) => a + n.valorCents, 0),
-        valor_ponderado_cents: filas.reduce((a, n) => a + Math.floor((n.valorCents * e.probabilidad + 50) / 100), 0),
-      };
-    });
-    estado.embudoId = "demo";
-    aviso("MODO EJEMPLO · datos inventados solo para ver la interfaz. No son datos de tu tenant ni cifras reales.", "demo");
-    $("embudo").innerHTML = '<option value="demo">Ventas (ejemplo)</option>';
-    $("token").value = "";
-    render();
-  }
-
   async function cargar() {
     estado.token = $("token").value.trim();
     sessionStorage.setItem("fenlora_token", estado.token);
-    estado.demo = false;
     if (!estado.token) {
-      aviso("Falta el token. Pega uno emitido en tu terminal o pulsa Ver ejemplo.", "error");
+      aviso("Falta el token. Pega uno emitido en tu terminal y pulsa Cargar tablero.", "error");
       return;
     }
     try {
       aviso("Cargando datos del tenant…");
       const consulta = new URLSearchParams({ limite: "500" });
       if ($("cerrados").checked) consulta.set("cerrados", "1");
-      if (estado.embudoId && estado.embudoId !== "demo") consulta.set("embudo_id", estado.embudoId);
+      if (estado.embudoId) consulta.set("embudo_id", estado.embudoId);
       const [embudos, negocios] = await Promise.all([
         api("/api/v1/embudos"),
         api(`/api/v1/negocios?${consulta}`),
@@ -379,7 +344,6 @@
   }
 
   async function accion(tipo, id) {
-    if (estado.demo) { aviso("El modo ejemplo no ejecuta acciones. Pega tu token para operar con datos reales.", "error"); return; }
     try {
       if (tipo === "ganar") {
         const datos = await modal({
@@ -424,7 +388,6 @@
   }
 
   async function crear() {
-    if (estado.demo) { aviso("El modo ejemplo no crea negocios. Pega tu token para operar con datos reales.", "error"); return; }
     if (!estado.embudoId) { aviso("Carga un embudo antes de crear negocios.", "error"); return; }
     const abiertas = estado.etapas.filter((e) => !e.esCierre && e.id);
     if (!abiertas.length) { aviso("Este embudo no tiene etapas abiertas.", "error"); return; }
@@ -460,7 +423,6 @@
   $("tablero").addEventListener("change", async (e) => {
     const id = e.target?.dataset?.mover;
     if (!id || !e.target.value) return;
-    if (estado.demo) { aviso("El modo ejemplo no ejecuta acciones.", "error"); return; }
     try {
       await api(`/api/v1/negocios/${encodeURIComponent(id)}/etapa`, {
         metodo: "PATCH", cuerpo: { etapa_id: e.target.value },
@@ -479,9 +441,8 @@
 
   $("cargar").addEventListener("click", () => void cargar());
   $("nuevo").addEventListener("click", () => void crear());
-  $("demo").addEventListener("click", demo);
-  $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; if (!estado.demo) void cargar(); });
-  $("cerrados").addEventListener("change", () => { if (!estado.demo) void cargar(); });
+  $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
+  $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", () => {
     sessionStorage.removeItem("fenlora_token");
     estado.token = "";
@@ -490,7 +451,7 @@
   });
 
   $("token").value = estado.token;
-  if (estado.token) void cargar(); else demo();
+  if (estado.token) void cargar();
 })();
 </script>
 </body>
