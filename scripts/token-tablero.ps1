@@ -23,26 +23,43 @@ function Extraer-Valor([string]$linea, [string]$nombre) {
     return $valor.Trim()
 }
 
-function Ejecutar-Emisor([string[]]$argumentos) {
+function Ejecutar-Node([string]$script, [string[]]$argumentos) {
     $anterior = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $salida = & node $emisor @argumentos 2>&1
+    $salida = & node $script @argumentos 2>&1
     $codigo = $LASTEXITCODE
     $ErrorActionPreference = $anterior
     return @{ salida = $salida; codigo = $codigo }
 }
 
 $todas = @(Get-Content $historial)
-$url = $null
+$urls = @()
 foreach ($linea in $todas) {
     if ($linea -match 'DATABASE_ADMIN_URL\s*=') {
         $valor = Extraer-Valor $linea 'DATABASE_ADMIN_URL'
-        if ($valor -match '^postgres(ql)?://') { $url = $valor }
+        if ($valor -match '^postgres(ql)?://' -and $urls -notcontains $valor) { $urls += $valor }
+    }
+}
+if ($urls.Count -eq 0) {
+    throw "No hay cadena postgresql valida en el historial. Pegala una vez con: `$env:DATABASE_ADMIN_URL = 'postgresql://...'"
+}
+
+# La cadena correcta es la que contiene el tenant y el usuario con los que se emitira el token.
+$url = $null
+$pruebaDb = Join-Path $raiz "scripts/probar-db.mjs"
+foreach ($candidatoUrl in $urls) {
+    $env:DATABASE_ADMIN_URL = $candidatoUrl
+    $res = Ejecutar-Node $pruebaDb @($tenantId, $userId)
+    $texto = ($res.salida | Out-String)
+    if ($res.codigo -eq 0 -and $texto -match 'DB_OK tenant=1 user=1') {
+        $url = $candidatoUrl
+        break
     }
 }
 if (-not $url) {
-    throw "No hay cadena postgresql valida en el historial. Pegala una vez con: `$env:DATABASE_ADMIN_URL = 'postgresql://...'"
+    throw "Ninguna cadena del historial contiene este tenant y este usuario. Revisa las lineas DB_OK/DB_FALLO: el Worker y el historial apuntan a bases distintas."
 }
+Write-Host "OK · base elegida: la que contiene el tenant y el usuario del tablero."
 
 $candidatos = @()
 foreach ($linea in $todas) {
@@ -66,7 +83,7 @@ try {
         $env:TOKEN_PEPPER = $candidatos[$i]
         $nombre = "Tablero web candidato $numero"
 
-        $emision = Ejecutar-Emisor @(
+        $emision = Ejecutar-Node $emisor @(
             "--name", $nombre, "--kind", "user", "--scopes", $scopes,
             "--tenant-id", $tenantId, "--user-id", $userId
         )
@@ -118,7 +135,7 @@ try {
             }
         }
 
-        $revocacion = Ejecutar-Emisor @("--revoke", $nombre)
+        $revocacion = Ejecutar-Node $emisor @("--revoke", $nombre)
         $textoRev = ($revocacion.salida | Out-String)
         $enBD = if ($textoRev -match 'Revocadas') { "si" } else { "no" }
         Write-Host "candidato ${numero}: HTTP $estado $($errorApi.Trim()) · fila creada en la BD consultada: $enBD"
