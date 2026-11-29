@@ -38,6 +38,8 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('await api("/api/v1/negocios", {');
     expect(html).toContain('metodo: "POST"');
     expect(html).toContain("valor_cents: Math.round(pesos * 100)");
+    expect(html).toContain('api("/api/v1/contactos?limite=100").catch(() => null)');
+    expect(html).toContain('await api("/api/v1/contactos", {');
   });
 
   it("no inventa cifras: el ponderado viene de la API", () => {
@@ -84,5 +86,15 @@ describe("interfaz visible del tablero", () => {
   it("cuando no hay negocios invita a crearlos desde la interfaz", () => {
     expect(html).toContain("El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.");
     expect(html).not.toContain("crea uno desde la API");
+  });
+
+  it("permite dar de alta clientes y asociarlos a un negocio", () => {
+    expect(html).toContain('id="nuevoCliente"');
+    expect(html).toContain("+ Nuevo cliente");
+    expect(html).toContain('id="clientes"');
+    expect(html).toContain("Nombre del cliente");
+    expect(html).toContain("Teléfono o WhatsApp");
+    expect(html).toContain("contacto_id: datos.cliente");
+    expect(html).toContain("Cliente: ${esc(n.contactoNombre)}");
   });
 });

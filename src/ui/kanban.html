@@ -93,6 +93,16 @@
   .etiqueta.perdido { color: var(--bad); border-color: #6e2b2b; }
   .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
   .vacio { color: var(--muted); padding: 14px 4px; font-size: 13px; }
+  .bloque { margin-top: 22px; }
+  .bloque h2 { font-size: 14px; margin: 0 0 10px; }
+  .clientes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cliente {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; min-width: 220px;
+  }
+  .cliente b { display: block; }
+  .cliente .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .tarjeta .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   dialog {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
     color: var(--text); padding: 0; width: min(420px, 92vw); box-shadow: var(--shadow);
@@ -121,6 +131,7 @@
     <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
     <button id="cargar" class="primario">Cargar tablero</button>
     <button id="nuevo">+ Nuevo negocio</button>
+    <button id="nuevoCliente">+ Nuevo cliente</button>
     <button id="salir">Salir</button>
   </div>
 </header>
@@ -131,6 +142,10 @@
   </div>
   <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
+  <section class="bloque" aria-label="Clientes del tenant">
+    <h2>Clientes</h2>
+    <div id="clientes" class="clientes"></div>
+  </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
 </main>
 
@@ -160,6 +175,8 @@
     embudos: [],
     etapas: [],
     negocios: [],
+    contactos: [],
+    sinPermisoClientes: false,
     resumen: [],
     embudoId: "",
   };
@@ -221,6 +238,8 @@
       valorCents: Number(fila.valor_cents ?? fila.valorCents ?? 0),
       probabilidad: Number(fila.probabilidad ?? 0),
       moneda: String(fila.moneda || ""),
+      contactoId: String(fila.contacto_id ?? fila.contactoId ?? ""),
+      contactoNombre: String(fila.contacto_nombre ?? fila.contactoNombre ?? ""),
       ganado: Boolean(fila.ganado),
       perdido: Boolean(fila.perdido),
     };
@@ -238,13 +257,16 @@
       const consulta = new URLSearchParams({ limite: "500" });
       if ($("cerrados").checked) consulta.set("cerrados", "1");
       if (estado.embudoId) consulta.set("embudo_id", estado.embudoId);
-      const [embudos, negocios] = await Promise.all([
+      const [embudos, negocios, clientes] = await Promise.all([
         api("/api/v1/embudos"),
         api(`/api/v1/negocios?${consulta}`),
+        api("/api/v1/contactos?limite=100").catch(() => null),
       ]);
       estado.embudos = embudos.embudos || [];
       estado.negocios = (negocios.negocios || []).map(normalizarNegocio);
       estado.resumen = negocios.resumen || [];
+      estado.contactos = clientes?.contactos || [];
+      estado.sinPermisoClientes = !clientes;
       if (!estado.embudos.some((e) => e.id === estado.embudoId)) {
         estado.embudoId = estado.embudos[0]?.id || "";
       }
@@ -253,9 +275,10 @@
       $("embudo").innerHTML = estado.embudos.length
         ? estado.embudos.map((e) => `<option value="${esc(e.id)}" ${e.id === estado.embudoId ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")
         : '<option value="">Sin embudos todavía</option>';
-      aviso(estado.negocios.length
-        ? `${estado.negocios.length} negocio(s) cargado(s) del tenant.`
-        : "El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.");
+      const base = estado.negocios.length
+        ? `${estado.negocios.length} negocio(s) y ${estado.contactos.length} cliente(s) cargados del tenant.`
+        : "El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.";
+      aviso(base + (estado.sinPermisoClientes ? " Tu clave no permite ver clientes." : ""));
       render();
     } catch (error) {
       aviso(`No se pudo cargar: ${error.message}. Revisa el token y que el Worker esté accesible.`, "error");
@@ -269,9 +292,19 @@
     const moneda = estado.negocios[0]?.moneda || "";
     resumen.innerHTML = `
       <div class="chip"><small>Negocios abiertos</small><b>${estado.negocios.length}</b></div>
+      <div class="chip"><small>Clientes</small><b>${estado.contactos.length}</b></div>
       <div class="chip"><small>Valor total</small><b>${dinero(total, moneda)}</b></div>
       <div class="chip"><small>Valor ponderado</small><b>${dinero(ponderado, moneda)}</b></div>
       <div class="chip"><small>Etapas del embudo</small><b>${estado.etapas.length}</b></div>`;
+
+    $("clientes").innerHTML = estado.sinPermisoClientes
+      ? '<div class="vacio">Tu clave no permite ver clientes. Necesitas una clave con permisos de cliente.</div>'
+      : estado.contactos.length
+      ? estado.contactos.map((c) => {
+          const datos = [c.telefono, c.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
+          return `<div class="cliente"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></div>`;
+        }).join("")
+      : '<div class="vacio">Sin clientes todavía. Crea uno con + Nuevo cliente.</div>';
 
     const columnas = [...estado.etapas];
     if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
@@ -298,6 +331,7 @@
       .map((e) => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join("");
     return `<div class="tarjeta">
       <div class="titulo">${esc(n.titulo)} ${estadoTexto}</div>
+      ${n.contactoNombre ? `<div class="datos">Cliente: ${esc(n.contactoNombre)}</div>` : ""}
       <div class="fila">
         <span class="valor">${dinero(n.valorCents, n.moneda)}</span>
         <span class="etiqueta">${n.probabilidad}% según etapa</span>
@@ -398,6 +432,9 @@
         { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
           opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
         { nombre: "valor", etiqueta: "Valor en pesos (sin centavos)", valor: "0" },
+        { nombre: "cliente", etiqueta: "Cliente", tipo: "select", valor: "",
+          opciones: [{ valor: "", etiqueta: "Sin cliente" },
+            ...estado.contactos.map((c) => ({ valor: c.id, etiqueta: c.nombre }))] },
       ],
       aceptar: "Crear negocio",
     });
@@ -412,11 +449,36 @@
         cuerpo: {
           titulo, embudo_id: estado.embudoId, etapa_id: datos.etapa,
           valor_cents: Math.round(pesos * 100),
+          ...(datos.cliente ? { contacto_id: datos.cliente } : {}),
         },
       });
       await cargar();
     } catch (error) {
       aviso(`No se pudo crear: ${error.message}`, "error");
+    }
+  }
+
+  async function nuevoCliente() {
+    const datos = await modal({
+      titulo: "Nuevo cliente",
+      campos: [
+        { nombre: "nombre", etiqueta: "Nombre del cliente", tipo: "text" },
+        { nombre: "telefono", etiqueta: "Teléfono o WhatsApp", tipo: "text", inputmode: "text" },
+        { nombre: "email", etiqueta: "Correo (opcional)", tipo: "text", inputmode: "text" },
+      ],
+      aceptar: "Crear cliente",
+    });
+    if (!datos) return;
+    const nombre = String(datos.nombre || "").trim();
+    if (!nombre) { aviso("Escribe el nombre del cliente.", "error"); return; }
+    const cuerpo = { nombre };
+    if (datos.telefono) cuerpo.telefono = datos.telefono;
+    if (datos.email) cuerpo.email = datos.email;
+    try {
+      await api("/api/v1/contactos", { metodo: "POST", cuerpo });
+      await cargar();
+    } catch (error) {
+      aviso(`No se pudo crear el cliente: ${error.message}`, "error");
     }
   }
 
@@ -441,6 +503,7 @@
 
   $("cargar").addEventListener("click", () => void cargar());
   $("nuevo").addEventListener("click", () => void crear());
+  $("nuevoCliente").addEventListener("click", () => void nuevoCliente());
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", () => {

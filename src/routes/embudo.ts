@@ -2,6 +2,7 @@ import { and, count, desc, eq, gte, ilike, isNull, lte, sql } from "drizzle-orm"
 import {
   actividades,
   auditLog,
+  contactos,
   embudos,
   etapasEmbudo,
   eventosOutbox,
@@ -349,7 +350,10 @@ export async function listarNegocios(env: Env, db: Database, url: URL, token: To
           etapa_id: negocios.etapaId, valor_cents: negocios.valorCents,
           probabilidad: negocios.probabilidad, ganado: negocios.ganado, perdido: negocios.perdido,
           moneda: negocios.moneda, created_at: negocios.createdAt,
-        }).from(negocios).where(where).orderBy(desc(negocios.createdAt)).limit(limite).offset(offset),
+          contacto_id: negocios.contactoId, contacto_nombre: contactos.nombre,
+        }).from(negocios)
+          .leftJoin(contactos, eq(negocios.contactoId, contactos.id))
+          .where(where).orderBy(desc(negocios.createdAt)).limit(limite).offset(offset),
       ),
       conTenant<Array<{ total: number }>>(
         db,

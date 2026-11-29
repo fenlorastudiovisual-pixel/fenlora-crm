@@ -271,4 +271,10 @@ describe("verificación de punta a punta en la terminal del dueño", () => {
       expect(script).toContain(efecto);
     }
   });
+
+  it("el listado de negocios devuelve el cliente asociado para mostrarlo en la tarjeta", () => {
+    const fuente = leer("src/routes/embudo.ts");
+    expect(fuente).toContain("contacto_id: negocios.contactoId, contacto_nombre: contactos.nombre");
+    expect(fuente).toContain(".leftJoin(contactos, eq(negocios.contactoId, contactos.id))");
+  });
 });
