@@ -409,15 +409,26 @@ export async function crearAudiencia(env: Env, db: Database, request: Request, t
   }
 }
 
-export async function vistaPreviaAudiencia(
+export type AudienciaResuelta = {
+  audiencia: { id: string; nombre: string; estado: string; regla: ReglaAudiencia };
+  contactos: Array<{ id: string; nombre: string; telefono: string | null }>;
+};
+
+export type ResultadoAudiencia =
+  | { ok: true; valor: AudienciaResuelta }
+  | { ok: false; respuesta: Response };
+
+// La vista previa y el preflight de WhatsApp comparten la misma resolución: una sola regla, una
+// sola lectura con RLS, ninguna materialización de filas. Así no pueden divergir.
+export async function resolverAudiencia(
   env: Env,
   db: Database,
   idCrudo: string,
   token: TokenRecord,
-): Promise<Response> {
-  if (!token.tenantId) return sinTenant(env);
+): Promise<ResultadoAudiencia> {
+  if (!token.tenantId) return { ok: false, respuesta: sinTenant(env) };
   const id = uuid(idCrudo);
-  if (!id) return readError(env, "parametros_invalidos", 400);
+  if (!id) return { ok: false, respuesta: readError(env, "parametros_invalidos", 400) };
   try {
     const audiencias = await conTenant<Array<{ id: string; nombre: string; estado: string; regla: unknown }>>(
       db,
@@ -434,8 +445,8 @@ export async function vistaPreviaAudiencia(
         .limit(1),
     );
     const audiencia = audiencias[0];
-    if (!audiencia) return readError(env, "audiencia_inexistente", 404);
-    if (!reglaValida(audiencia.regla)) return readError(env, "regla_invalida", 400);
+    if (!audiencia) return { ok: false, respuesta: readError(env, "audiencia_inexistente", 404) };
+    if (!reglaValida(audiencia.regla)) return { ok: false, respuesta: readError(env, "regla_invalida", 400) };
     const regla = audiencia.regla;
 
     const contactosFilas = await conTenant<Array<{ id: string; nombre: string; telefono: string | null }>>(
@@ -492,17 +503,40 @@ export async function vistaPreviaAudiencia(
       return true;
     });
 
-    return read(env, {
+    return {
       ok: true,
-      audiencia: { id: audiencia.id, nombre: audiencia.nombre, estado: audiencia.estado },
-      vista_previa: {
-        total: coincidentes.length,
-        muestra: coincidentes.slice(0, 20).map((c) => ({ contacto_id: c.id, nombre: c.nombre })),
+      valor: {
+        audiencia: {
+          id: audiencia.id,
+          nombre: audiencia.nombre,
+          estado: audiencia.estado,
+          regla,
+        },
+        contactos: coincidentes,
       },
-    });
+    };
   } catch {
-    return readError(env, "base_inaccesible", 503);
+    return { ok: false, respuesta: readError(env, "base_inaccesible", 503) };
   }
+}
+
+export async function vistaPreviaAudiencia(
+  env: Env,
+  db: Database,
+  idCrudo: string,
+  token: TokenRecord,
+): Promise<Response> {
+  const resultado = await resolverAudiencia(env, db, idCrudo, token);
+  if (!resultado.ok) return resultado.respuesta;
+  const { audiencia, contactos } = resultado.valor;
+  return read(env, {
+    ok: true,
+    audiencia: { id: audiencia.id, nombre: audiencia.nombre, estado: audiencia.estado },
+    vista_previa: {
+      total: contactos.length,
+      muestra: contactos.slice(0, 20).map((c) => ({ contacto_id: c.id, nombre: c.nombre })),
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

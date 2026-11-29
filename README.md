@@ -376,6 +376,17 @@ node scripts/issue-token.mjs --name "Dueno FENLORA" --kind user `
    **NO VERIFICADO**: no hay scope `mensajeria:send`, no hay envíos reales ni llamadas contra la base
    con datos de producción; el disparador se comprobó como objeto, no se ejecutó con datos de prueba.
    Desplegado con autorización: versión `0.8.3-mensajeria-f1`, deploy `018378cf-c590-4bd5-b79b-9be1fb5f6ec3`. verificado en producción: `/api/health` `ok=true` con esa versión, `/app` 200 `no-store`, las 10 rutas nuevas sin credencial devuelven 401 `token_invalido` y `POST /api/v1/mensajeria/envios` 404 `ruta_no_encontrada`. Local: 204/204 pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
+- **declarado por el dueño** el 29-nov-2026: construir primero WhatsApp API y avanzar sin envíos ni
+  secretos. **verificado en local**: Fase 2 añade `GET/POST /api/v1/mensajeria/canales` y
+  `POST /api/v1/mensajeria/whatsapp/preflight`. El registro guarda solo `cuenta_ref`, rechaza claves
+  con forma de secreto y fuerza `estado: "inactivo"`. El preflight reutiliza la resolución de
+  audiencia con RLS y comprueba plantilla aprobada, variables permitidas, `opt_in` vigente,
+  `opt_out` y teléfono; devuelve solo recuentos, sin nombres ni teléfonos, con
+  `envios_habilitados:false`, `fase3_requerida:true` y `motivo:"fase_2_sin_envio"`. No escribe
+  `mensajeria_envios` ni llama a Meta. **NO VERIFICADO / NO DESPLEGADO**: la versión local queda en
+  `0.8.4-whatsapp-f2` y sigue publicada `0.8.3-mensajeria-f1`; no hay autorización de deploy para
+  esta fase, no hay cuenta de WhatsApp Business, credenciales cargadas ni datos reales ejercitados.
+  Local: 217/217 pruebas, `typecheck`, `check:secrets` y `wrangler deploy --dry-run` en verde.
 - **declarado por el dueño**: el CRM debe ser multitenant y recrearse para muchos clientes, con
   plantillas propias según el nicho y las necesidades de cada uno; lo mismo para el CRM de ventas y
   el de soporte. **verificado**: el esquema actual ya aísla los datos por `tenant_id` con RLS, y la

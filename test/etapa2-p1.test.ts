@@ -263,8 +263,9 @@ describe("kill switch de recepción", () => {
 describe("superficie HTTP y contrato del P1", () => {
   it("las cuatro rutas nuevas están declaradas con su puerta", () => {
     // Etapa 2 añadió 20 rutas (37); la etapa 3, 25 de embudo y actividades (62); el login, 3 (65);
-    // la Fase 1 de mensajería añade 10 rutas de configuración y vista previa, sin envíos (75).
-    expect(ROUTES).toHaveLength(75);
+    // la Fase 1 de mensajería añade 10 rutas de configuración y vista previa, sin envíos (75);
+    // la Fase 2 de WhatsApp añade 2 rutas de canal y 1 de preflight, sin envíos (78).
+    expect(ROUTES).toHaveLength(78);
     const porPath = new Map(ROUTES.map((r) => [r.path, r]));
     expect(porPath.get("/api/v1/webhooks/endpoints")?.scope).toBe("eventos:write");
     expect(porPath.get("/api/v1/webhooks/inbound")?.scope).toBeNull();

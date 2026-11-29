@@ -125,7 +125,7 @@ describe("superficie HTTP de contactos 360", () => {
   const ruta = (method: string, path: string) => ROUTES.find((r) => r.method === method && r.path === path);
 
   it("declara las rutas nuevas con su puerta RBAC", () => {
-    expect(ROUTES).toHaveLength(75);
+    expect(ROUTES).toHaveLength(78);
     expect(ruta("GET", "/api/v1/contactos")?.scope).toBe("contactos:read");
     expect(ruta("GET", "/api/v1/contactos")?.recurso).toBe("contactos");
     expect(ruta("PATCH", "/api/v1/contactos/{id}")?.accion).toBe("write");
@@ -167,7 +167,7 @@ describe("contrato OpenAPI de la etapa 2", () => {
       paths: Record<string, Record<string, unknown>>;
       components: { schemas: Record<string, unknown>; responses: Record<string, unknown> };
     };
-    expect(Object.keys(documento.paths)).toHaveLength(60);
+    expect(Object.keys(documento.paths)).toHaveLength(62);
     for (const r of ROUTES) {
       const metodos = documento.paths[r.path];
       expect(metodos, `falta el path ${r.path}`).toBeDefined();

@@ -3251,5 +3251,27 @@ Las 10 rutas sin credencial responden 401 `token_invalido` y `POST /api/v1/mensa
 plantillas, consentimientos ni campañas reales, no hay cuentas de Meta Ads ni de WhatsApp Business
 configuradas y no hay secretos cargados en el repo.
 
+### V.37 · Fase 2 de WhatsApp: canal público y preflight sin envío
+
+**declarado por el dueño**: WhatsApp API es el primer canal y se avanza sin envíos ni secretos.
+No autorizó despliegue ni carga de credenciales.
+
+**verificado en local**: hay 3 rutas nuevas — `GET` y `POST /api/v1/mensajeria/canales` y
+`POST /api/v1/mensajeria/whatsapp/preflight` — con scopes `mensajeria:read` y `mensajeria:write`;
+la superficie pasa de 75 a 78 rutas y de 60 a 62 paths en OpenAPI. El registro de canal guarda
+solo `cuenta_ref`, rechaza cualquier clave con forma de secreto antes de tocar la base y fuerza
+`estado: "inactivo"`. El preflight reutiliza `resolverAudiencia`, comprueba plantilla aprobada,
+variables declaradas, consentimiento vigente, `opt_out` y teléfono; responde recuentos sin nombres
+ni teléfonos, `envios_habilitados:false`, `fase3_requerida:true` y `motivo:"fase_2_sin_envio"`.
+No crea filas en `mensajeria_envios`, no llama a la API de Meta y no existe `mensajeria:send`.
+
+**verificado**: `217/217` pruebas (13 nuevas en `test/mensajeria-whatsapp.test.ts`),
+`npm run typecheck`, `npm run check:secrets` y `npx wrangler deploy --dry-run` en verde. La versión
+local declarada es `0.8.4-whatsapp-f2`.
+
+**NO VERIFICADO**: no hay deploy autorizado para esta fase, sigue publicada `0.8.3-mensajeria-f1`,
+no existe la cuenta de WhatsApp Business, no se cargaron secretos y no se ejercitaron endpoints
+autenticados contra datos reales. Cloudflare Access continúa sin configurar.
+
 
 

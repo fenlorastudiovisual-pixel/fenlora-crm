@@ -305,3 +305,28 @@ esas capacidades se da por hecha ni se incluye en la migración de la Fase 1.
 
 Envíos reales, activación de gasto en Meta Ads, IA conversacional, bots, ERP/productos, CRM de
 soporte, alta automática de tenants, tarifas y conversiones de moneda.
+
+## 10. Fase 2 del canal de WhatsApp (sin envío)
+
+**declarado por el dueño**: construir primero WhatsApp API y avanzar sin envíos ni secretos.
+
+| Método | Ruta | Permiso |
+| --- | --- | --- |
+| `GET` | `/api/v1/mensajeria/canales` | `mensajeria:read` |
+| `POST` | `/api/v1/mensajeria/canales` | `mensajeria:write` |
+| `POST` | `/api/v1/mensajeria/whatsapp/preflight` | `mensajeria:read` |
+
+El registro solo acepta `canal: "whatsapp"`, `cuenta_ref` y opcionalmente `estado: "inactivo"`.
+Cualquier clave que contenga `token`, `secret`, `clave`, `password`, `app_secret` o
+`phone_number_id` se rechaza antes de escribir. El canal se crea inactivo: activarlo sin
+credenciales sería un falso verde.
+
+El preflight valida campaña WhatsApp, plantilla aprobada, las dos variables declaradas, audiencia
+resuelta con RLS, `opt_in` vigente, `opt_out` y teléfono. Devuelve únicamente recuentos y
+compuertas; no devuelve nombres, teléfonos ni cuerpos de mensaje. Siempre responde
+`envios_habilitados:false`, `fase3_requerida:true`, `motivo:"fase_2_sin_envio"`, y no crea filas en
+`mensajeria_envios`.
+
+**NO VERIFICADO / NO DESPLEGADO**: no hay cuenta de WhatsApp Business, credenciales cargadas,
+llamadas autenticadas con datos reales ni autorización de deploy. Los secretos futuros se cargan en
+la terminal del dueño con `wrangler secret put`, nunca en el chat ni en `wrangler.toml`.

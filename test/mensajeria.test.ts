@@ -68,8 +68,8 @@ function dbConFilas(filas: unknown[]): Database {
 }
 
 describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
-  it("las diez rutas nuevas existen y ninguna lleva `mensajeria:send`", () => {
-    expect(RUTAS_MENSAJERIA).toHaveLength(10);
+  it("las trece rutas de mensajería existen y ninguna lleva `mensajeria:send`", () => {
+    expect(RUTAS_MENSAJERIA).toHaveLength(13);
     for (const ruta of RUTAS_MENSAJERIA) {
       expect(ruta.scope).toMatch(/^mensajeria:(read|write)$/);
       expect(ruta.scope).not.toBe("mensajeria:send");
@@ -83,14 +83,20 @@ describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
     expect(SCOPES_SESION).not.toContain("mensajeria:send");
   });
 
-  it("el módulo no importa ni escribe en la tabla de envíos", () => {
-    const codigo = leer("src/routes/mensajeria.ts");
-    expect(codigo).not.toContain("mensajeriaEnvios");
-    expect(codigo).not.toContain("mensajeria_envios");
-    expect(codigo).not.toContain("proveedorId");
-    expect(codigo).not.toContain("proveedor_id");
-    // La auditoría solo guarda referencias: ningún body de mensaje sale del CRM.
-    expect(codigo).not.toMatch(/cuerpo_del_mensaje|message_body/i);
+  it("los módulos no importan ni escriben en la tabla de envíos", () => {
+    // El adaptador de Fase 2 menciona la tabla en un comentario para declarar que no la toca;
+    // la comprobación estricta del literal se conserva para el módulo original de Fase 1.
+    expect(leer("src/routes/mensajeria.ts")).not.toContain("mensajeria_envios");
+    for (const archivo of ["src/routes/mensajeria.ts", "src/routes/mensajeria-whatsapp.ts"]) {
+      const codigo = leer(archivo);
+      expect(codigo).not.toContain("mensajeriaEnvios");
+      expect(codigo).not.toContain("proveedorId");
+      expect(codigo).not.toContain("proveedor_id");
+      expect(codigo).not.toContain("mensajeria:send");
+      expect(codigo).not.toContain("graph.facebook.com");
+      // La auditoría solo guarda referencias: ningún body de mensaje sale del CRM.
+      expect(codigo).not.toMatch(/cuerpo_del_mensaje|message_body/i);
+    }
   });
 
   it("el contrato OpenAPI no publica envío ni scope de envío", () => {
