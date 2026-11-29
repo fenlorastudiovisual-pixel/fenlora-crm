@@ -293,6 +293,9 @@ export async function crearNegocio(env: Env, db: Database, request: Request, tok
   const valorCents = cuerpo.valor.valor_cents === undefined || cuerpo.valor.valor_cents === null
     ? null : entero(cuerpo.valor.valor_cents, -1, Number.MAX_SAFE_INTEGER);
   if (valorCents === -1) return readError(env, "parametros_invalidos", 400);
+  const moneda = cuerpo.valor.moneda === undefined || cuerpo.valor.moneda === null || cuerpo.valor.moneda === ""
+    ? "COP" : texto(cuerpo.valor.moneda, 10);
+  if (!moneda || !/^[A-Z]{3}$/.test(moneda)) return readError(env, "parametros_invalidos", 400);
   try {
     const etapas = await conTenant<Array<{ id: string; probabilidad: number }>>(
       db,
@@ -312,7 +315,7 @@ export async function crearNegocio(env: Env, db: Database, request: Request, tok
       token.tenantId,
       db.insert(negocios).values({
         tenantId: token.tenantId, titulo, embudoId, etapaId,
-        contactoId, empresaId, valorCents, probabilidad: etapa.probabilidad,
+        contactoId, empresaId, valorCents, moneda, probabilidad: etapa.probabilidad,
       }).returning(),
     );
     return read(env, { ok: true, negocio: filas[0] ?? null }, 201);
@@ -351,6 +354,7 @@ export async function listarNegocios(env: Env, db: Database, url: URL, token: To
           probabilidad: negocios.probabilidad, ganado: negocios.ganado, perdido: negocios.perdido,
           moneda: negocios.moneda, created_at: negocios.createdAt,
           contacto_id: negocios.contactoId, contacto_nombre: contactos.nombre,
+          contacto_telefono: contactos.telefono,
         }).from(negocios)
           .leftJoin(contactos, eq(negocios.contactoId, contactos.id))
           .where(where).orderBy(desc(negocios.createdAt)).limit(limite).offset(offset),

@@ -65,13 +65,15 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('esc(o.etiqueta)');
   });
 
-  it("permite crear negocios desde la interfaz con etapa y valor en pesos", () => {
+  it("permite crear negocios desde la interfaz con etapa, valor y moneda del país", () => {
     expect(html).toContain('id="nuevo"');
     expect(html).toContain("+ Nuevo negocio");
     expect(html).toContain('$("nuevo").addEventListener("click", () => void crear())');
     expect(html).toContain('c.tipo === "select"');
     expect(html).toContain("Etapa inicial");
-    expect(html).toContain("Valor en pesos (sin centavos)");
+    expect(html).toContain("Valor (sin centavos)");
+    expect(html).toContain("País de la venta / moneda");
+    expect(html).toContain("moneda: datos.moneda");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
   });
 
@@ -93,8 +95,19 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("+ Nuevo cliente");
     expect(html).toContain('id="clientes"');
     expect(html).toContain("Nombre del cliente");
-    expect(html).toContain("Teléfono o WhatsApp");
+    expect(html).toContain("Indicativo del país");
+    expect(html).toContain("Colombia +57");
+    expect(html).toContain("Emiratos Árabes +971");
+    expect(html).toContain('numero.startsWith("+") ? numero : `${indicativo} ${numero}`');
     expect(html).toContain("contacto_id: datos.cliente");
     expect(html).toContain("Cliente: ${esc(n.contactoNombre)}");
+    expect(html).toContain("contactoTelefono");
+  });
+
+  it("ofrece monedas por país sin convertir ni fijar tarifas", () => {
+    for (const moneda of ["COP", "USD", "EUR", "MXN", "PEN", "CLP", "ARS", "BRL", "GBP", "INR"]) {
+      expect(html).toContain(`{ valor: "${moneda}", etiqueta:`);
+    }
+    expect(html).not.toMatch(/tasa|cambio|conversion|convertir/i);
   });
 });

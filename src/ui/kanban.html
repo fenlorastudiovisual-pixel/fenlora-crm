@@ -185,6 +185,40 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[c]);
 
+  const INDICATIVOS = [
+    { valor: "+57", etiqueta: "Colombia +57" },
+    { valor: "+1", etiqueta: "EE. UU. / Canadá +1" },
+    { valor: "+52", etiqueta: "México +52" },
+    { valor: "+34", etiqueta: "España +34" },
+    { valor: "+51", etiqueta: "Perú +51" },
+    { valor: "+56", etiqueta: "Chile +56" },
+    { valor: "+54", etiqueta: "Argentina +54" },
+    { valor: "+55", etiqueta: "Brasil +55" },
+    { valor: "+44", etiqueta: "Reino Unido +44" },
+    { valor: "+33", etiqueta: "Francia +33" },
+    { valor: "+49", etiqueta: "Alemania +49" },
+    { valor: "+39", etiqueta: "Italia +39" },
+    { valor: "+61", etiqueta: "Australia +61" },
+    { valor: "+91", etiqueta: "India +91" },
+    { valor: "+86", etiqueta: "China +86" },
+    { valor: "+81", etiqueta: "Japón +81" },
+    { valor: "+82", etiqueta: "Corea del Sur +82" },
+    { valor: "+971", etiqueta: "Emiratos Árabes +971" },
+  ];
+
+  const MONEDAS = [
+    { valor: "COP", etiqueta: "Colombia · COP" },
+    { valor: "USD", etiqueta: "EE. UU. · USD" },
+    { valor: "EUR", etiqueta: "Zona euro · EUR" },
+    { valor: "MXN", etiqueta: "México · MXN" },
+    { valor: "PEN", etiqueta: "Perú · PEN" },
+    { valor: "CLP", etiqueta: "Chile · CLP" },
+    { valor: "ARS", etiqueta: "Argentina · ARS" },
+    { valor: "BRL", etiqueta: "Brasil · BRL" },
+    { valor: "GBP", etiqueta: "Reino Unido · GBP" },
+    { valor: "INR", etiqueta: "India · INR" },
+  ];
+
   function dinero(cents, moneda) {
     const n = Number(cents || 0) / 100;
     const codigo = /^[A-Za-z]{3}$/.test(moneda || "") ? moneda.toUpperCase() : "";
@@ -240,6 +274,7 @@
       moneda: String(fila.moneda || ""),
       contactoId: String(fila.contacto_id ?? fila.contactoId ?? ""),
       contactoNombre: String(fila.contacto_nombre ?? fila.contactoNombre ?? ""),
+      contactoTelefono: String(fila.contacto_telefono ?? fila.contactoTelefono ?? ""),
       ganado: Boolean(fila.ganado),
       perdido: Boolean(fila.perdido),
     };
@@ -331,7 +366,7 @@
       .map((e) => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join("");
     return `<div class="tarjeta">
       <div class="titulo">${esc(n.titulo)} ${estadoTexto}</div>
-      ${n.contactoNombre ? `<div class="datos">Cliente: ${esc(n.contactoNombre)}</div>` : ""}
+      ${n.contactoNombre ? `<div class="datos">Cliente: ${esc(n.contactoNombre)}${n.contactoTelefono ? ` · ${esc(n.contactoTelefono)}` : ""}</div>` : ""}
       <div class="fila">
         <span class="valor">${dinero(n.valorCents, n.moneda)}</span>
         <span class="etiqueta">${n.probabilidad}% según etapa</span>
@@ -384,7 +419,7 @@
           titulo: "Cerrar negocio ganado",
           campos: [
             { nombre: "valor_cents", etiqueta: "Valor final en centavos", valor: "0" },
-            { nombre: "moneda", etiqueta: "Moneda (código de 3 letras)", tipo: "text", inputmode: "text", valor: "COP" },
+            { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
           ],
           aceptar: "Registrar ganado",
         });
@@ -431,10 +466,12 @@
         { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text" },
         { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
           opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
-        { nombre: "valor", etiqueta: "Valor en pesos (sin centavos)", valor: "0" },
+        { nombre: "valor", etiqueta: "Valor (sin centavos)", valor: "0" },
+        { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
         { nombre: "cliente", etiqueta: "Cliente", tipo: "select", valor: "",
           opciones: [{ valor: "", etiqueta: "Sin cliente" },
-            ...estado.contactos.map((c) => ({ valor: c.id, etiqueta: c.nombre }))] },
+            ...estado.contactos.map((c) => ({ valor: c.id,
+              etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre }))] },
       ],
       aceptar: "Crear negocio",
     });
@@ -449,6 +486,7 @@
         cuerpo: {
           titulo, embudo_id: estado.embudoId, etapa_id: datos.etapa,
           valor_cents: Math.round(pesos * 100),
+          moneda: datos.moneda,
           ...(datos.cliente ? { contacto_id: datos.cliente } : {}),
         },
       });
@@ -463,7 +501,8 @@
       titulo: "Nuevo cliente",
       campos: [
         { nombre: "nombre", etiqueta: "Nombre del cliente", tipo: "text" },
-        { nombre: "telefono", etiqueta: "Teléfono o WhatsApp", tipo: "text", inputmode: "text" },
+        { nombre: "indicativo", etiqueta: "Indicativo del país", tipo: "select", valor: "+57", opciones: INDICATIVOS },
+        { nombre: "telefono", etiqueta: "Teléfono o WhatsApp (si tu país no está, escribe +código aquí)", tipo: "text", inputmode: "text" },
         { nombre: "email", etiqueta: "Correo (opcional)", tipo: "text", inputmode: "text" },
       ],
       aceptar: "Crear cliente",
@@ -472,7 +511,11 @@
     const nombre = String(datos.nombre || "").trim();
     if (!nombre) { aviso("Escribe el nombre del cliente.", "error"); return; }
     const cuerpo = { nombre };
-    if (datos.telefono) cuerpo.telefono = datos.telefono;
+    const numero = String(datos.telefono || "").trim();
+    if (numero) {
+      const indicativo = String(datos.indicativo || "+57").trim();
+      cuerpo.telefono = numero.startsWith("+") ? numero : `${indicativo} ${numero}`;
+    }
     if (datos.email) cuerpo.email = datos.email;
     try {
       await api("/api/v1/contactos", { metodo: "POST", cuerpo });

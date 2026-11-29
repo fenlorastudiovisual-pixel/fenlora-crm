@@ -272,9 +272,22 @@ describe("verificación de punta a punta en la terminal del dueño", () => {
     }
   });
 
-  it("el listado de negocios devuelve el cliente asociado para mostrarlo en la tarjeta", () => {
+  it("el listado de negocios devuelve el cliente y su teléfono con indicativo", () => {
     const fuente = leer("src/routes/embudo.ts");
     expect(fuente).toContain("contacto_id: negocios.contactoId, contacto_nombre: contactos.nombre");
+    expect(fuente).toContain("contacto_telefono: contactos.telefono");
     expect(fuente).toContain(".leftJoin(contactos, eq(negocios.contactoId, contactos.id))");
+  });
+
+  it("el alta de negocio acepta moneda del país y la valida sin convertirla", () => {
+    const fuente = leer("src/routes/embudo.ts");
+    expect(fuente).toContain('? "COP" : texto(cuerpo.valor.moneda, 10)');
+    expect(fuente).toContain('/^[A-Z]{3}$/.test(moneda)');
+    expect(fuente).toContain("contactoId, empresaId, valorCents, moneda, probabilidad");
+    const alta = fuente.slice(
+      fuente.indexOf("export async function crearNegocio"),
+      fuente.indexOf("export async function listarNegocios"),
+    );
+    expect(alta).not.toMatch(/tasa|cambio|conversion|convertir|exchange|rate|factor/i);
   });
 });
