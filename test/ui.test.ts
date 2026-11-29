@@ -80,4 +80,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).not.toContain("estado.demo");
     expect(html).not.toContain("MODO EJEMPLO");
   });
+
+  it("cuando no hay negocios invita a crearlos desde la interfaz", () => {
+    expect(html).toContain("El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.");
+    expect(html).not.toContain("crea uno desde la API");
+  });
 });

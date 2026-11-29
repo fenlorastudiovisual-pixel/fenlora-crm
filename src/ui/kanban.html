@@ -255,7 +255,7 @@
         : '<option value="">Sin embudos todavía</option>';
       aviso(estado.negocios.length
         ? `${estado.negocios.length} negocio(s) cargado(s) del tenant.`
-        : "El tenant no tiene negocios abiertos. Prueba con Ver cerrados o crea uno desde la API.");
+        : "El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.");
       render();
     } catch (error) {
       aviso(`No se pudo cargar: ${error.message}. Revisa el token y que el Worker esté accesible.`, "error");
