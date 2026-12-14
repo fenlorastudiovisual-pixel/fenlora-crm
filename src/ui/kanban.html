@@ -63,6 +63,7 @@
   }
   .aviso.error { border-left-color: var(--bad); color: #ffb4ae; }
   .aviso.ok { border-left-color: var(--good); color: #7ee787; }
+  label[hidden] { display: none; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -131,10 +132,10 @@
   </div>
   <div class="controles">
     <select id="embudo" aria-label="Embudo"><option value="">Cargando…</option></select>
-    <label class="check"><input id="cerrados" type="checkbox"> Ver cerrados</label>
+    <label class="check"><input id="cerrados" type="checkbox"> Ver cerradas</label>
     <button id="cargar" class="primario">Cargar tablero</button>
-    <button id="nuevo">+ Nuevo negocio</button>
-    <button id="nuevoCliente">+ Nuevo cliente</button>
+    <button id="nuevo">+ Nueva venta</button>
+    <button id="nuevoCliente">+ Nueva persona</button>
     <button id="salir">Salir</button>
   </div>
 </header>
@@ -145,8 +146,8 @@
   </div>
   <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
-  <section class="bloque" aria-label="Clientes del tenant">
-    <h2>Clientes</h2>
+  <section class="bloque" aria-label="Personas del tenant">
+    <h2>Personas</h2>
     <div id="clientes" class="clientes"></div>
   </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
@@ -311,9 +312,9 @@
         ? estado.embudos.map((e) => `<option value="${esc(e.id)}" ${e.id === estado.embudoId ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")
         : '<option value="">Sin embudos todavía</option>';
       const base = estado.negocios.length
-        ? `${estado.negocios.length} negocio(s) y ${estado.contactos.length} cliente(s) cargados del tenant.`
-        : "El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.";
-      aviso(base + (estado.sinPermisoClientes ? " Tu sesión no permite ver clientes." : ""));
+        ? `${estado.negocios.length} venta(s) y ${estado.contactos.length} persona(s) cargadas del tenant.`
+        : "El tenant no tiene ventas abiertas. Crea una con + Nueva venta o marca Ver cerradas.";
+      aviso(base + (estado.sinPermisoClientes ? " Tu sesión no permite ver personas." : ""));
       render();
     } catch (error) {
       aviso(`No se pudo cargar: ${error.message}. Comprueba tu conexión e inténtalo de nuevo.`, "error");
@@ -326,20 +327,20 @@
     const ponderado = estado.resumen.reduce((a, r) => a + Number(r.valor_ponderado_cents || 0), 0);
     const moneda = estado.negocios[0]?.moneda || "";
     resumen.innerHTML = `
-      <div class="chip"><small>Negocios abiertos</small><b>${estado.negocios.length}</b></div>
-      <div class="chip"><small>Clientes</small><b>${estado.contactos.length}</b></div>
+      <div class="chip"><small>Ventas abiertas</small><b>${estado.negocios.length}</b></div>
+      <div class="chip"><small>Personas</small><b>${estado.contactos.length}</b></div>
       <div class="chip"><small>Valor total</small><b>${dinero(total, moneda)}</b></div>
       <div class="chip"><small>Valor ponderado</small><b>${dinero(ponderado, moneda)}</b></div>
-      <div class="chip"><small>Etapas del embudo</small><b>${estado.etapas.length}</b></div>`;
+      <div class="chip"><small>Pasos del proceso</small><b>${estado.etapas.length}</b></div>`;
 
     $("clientes").innerHTML = estado.sinPermisoClientes
-      ? '<div class="vacio">Tu sesión no permite ver clientes. Cierra sesión y vuelve a entrar.</div>'
+      ? '<div class="vacio">Tu sesión no permite ver personas. Cierra sesión y vuelve a entrar.</div>'
       : estado.contactos.length
       ? estado.contactos.map((c) => {
           const datos = [c.telefono, c.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
           return `<div class="cliente"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></div>`;
         }).join("")
-      : '<div class="vacio">Sin clientes todavía. Crea uno con + Nuevo cliente.</div>';
+      : '<div class="vacio">Sin personas todavía. Crea una con + Nueva persona.</div>';
 
     const columnas = [...estado.etapas];
     if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
@@ -366,7 +367,7 @@
       .map((e) => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join("");
     return `<div class="tarjeta">
       <div class="titulo">${esc(n.titulo)} ${estadoTexto}</div>
-      ${n.contactoNombre ? `<div class="datos">Cliente: ${esc(n.contactoNombre)}${n.contactoTelefono ? ` · ${esc(n.contactoTelefono)}` : ""}</div>` : ""}
+      ${n.contactoNombre ? `<div class="datos">Persona: ${esc(n.contactoNombre)}${n.contactoTelefono ? ` · ${esc(n.contactoTelefono)}` : ""}</div>` : ""}
       <div class="fila">
         <span class="valor">${dinero(n.valorCents, n.moneda)}</span>
         <span class="etiqueta">${n.probabilidad}% según etapa</span>
@@ -386,8 +387,10 @@
 
   function modal({ titulo, campos, aceptar }) {
     $("modalTitulo").textContent = titulo;
+    const visible = (c) => !c.visibleSi
+      || c.visibleSi.valores.includes(String(campos.find((x) => x.nombre === c.visibleSi.campo)?.valor ?? ""));
     $("modalCampos").innerHTML = campos.map((c) => `
-      <label>${esc(c.etiqueta)}
+      <label${c.visibleSi ? ` data-depende="${c.visibleSi.campo}" data-valores="${esc(c.visibleSi.valores.join(","))}"` : ""}${visible(c) ? "" : " hidden"}>${esc(c.etiqueta)}
         ${c.tipo === "textarea"
           ? `<textarea id="campo_${c.nombre}" rows="3"${c.requerido ? " required" : ""}></textarea>`
           : c.tipo === "select"
@@ -399,6 +402,15 @@
     $("modalCampos").querySelectorAll("input[data-miles]").forEach((entrada) => {
       entrada.addEventListener("input", () => { entrada.value = miles(entrada.value); });
     });
+    const dependientes = $("modalCampos").querySelectorAll("label[data-depende]");
+    const sincronizar = () => {
+      dependientes.forEach((etiqueta) => {
+        const control = $(`campo_${etiqueta.dataset.depende}`);
+        const valores = String(etiqueta.dataset.valores || "").split(",");
+        etiqueta.hidden = !valores.includes(control?.value ?? "");
+      });
+    };
+    $("modalCampos").querySelectorAll("select").forEach((lista) => lista.addEventListener("change", sincronizar));
     $("modalAceptar").textContent = aceptar;
     const dlg = $("modal");
     dlg.showModal();
@@ -422,13 +434,13 @@
     try {
       if (tipo === "ganar") {
         const datos = await modal({
-          titulo: "Cerrar negocio ganado",
+          titulo: "Cerrar venta ganada",
           campos: [
             { nombre: "valor_cents", etiqueta: "Valor final en centavos", valor: "", requerido: true },
-            { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "", requerido: true,
+            { nombre: "moneda", etiqueta: "Moneda", tipo: "select", valor: "", requerido: true,
               opciones: [{ valor: "", etiqueta: "Elige moneda" }, ...MONEDAS] },
           ],
-          aceptar: "Registrar ganado",
+          aceptar: "Registrar ganada",
         });
         if (!datos) return;
         const centavos = String(datos.valor_cents || "").trim();
@@ -441,7 +453,7 @@
         });
       } else if (tipo === "perder") {
         const datos = await modal({
-          titulo: "Cerrar negocio perdido",
+          titulo: "Cerrar venta perdida",
           campos: [{ nombre: "motivo", etiqueta: "Motivo", tipo: "textarea", requerido: true }],
           aceptar: "Registrar perdido",
         });
@@ -453,7 +465,7 @@
         const etapas = estado.etapas.filter((e) => !e.esCierre);
         if (!etapas.length) { aviso("No hay etapas abiertas para reabrir.", "error"); return; }
         const datos = await modal({
-          titulo: "Reabrir negocio",
+          titulo: "Reabrir venta",
           campos: [{ nombre: "etapa", etiqueta: "Etapa de destino", tipo: "select", valor: "", requerido: true,
             opciones: [{ valor: "", etiqueta: "Elige etapa" },
               ...etapas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))] }],
@@ -466,53 +478,71 @@
         });
       }
       await cargar();
-      aviso("Negocio actualizado.", "ok");
+      aviso("Venta actualizada.", "ok");
     } catch (error) {
       aviso(`No se pudo completar la acción: ${error.message}`, "error");
     }
   }
 
   async function crear() {
-    if (!estado.embudoId) { aviso("Carga un embudo antes de crear negocios.", "error"); return; }
+    if (!estado.embudoId) { aviso("Carga un embudo antes de crear ventas.", "error"); return; }
     const abiertas = estado.etapas.filter((e) => !e.esCierre && e.id);
-    if (!abiertas.length) { aviso("Este embudo no tiene etapas abiertas.", "error"); return; }
+    if (!abiertas.length) { aviso("Este embudo no tiene pasos abiertos.", "error"); return; }
     const datos = await modal({
-      titulo: "Nuevo negocio",
+      titulo: "Nueva venta",
       campos: [
-        { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text", requerido: true },
-        { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: "", requerido: true,
-          opciones: [{ valor: "", etiqueta: "Elige etapa" },
-            ...abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))] },
-        { nombre: "valor", etiqueta: "Valor en pesos (opcional)", valor: "", formato: "miles" },
-        { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "", requerido: true,
-          opciones: [{ valor: "", etiqueta: "Elige moneda" }, ...MONEDAS] },
-        { nombre: "cliente", etiqueta: "Cliente (opcional)", tipo: "select", valor: "",
-          opciones: [{ valor: "", etiqueta: "Elige cliente" },
+        { nombre: "persona", etiqueta: "Persona (opcional)", tipo: "select", valor: "",
+          opciones: [
+            { valor: "", etiqueta: "Sin persona" },
             ...estado.contactos.map((c) => ({ valor: c.id,
-              etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre }))] },
+              etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre })),
+            { valor: "__nueva__", etiqueta: "Nueva persona…" },
+          ] },
+        { nombre: "nombre_nuevo", etiqueta: "Nombre de la persona nueva", tipo: "text", inputmode: "text",
+          visibleSi: { campo: "persona", valores: ["__nueva__"] } },
+        { nombre: "telefono_nuevo", etiqueta: "Teléfono con indicativo (ej. +57 300 000 0000)",
+          tipo: "text", inputmode: "text", visibleSi: { campo: "persona", valores: ["__nueva__"] } },
+        { nombre: "titulo", etiqueta: "¿Qué vendes?", tipo: "text", requerido: true },
+        { nombre: "etapa", etiqueta: "Paso inicial", tipo: "select", valor: "", requerido: true,
+          opciones: [{ valor: "", etiqueta: "Elige paso" },
+            ...abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))] },
+        { nombre: "valor", etiqueta: "Valor (opcional)", valor: "", formato: "miles" },
+        { nombre: "moneda", etiqueta: "Moneda", tipo: "select", valor: "", requerido: true,
+          opciones: [{ valor: "", etiqueta: "Elige moneda" }, ...MONEDAS] },
       ],
-      aceptar: "Crear negocio",
+      aceptar: "Crear venta",
     });
     if (!datos) return;
     const titulo = String(datos.titulo || "").trim();
-    if (!titulo) { aviso("Escribe un título para el negocio.", "error"); return; }
-    if (!datos.etapa) { aviso("Elige una etapa.", "error"); return; }
-    if (!datos.moneda) { aviso("Elige la moneda de la venta.", "error"); return; }
+    if (!titulo) { aviso("Escribe qué vendes.", "error"); return; }
+    if (!datos.etapa) { aviso("Elige un paso.", "error"); return; }
+    if (!datos.moneda) { aviso("Elige la moneda.", "error"); return; }
     const textoValor = String(datos.valor || "").replace(/\./g, "");
     const pesos = textoValor === "" ? null : Number(textoValor);
     if (pesos !== null && (!Number.isFinite(pesos) || pesos < 0)) { aviso("Escribe un valor válido en pesos.", "error"); return; }
     try {
+      let contactoId = datos.persona && datos.persona !== "__nueva__" ? String(datos.persona) : "";
+      if (datos.persona === "__nueva__") {
+        const nombreNuevo = String(datos.nombre_nuevo || "").trim();
+        if (!nombreNuevo) { aviso("Escribe el nombre de la persona nueva.", "error"); return; }
+        const telefonoNuevo = String(datos.telefono_nuevo || "").trim();
+        const creado = await api("/api/v1/contactos", {
+          metodo: "POST",
+          cuerpo: { nombre: nombreNuevo, ...(telefonoNuevo ? { telefono: telefonoNuevo } : {}) },
+        });
+        contactoId = String(creado?.contacto?.id || "");
+      }
       await api("/api/v1/negocios", {
         metodo: "POST",
         cuerpo: {
           titulo, embudo_id: estado.embudoId, etapa_id: datos.etapa,
           ...(pesos === null ? {} : { valor_cents: Math.round(pesos * 100) }),
           moneda: datos.moneda,
-          ...(datos.cliente ? { contacto_id: datos.cliente } : {}),
+          ...(contactoId ? { contacto_id: contactoId } : {}),
         },
       });
       await cargar();
-      aviso("Negocio creado.", "ok");
+      aviso("Venta creada.", "ok");
     } catch (error) {
       aviso(`No se pudo crear: ${error.message}`, "error");
     }
@@ -520,15 +550,15 @@
 
   async function nuevoCliente() {
     const datos = await modal({
-      titulo: "Nuevo cliente",
+      titulo: "Nueva persona",
       campos: [
-        { nombre: "nombre", etiqueta: "Nombre del cliente", tipo: "text", requerido: true },
+        { nombre: "nombre", etiqueta: "Nombre de la persona", tipo: "text", requerido: true },
         { nombre: "indicativo", etiqueta: "Indicativo del país", tipo: "select", valor: "",
           opciones: [{ valor: "", etiqueta: "Elige indicativo" }, ...INDICATIVOS] },
         { nombre: "telefono", etiqueta: "Teléfono o WhatsApp (si tu país no está, escribe +código aquí)", tipo: "text", inputmode: "text" },
         { nombre: "email", etiqueta: "Correo (opcional)", tipo: "text", inputmode: "text" },
       ],
-      aceptar: "Crear cliente",
+      aceptar: "Crear persona",
     });
     if (!datos) return;
     const nombre = String(datos.nombre || "").trim();
@@ -546,7 +576,7 @@
     try {
       await api("/api/v1/contactos", { metodo: "POST", cuerpo });
       await cargar();
-      aviso("Cliente creado.", "ok");
+      aviso("Persona creada.", "ok");
     } catch (error) {
       aviso(`No se pudo crear el cliente: ${error.message}`, "error");
     }

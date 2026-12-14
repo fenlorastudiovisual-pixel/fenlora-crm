@@ -95,25 +95,28 @@ describe("interfaz visible del tablero", () => {
 
   it("permite crear negocios desde la interfaz con etapa, valor y moneda del país", () => {
     expect(html).toContain('id="nuevo"');
-    expect(html).toContain("+ Nuevo negocio");
+    expect(html).toContain("+ Nueva venta");
     expect(html).toContain('$("nuevo").addEventListener("click", () => void crear())');
     expect(html).toContain('c.tipo === "select"');
-    expect(html).toContain("Etapa inicial");
-    expect(html).toContain("Valor en pesos (opcional)");
-    expect(html).toContain('nombre: "valor", etiqueta: "Valor en pesos (opcional)", valor: ""');
+    expect(html).toContain("Paso inicial");
+    expect(html).toContain("Valor (opcional)");
+    expect(html).toContain('nombre: "valor", etiqueta: "Valor (opcional)", valor: ""');
     expect(html).toContain("pesos === null ? {} : { valor_cents: Math.round(pesos * 100) }");
     expect(html).toContain("const miles = (valor) =>");
     expect(html).toContain('data-miles="1"');
     expect(html).toContain('replace(/\\./g, "")');
-    expect(html).toContain("País de la venta / moneda");
+    expect(html).toContain("Moneda");
     expect(html).toContain("moneda: datos.moneda");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
-    expect(html).toContain('{ valor: "", etiqueta: "Elige etapa" }');
+    expect(html).toContain('{ valor: "", etiqueta: "Elige paso" }');
     expect(html).toContain('c.requerido ? " required" : ""');
-    expect(html).toContain('aviso("Negocio creado.", "ok")');
-    expect(html).toContain('aviso("Cliente creado.", "ok")');
+    expect(html).toContain('aviso("Venta creada.", "ok")');
+    expect(html).toContain('aviso("Persona creada.", "ok")');
     expect(html).toContain('{ valor: "", etiqueta: "Elige moneda" }');
-    expect(html).toContain('{ valor: "", etiqueta: "Elige cliente" }');
+    expect(html).toContain('{ valor: "", etiqueta: "Sin persona" }');
+    expect(html).toContain('{ valor: "__nueva__", etiqueta: "Nueva persona…" }');
+    expect(html).toContain('visibleSi: { campo: "persona", valores: ["__nueva__"] }');
+    expect(html).toContain('data-depende="${c.visibleSi.campo}"');
     expect(html).not.toContain('valor: "0"');
     expect(html).not.toContain('tipo: "select", valor: "COP"');
     expect(html).not.toContain('tipo: "select", valor: "+57"');
@@ -128,22 +131,22 @@ describe("interfaz visible del tablero", () => {
   });
 
   it("cuando no hay negocios invita a crearlos desde la interfaz", () => {
-    expect(html).toContain("El tenant no tiene negocios abiertos. Crea uno con + Nuevo negocio o marca Ver cerrados.");
+    expect(html).toContain("El tenant no tiene ventas abiertas. Crea una con + Nueva venta o marca Ver cerradas.");
     expect(html).not.toContain("crea uno desde la API");
   });
 
   it("permite dar de alta clientes y asociarlos a un negocio", () => {
     expect(html).toContain('id="nuevoCliente"');
-    expect(html).toContain("+ Nuevo cliente");
+    expect(html).toContain("+ Nueva persona");
     expect(html).toContain('id="clientes"');
-    expect(html).toContain("Nombre del cliente");
+    expect(html).toContain("Nombre de la persona");
     expect(html).toContain("Indicativo del país");
     expect(html).toContain('{ valor: "", etiqueta: "Elige indicativo" }');
     expect(html).toContain("Colombia +57");
     expect(html).toContain("Emiratos Árabes +971");
     expect(html).toContain('numero.startsWith("+") ? numero : `${indicativo} ${numero}`');
-    expect(html).toContain("contacto_id: datos.cliente");
-    expect(html).toContain("Cliente: ${esc(n.contactoNombre)}");
+    expect(html).toContain("contacto_id: contactoId");
+    expect(html).toContain("Persona: ${esc(n.contactoNombre)}");
     expect(html).toContain("contactoTelefono");
   });
 
