@@ -59,15 +59,23 @@ Tabla propuesta en el ERP (plano de control):
 
 El CRM no necesita la tabla completa: solo `external_ref` en su tenant o en sus contactos.
 
-## 4. Identidad · PENDIENTE
+## 4. Identidad · CONFIRMADO
 
-- Corto plazo: mismo correo del dueño en ambos sistemas, con dos logins.
-- Mediano plazo: SSO o sesión compartida.
+**confirmado por el dueño (2026-12-14)**: opción B, inicio de sesión único compartido entre ERP y
+CRM. No dos contraseñas para dos paneles.
+
+- Base propuesta: Cloudflare Access como identidad compartida en el borde, con el mismo correo
+  permitido en ambos dominios.
+- Después de Access, el ERP y el CRM deben aceptar una identidad firmada y de vida corta para no
+  volver a pedir credenciales dentro de cada aplicación.
 - El CRM ya tiene login con contraseña (PBKDF2) y Cloudflare Access.
 - El ERP usa Cloudflare Access y su propio login de negocio.
-- **PENDIENTE**: ¿cuál es el proveedor de identidad único?
+- **PENDIENTE de diseño**: qué sistema emite el token de sesión compartido y cuánto dura. No se
+  implementa hasta cerrar ese diseño.
 
-## 5. Propiedad de datos · PENDIENTE de confirmar
+## 5. Propiedad de datos · CONFIRMADO
+
+**confirmado por el dueño (2026-12-14)**: se adopta la tabla siguiente como recomendada.
 
 | Entidad | Propuesta |
 | --- | --- |

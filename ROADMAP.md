@@ -187,7 +187,7 @@ una sola experiencia por fuera. No se fusionan los códigos ni las bases.
 | 0 | Documentar la decisión en este roadmap | **HECHO** |
 | 1 | Elegir el plano de control y el modelo de tenants compartido | PENDIENTE |
 | 2 | Mapa `tenant ↔ erp_slug ↔ crm_tenant_id` | PENDIENTE |
-| 3 | Identidad única (mismo correo y acceso compartido o SSO) | PENDIENTE |
+| 3 | Identidad única (SSO compartido) | **DECIDIDO**: SSO compartido; implementación PENDIENTE |
 | 4 | Activación dinámica: el Super Admin enciende `erp`, `crm` o ambos y aprovisiona lo necesario | PENDIENTE |
 | 5 | Integración opcional de eventos con firma HMAC | PENDIENTE |
 | 6 | Regla de propiedad de datos maestros y sincronización opcional | PENDIENTE |
