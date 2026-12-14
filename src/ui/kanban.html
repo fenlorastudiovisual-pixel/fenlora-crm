@@ -423,12 +423,18 @@
         const datos = await modal({
           titulo: "Cerrar negocio ganado",
           campos: [
-            { nombre: "valor_cents", etiqueta: "Valor final en centavos", valor: "0" },
-            { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
+            { nombre: "valor_cents", etiqueta: "Valor final en centavos", valor: "" },
+            { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "",
+              opciones: [{ valor: "", etiqueta: "Elige moneda" }, ...MONEDAS] },
           ],
           aceptar: "Registrar ganado",
         });
         if (!datos) return;
+        const centavos = String(datos.valor_cents || "").trim();
+        if (centavos === "" || !Number.isFinite(Number(centavos)) || Number(centavos) < 0) {
+          aviso("Escribe el valor final en centavos.", "error"); return;
+        }
+        if (!datos.moneda) { aviso("Elige la moneda.", "error"); return; }
         await api(`/api/v1/negocios/${encodeURIComponent(id)}/ganar`, {
           metodo: "POST", cuerpo: { valor_cents: Number(datos.valor_cents), moneda: datos.moneda },
         });
@@ -447,10 +453,13 @@
         if (!etapas.length) { aviso("No hay etapas abiertas para reabrir.", "error"); return; }
         const datos = await modal({
           titulo: "Reabrir negocio",
-          campos: [{ nombre: "etapa", etiqueta: "Etapa de destino (id)", tipo: "text", inputmode: "text", valor: etapas[0].id }],
+          campos: [{ nombre: "etapa", etiqueta: "Etapa de destino", tipo: "select", valor: "",
+            opciones: [{ valor: "", etiqueta: "Elige etapa" },
+              ...etapas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))] }],
           aceptar: "Reabrir",
         });
         if (!datos) return;
+        if (!datos.etapa) { aviso("Elige la etapa de destino.", "error"); return; }
         await api(`/api/v1/negocios/${encodeURIComponent(id)}/reabrir`, {
           metodo: "POST", cuerpo: { etapa_id: datos.etapa },
         });
@@ -469,12 +478,14 @@
       titulo: "Nuevo negocio",
       campos: [
         { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text" },
-        { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
-          opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
+        { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: "",
+          opciones: [{ valor: "", etiqueta: "Elige etapa" },
+            ...abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))] },
         { nombre: "valor", etiqueta: "Valor en pesos (opcional)", valor: "", formato: "miles" },
-        { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
-        { nombre: "cliente", etiqueta: "Cliente", tipo: "select", valor: "",
-          opciones: [{ valor: "", etiqueta: "Sin cliente" },
+        { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "",
+          opciones: [{ valor: "", etiqueta: "Elige moneda" }, ...MONEDAS] },
+        { nombre: "cliente", etiqueta: "Cliente (opcional)", tipo: "select", valor: "",
+          opciones: [{ valor: "", etiqueta: "Elige cliente" },
             ...estado.contactos.map((c) => ({ valor: c.id,
               etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre }))] },
       ],
@@ -483,6 +494,8 @@
     if (!datos) return;
     const titulo = String(datos.titulo || "").trim();
     if (!titulo) { aviso("Escribe un título para el negocio.", "error"); return; }
+    if (!datos.etapa) { aviso("Elige una etapa.", "error"); return; }
+    if (!datos.moneda) { aviso("Elige la moneda de la venta.", "error"); return; }
     const textoValor = String(datos.valor || "").replace(/\./g, "");
     const pesos = textoValor === "" ? null : Number(textoValor);
     if (pesos !== null && (!Number.isFinite(pesos) || pesos < 0)) { aviso("Escribe un valor válido en pesos.", "error"); return; }
@@ -507,7 +520,8 @@
       titulo: "Nuevo cliente",
       campos: [
         { nombre: "nombre", etiqueta: "Nombre del cliente", tipo: "text" },
-        { nombre: "indicativo", etiqueta: "Indicativo del país", tipo: "select", valor: "+57", opciones: INDICATIVOS },
+        { nombre: "indicativo", etiqueta: "Indicativo del país", tipo: "select", valor: "",
+          opciones: [{ valor: "", etiqueta: "Elige indicativo" }, ...INDICATIVOS] },
         { nombre: "telefono", etiqueta: "Teléfono o WhatsApp (si tu país no está, escribe +código aquí)", tipo: "text", inputmode: "text" },
         { nombre: "email", etiqueta: "Correo (opcional)", tipo: "text", inputmode: "text" },
       ],
@@ -519,7 +533,10 @@
     const cuerpo = { nombre };
     const numero = String(datos.telefono || "").trim();
     if (numero) {
-      const indicativo = String(datos.indicativo || "+57").trim();
+      const indicativo = String(datos.indicativo || "").trim();
+      if (!numero.startsWith("+") && !indicativo) {
+        aviso("Elige el indicativo o escribe el número con +código.", "error"); return;
+      }
       cuerpo.telefono = numero.startsWith("+") ? numero : `${indicativo} ${numero}`;
     }
     if (datos.email) cuerpo.email = datos.email;

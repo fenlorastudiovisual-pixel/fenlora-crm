@@ -108,6 +108,12 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("País de la venta / moneda");
     expect(html).toContain("moneda: datos.moneda");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
+    expect(html).toContain('{ valor: "", etiqueta: "Elige etapa" }');
+    expect(html).toContain('{ valor: "", etiqueta: "Elige moneda" }');
+    expect(html).toContain('{ valor: "", etiqueta: "Elige cliente" }');
+    expect(html).not.toContain('valor: "0"');
+    expect(html).not.toContain('tipo: "select", valor: "COP"');
+    expect(html).not.toContain('tipo: "select", valor: "+57"');
   });
 
   it("no tiene modo ejemplo ni datos inventados: solo muestra el tenant", () => {
@@ -129,6 +135,7 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="clientes"');
     expect(html).toContain("Nombre del cliente");
     expect(html).toContain("Indicativo del país");
+    expect(html).toContain('{ valor: "", etiqueta: "Elige indicativo" }');
     expect(html).toContain("Colombia +57");
     expect(html).toContain("Emiratos Árabes +971");
     expect(html).toContain('numero.startsWith("+") ? numero : `${indicativo} ${numero}`');
