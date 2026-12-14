@@ -471,7 +471,7 @@
         { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text" },
         { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
           opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
-        { nombre: "valor", etiqueta: "Valor en pesos", valor: "0", formato: "miles" },
+        { nombre: "valor", etiqueta: "Valor en pesos (opcional)", valor: "", formato: "miles" },
         { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
         { nombre: "cliente", etiqueta: "Cliente", tipo: "select", valor: "",
           opciones: [{ valor: "", etiqueta: "Sin cliente" },
@@ -483,14 +483,15 @@
     if (!datos) return;
     const titulo = String(datos.titulo || "").trim();
     if (!titulo) { aviso("Escribe un título para el negocio.", "error"); return; }
-    const pesos = Number(String(datos.valor || "").replace(/\./g, ""));
-    if (!Number.isFinite(pesos) || pesos < 0) { aviso("Escribe un valor válido en pesos.", "error"); return; }
+    const textoValor = String(datos.valor || "").replace(/\./g, "");
+    const pesos = textoValor === "" ? null : Number(textoValor);
+    if (pesos !== null && (!Number.isFinite(pesos) || pesos < 0)) { aviso("Escribe un valor válido en pesos.", "error"); return; }
     try {
       await api("/api/v1/negocios", {
         metodo: "POST",
         cuerpo: {
           titulo, embudo_id: estado.embudoId, etapa_id: datos.etapa,
-          valor_cents: Math.round(pesos * 100),
+          ...(pesos === null ? {} : { valor_cents: Math.round(pesos * 100) }),
           moneda: datos.moneda,
           ...(datos.cliente ? { contacto_id: datos.cliente } : {}),
         },

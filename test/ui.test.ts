@@ -99,7 +99,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('$("nuevo").addEventListener("click", () => void crear())');
     expect(html).toContain('c.tipo === "select"');
     expect(html).toContain("Etapa inicial");
-    expect(html).toContain("Valor en pesos");
+    expect(html).toContain("Valor en pesos (opcional)");
+    expect(html).toContain('nombre: "valor", etiqueta: "Valor en pesos (opcional)", valor: ""');
+    expect(html).toContain("pesos === null ? {} : { valor_cents: Math.round(pesos * 100) }");
     expect(html).toContain("const miles = (valor) =>");
     expect(html).toContain('data-miles="1"');
     expect(html).toContain('replace(/\\./g, "")');
