@@ -380,6 +380,9 @@
     </div>`;
   }
 
+  // Los valores se muestran con punto de miles (500.000). Al leerlos se quitan los puntos.
+  const miles = (valor) => String(valor).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
   function modal({ titulo, campos, aceptar }) {
     $("modalTitulo").textContent = titulo;
     $("modalCampos").innerHTML = campos.map((c) => `
@@ -390,8 +393,11 @@
           ? `<select id="campo_${c.nombre}">${(c.opciones || [])
               .map((o) => `<option value="${esc(o.valor)}"${o.valor === c.valor ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
               .join("")}</select>`
-          : `<input id="campo_${c.nombre}" type="${c.tipo || "text"}" inputmode="${c.inputmode || "numeric"}" value="${esc(c.valor || "")}">`}
+          : `<input id="campo_${c.nombre}" type="${c.tipo || "text"}" inputmode="${c.inputmode || "numeric"}"${c.formato === "miles" ? ' data-miles="1"' : ""} value="${esc(c.valor || "")}">`}
       </label>`).join("");
+    $("modalCampos").querySelectorAll("input[data-miles]").forEach((entrada) => {
+      entrada.addEventListener("input", () => { entrada.value = miles(entrada.value); });
+    });
     $("modalAceptar").textContent = aceptar;
     const dlg = $("modal");
     dlg.showModal();
@@ -465,7 +471,7 @@
         { nombre: "titulo", etiqueta: "Título del negocio", tipo: "text" },
         { nombre: "etapa", etiqueta: "Etapa inicial", tipo: "select", valor: abiertas[0].id,
           opciones: abiertas.map((e) => ({ valor: e.id, etiqueta: e.nombre })) },
-        { nombre: "valor", etiqueta: "Valor (sin centavos)", valor: "0" },
+        { nombre: "valor", etiqueta: "Valor en pesos", valor: "0", formato: "miles" },
         { nombre: "moneda", etiqueta: "País de la venta / moneda", tipo: "select", valor: "COP", opciones: MONEDAS },
         { nombre: "cliente", etiqueta: "Cliente", tipo: "select", valor: "",
           opciones: [{ valor: "", etiqueta: "Sin cliente" },
@@ -477,7 +483,7 @@
     if (!datos) return;
     const titulo = String(datos.titulo || "").trim();
     if (!titulo) { aviso("Escribe un título para el negocio.", "error"); return; }
-    const pesos = Number(datos.valor);
+    const pesos = Number(String(datos.valor || "").replace(/\./g, ""));
     if (!Number.isFinite(pesos) || pesos < 0) { aviso("Escribe un valor válido en pesos.", "error"); return; }
     try {
       await api("/api/v1/negocios", {

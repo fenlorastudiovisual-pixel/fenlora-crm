@@ -99,7 +99,10 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('$("nuevo").addEventListener("click", () => void crear())');
     expect(html).toContain('c.tipo === "select"');
     expect(html).toContain("Etapa inicial");
-    expect(html).toContain("Valor (sin centavos)");
+    expect(html).toContain("Valor en pesos");
+    expect(html).toContain("const miles = (valor) =>");
+    expect(html).toContain('data-miles="1"');
+    expect(html).toContain('replace(/\\./g, "")');
     expect(html).toContain("País de la venta / moneda");
     expect(html).toContain("moneda: datos.moneda");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
