@@ -163,6 +163,45 @@ fecha.
   del CRM.
 - **NO VERIFICADO**: qué ERP desarrolla el dueño, qué módulos cubre y si expone API.
 
+## Decisión de arquitectura · ERP + CRM (2026-12-14)
+
+**declarado por el dueño**: quiere un solo sistema donde el Super Admin decida por cliente si
+tiene ERP, CRM o ambos, y que el sistema se configure dinámicamente según lo contratado.
+
+**Decisión adoptada: Opción C** — dos motores separados por dentro, un solo plano de control y
+una sola experiencia por fuera. No se fusionan los códigos ni las bases.
+
+### Principios
+
+1. Cada producto funciona solo: solo ERP, solo CRM o ambos.
+2. No se elimina `customers` del ERP ni `contactos` del CRM.
+3. Ningún sistema depende del otro para operar.
+4. La integración entre ambos es un módulo opcional por tenant.
+5. Una sola alta de tenant y una sola administración comercial.
+6. El acceso puede ser único sin compartir base de datos.
+
+### Fases
+
+| Fase | Qué se hace | Estado |
+| --- | --- | --- |
+| 0 | Documentar la decisión en este roadmap | **HECHO** |
+| 1 | Elegir el plano de control y el modelo de tenants compartido | PENDIENTE |
+| 2 | Mapa `tenant ↔ erp_slug ↔ crm_tenant_id` | PENDIENTE |
+| 3 | Identidad única (mismo correo y acceso compartido o SSO) | PENDIENTE |
+| 4 | Activación dinámica: el Super Admin enciende `erp`, `crm` o ambos y aprovisiona lo necesario | PENDIENTE |
+| 5 | Integración opcional de eventos con firma HMAC | PENDIENTE |
+| 6 | Regla de propiedad de datos maestros y sincronización opcional | PENDIENTE |
+
+### Recomendación pendiente de confirmar
+
+- Usar el Super Admin del ERP como plano de control comercial, porque ya administra tenants,
+  planes, módulos, flags y suscripciones; el CRM se activaría como un módulo más.
+- Mantener dos Workers y dos bases Neon separadas.
+- No fusionar los códigos Next.js del ERP con el Worker Hono del CRM.
+
+**NO CONSTRUIDO**: las fases 1 a 6. Requieren autorización explícita antes de cualquier
+migración o deploy. Los secretos se cargan en la terminal del dueño, nunca en el chat.
+
 ## Reglas permanentes
 
 - No se ejecutan migraciones, deploys ni acciones destructivas sin autorización explícita del dueño.
