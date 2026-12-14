@@ -70,6 +70,8 @@ CRM. No dos contraseñas para dos paneles.
   volver a pedir credenciales dentro de cada aplicación.
 - El CRM ya tiene login con contraseña (PBKDF2) y Cloudflare Access.
 - El ERP usa Cloudflare Access y su propio login de negocio.
+- **recomendación aceptada por el dueño (2026-12-14)**: Cloudflare Access en el borde + identidad
+  firmada de vida corta.
 - **PENDIENTE de diseño**: qué sistema emite el token de sesión compartido y cuánto dura. No se
   implementa hasta cerrar ese diseño.
 
