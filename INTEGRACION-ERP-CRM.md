@@ -27,10 +27,10 @@ control y una sola experiencia por fuera.
 - Cada producto funciona solo: solo ERP, solo CRM o ambos.
 - La integración es opcional por tenant.
 
-## 2. Plano de control · PENDIENTE de confirmar
+## 2. Plano de control · CONFIRMADO
 
-Recomendación: el **Super Admin del ERP** administra tenants, planes, módulos y suscripciones. El
-CRM se registra como un módulo activable (`crm`).
+**confirmado por el dueño (2026-12-14)**: el **Super Admin del ERP** administra tenants, planes,
+módulos y suscripciones. El CRM se registra como un módulo activable (`crm`).
 
 Flujo propuesto para un tenant nuevo:
 
@@ -104,6 +104,8 @@ Formato: JSON con `evento`, `id`, `tenant_ref`, `ocurrido_en`, `datos`.
 
 Regla: los cuerpos llevan identificadores y totales, nunca teléfonos, correos completos ni
 contenido de conversaciones.
+
+**Orden confirmado por el dueño (2026-12-14)**: el primer evento implementado será ERP → CRM.
 
 ## 7. Transporte y seguridad · PENDIENTE
 
