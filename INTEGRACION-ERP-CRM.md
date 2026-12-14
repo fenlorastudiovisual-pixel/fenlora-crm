@@ -1,0 +1,155 @@
+# Contrato de integración ERP ↔ CRM
+
+**Estado**: BORRADOR. Sin implementar en ningún lado. Cada requisito marcado PENDIENTE necesita
+decisión del dueño.
+**Repos**: `ERP-MULTITENANT` (Next.js, Cloudflare Worker `erp-multitenant`, Neon propio) y
+`FENLORA-CMR` (Hono, Cloudflare Worker `fenlora-crm`, Neon propio).
+**Fecha**: 2026-12-14.
+
+## 0. Regla de convivencia entre los dos chats
+
+- Un chat por repositorio: el chat del ERP edita solo `ERP-MULTITENANT`; este chat edita solo
+  `FENLORA-CMR`.
+- Ningún chat modifica el repo del otro.
+- Este documento es la fuente de verdad del contrato. Si cambia, se cambia aquí primero y luego en
+  ambos repos.
+- Los secretos nunca van al chat ni al repo: se cargan con `wrangler secret put` en la terminal
+  del dueño.
+
+## 1. Decisión de arquitectura
+
+**Opción C**: dos motores separados por dentro (dos Workers, dos bases Neon), un solo plano de
+control y una sola experiencia por fuera.
+
+- No se fusionan los códigos.
+- No se comparte base de datos.
+- No se elimina `customers` del ERP ni `contactos` del CRM.
+- Cada producto funciona solo: solo ERP, solo CRM o ambos.
+- La integración es opcional por tenant.
+
+## 2. Plano de control · PENDIENTE de confirmar
+
+Recomendación: el **Super Admin del ERP** administra tenants, planes, módulos y suscripciones. El
+CRM se registra como un módulo activable (`crm`).
+
+Flujo propuesto para un tenant nuevo:
+
+1. El dueño crea el negocio en el Super Admin del ERP.
+2. Marca si tendrá `erp`, `crm` o ambos.
+3. Si tiene CRM, el ERP llama al CRM:
+   `POST https://crm.fenloravisual.com/api/v1/provision`
+   con un token de servicio (`tenant:admin`), nunca con credenciales de usuario.
+4. El CRM crea su tenant y responde con su `tenant_id`.
+5. Se guarda la equivalencia (sección 3).
+
+**PENDIENTE**: ¿quién decide el identificador del tenant, el ERP o el CRM? Recomendación: el ERP
+crea el `tenant_ref` externo y el CRM lo guarda como `external_ref`.
+
+## 3. Mapa de tenants · PENDIENTE
+
+Tabla propuesta en el ERP (plano de control):
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `tenant_id` | uuid | Tenant del ERP |
+| `erp_slug` | text | Identificador público del ERP |
+| `crm_tenant_id` | uuid | Tenant del CRM |
+| `products` | text[] | `erp`, `crm` o ambos |
+| `integration_enabled` | boolean | Si se sincronizan datos |
+
+El CRM no necesita la tabla completa: solo `external_ref` en su tenant o en sus contactos.
+
+## 4. Identidad · PENDIENTE
+
+- Corto plazo: mismo correo del dueño en ambos sistemas, con dos logins.
+- Mediano plazo: SSO o sesión compartida.
+- El CRM ya tiene login con contraseña (PBKDF2) y Cloudflare Access.
+- El ERP usa Cloudflare Access y su propio login de negocio.
+- **PENDIENTE**: ¿cuál es el proveedor de identidad único?
+
+## 5. Propiedad de datos · PENDIENTE de confirmar
+
+| Entidad | Propuesta |
+| --- | --- |
+| Contactos/personas | CRM |
+| Consentimiento de mensajería | CRM |
+| Conversaciones y canales | CRM |
+| Productos y presentaciones | ERP |
+| Stock y movimientos | ERP |
+| Pedidos de venta | ERP |
+| Cotizaciones | ERP |
+| Facturas operativas y pagos | ERP |
+| Proveedores y compras | ERP |
+| Usuarios y roles | Cada sistema los suyos, con el mismo correo |
+
+Si un negocio tiene solo ERP, el ERP mantiene sus `customers` completos.
+Si tiene solo CRM, el CRM mantiene sus `contactos` completos.
+Si tiene ambos y activa la integración, se enlazan por `external_ref`.
+
+## 6. Catálogo de eventos · PENDIENTE
+
+Formato: JSON con `evento`, `id`, `tenant_ref`, `ocurrido_en`, `datos`.
+
+### CRM → ERP
+
+- `contact.created`: nueva persona con `external_ref`, sin datos sensibles en el cuerpo.
+- `contact.updated`: solo campos cambiados.
+- `deal.won`: oportunidad ganada con valor, moneda y referencia.
+
+### ERP → CRM
+
+- `invoice.issued`: factura emitida con referencia y total.
+- `order.delivered`: pedido entregado.
+- `payment.received`: pago recibido.
+
+Regla: los cuerpos llevan identificadores y totales, nunca teléfonos, correos completos ni
+contenido de conversaciones.
+
+## 7. Transporte y seguridad · PENDIENTE
+
+- Webhooks HTTPS únicamente.
+- Firma HMAC SHA-256 con secreto por tenant, cabecera `x-fenlora-signature`.
+- `Idempotency-Key` en cada evento; el receptor deduplica.
+- Reintentos acotados con espera exponencial y lista de fallos.
+- Registro de entregas sin datos personales.
+- Rotación de secretos por `wrangler secret put`.
+
+## 8. Autenticación entre sistemas
+
+- **ERP → CRM**: token de servicio del CRM con scope `tenant:admin` para provisionar y
+  `eventos:write` para eventos.
+- **CRM → ERP**: API key del ERP (`erp_live_…`) con scope mínimo de lectura/escritura según el
+  evento, o webhook firmado.
+- Ningún token de usuario se guarda en el otro sistema.
+
+## 9. Qué implementa cada lado
+
+### ERP-MULTITENANT (chat del ERP)
+
+- Módulos `erp`/`crm` por tenant.
+- Tabla de equivalencia de tenants.
+- Emisión de eventos (`invoice.issued`, `order.delivered`, `payment.received`).
+- Recepción de `deal.won` creando pedido o referencia.
+- Gestión de API keys y suscripciones de webhook.
+- Documentar su API pública.
+
+### FENLORA-CMR (este chat)
+
+- Emisión de `contact.created`, `contact.updated`, `deal.won`.
+- Recepción de eventos del ERP y registro en historial del contacto.
+- Registro del canal y preflight de mensajería.
+- Mantener el consentimiento y la mensajería del lado del CRM.
+- Documentar su API en OpenAPI.
+
+## 10. Fases
+
+| Fase | Entrega | Estado |
+| --- | --- | --- |
+| 0 | Este contrato | BORRADOR |
+| 1 | Confirmar plano de control, identidad y propiedad de datos | PENDIENTE |
+| 2 | Mapa de tenants y alta coordinada | PENDIENTE |
+| 3 | Eventos en un sentido: ERP → CRM | PENDIENTE |
+| 4 | Eventos en el otro sentido: CRM → ERP | PENDIENTE |
+| 5 | Integración opcional por tenant y prueba punta a punta | PENDIENTE |
+
+Nada de esto se implementa, migra ni despliega sin autorización explícita del dueño.
