@@ -92,6 +92,77 @@ seguridad → datos → consentimiento → un canal → el otro → panel
 - Conexión de otros sistemas del dueño por API (la superficie de eventos/webhooks ya existe).
 - ERP/productos, IA conversacional, bots de texto/llamadas, CRM de soporte.
 
+## Visión a futuro · CRM ultra completo
+
+**declarado por el dueño**: quiere que el CRM sea ultra completo, que al elegir el nicho se activen
+los módulos necesarios y que complemente sus otros sistemas. Esta lista es un objetivo, no una
+capacidad existente. El estado real de cada bloque se marca al inicio; nada de esto se promete por
+fecha.
+
+### 1. Gestión de datos y contactos · estado actual: PARCIAL
+
+- Objetivo: ficha única de 360 grados con datos de contacto, empresas asociadas, historial de
+  compras, cotizaciones, contratos y preferencias en un solo lugar.
+- Objetivo: registro automático de interacciones (correos, llamadas, reuniones, visitas web y
+  chats) en una línea de tiempo compartida.
+- Objetivo: segmentación y etiquetado por industria, etapa de compra, ubicación, comportamiento o
+  nivel de interés.
+- Objetivo: control de consentimiento (opt-in) y auditoría con historial de cambios por usuario.
+- Hoy existe: contactos, empresas, etiquetas, campos personalizados, historial, importación y
+  exportación, consentimientos por API.
+- Falta: cotizaciones, contratos, preferencias, captura automática de interacciones y auditoría
+  completa por usuario.
+
+### 2. Gestión comercial y ventas · estado actual: PARCIAL
+
+- Objetivo: embudo visual por etapas con valores estimados.
+- Objetivo: calificación de prospectos (lead scoring) según interacciones.
+- Objetivo: tareas y recordatorios con responsables asignados automáticamente.
+- Objetivo: creación y seguimiento de cotizaciones, con aviso de apertura por el cliente.
+- Objetivo: pronóstico de ventas (forecasting) por probabilidad de cierre.
+- Hoy existe: embudos, etapas, kanban, mover, ganar, perder, reabrir, movimientos, actividades y
+  calendario.
+- Falta: lead scoring, asignación automática, cotizaciones y forecasting.
+
+### 3. Marketing y automatización · estado actual: PARCIAL
+
+- Objetivo: flujos de nutrición disparados por acciones del usuario.
+- Objetivo: campañas multicanal segmentadas por correo, SMS o mensajería con plantillas.
+- Objetivo: captura automática de leads desde formularios web, anuncios y landing pages.
+- Hoy existe: secuencias con pasos por días, campañas, plantillas, canales y preflight de WhatsApp y
+  Meta Ads, sin envíos reales.
+- Falta: envíos, disparadores por comportamiento, correo/SMS y captura de leads.
+
+### 4. Atención al cliente y omnicanalidad · estado actual: NO CONSTRUIDO
+
+- Objetivo: bandeja de entrada unificada (WhatsApp, Instagram, Facebook, chat web y correo).
+- Objetivo: tickets de soporte con prioridad y SLA.
+- Objetivo: agendamiento y posventa con citas, mantenimientos, renovaciones y encuestas.
+- Hoy existe: solo calendario y actividades.
+
+### 5. Analítica, IA e integraciones · estado actual: PARCIAL
+
+- Objetivo: reportes y paneles en tiempo real (conversión, tiempo de cierre, motivos de pérdida,
+  rendimiento por vendedor).
+- Objetivo: asistentes y agentes de IA que redacten, resuman y predigan abandono.
+- Objetivo: integraciones con ERP, facturación electrónica, pasarelas de pago, POS y automatización.
+- Objetivo: roles, permisos y acceso móvil.
+- Hoy existe: métricas, uso, métricas de outbox, RBAC de 5 roles, scopes, aislamiento por tenant,
+  API Bearer, webhooks y OpenAPI.
+- Falta: paneles completos, IA, integraciones concretas, app móvil.
+
+### Activación por nicho · estado actual: NO CONSTRUIDO
+
+- El tenant guarda `niche_id` y existen banderas de funciones y catálogo de planes.
+- **NO CONSTRUIDO**: que el nicho encienda módulos automáticamente.
+
+### ERP · estado actual: NO CONSTRUIDO
+
+- El CRM **no** es un ERP: no tiene inventario, facturación, contabilidad, compras ni punto de venta.
+- La vía recomendada es **conectar** el ERP del dueño por API/webhooks, no reimplementarlo dentro
+  del CRM.
+- **NO VERIFICADO**: qué ERP desarrolla el dueño, qué módulos cubre y si expone API.
+
 ## Reglas permanentes
 
 - No se ejecutan migraciones, deploys ni acciones destructivas sin autorización explícita del dueño.
