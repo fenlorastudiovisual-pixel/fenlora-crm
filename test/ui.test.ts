@@ -109,6 +109,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("moneda: datos.moneda");
     expect(html).toContain("embudo_id: estado.embudoId, etapa_id: datos.etapa");
     expect(html).toContain('{ valor: "", etiqueta: "Elige etapa" }');
+    expect(html).toContain('c.requerido ? " required" : ""');
+    expect(html).toContain('aviso("Negocio creado.", "ok")');
+    expect(html).toContain('aviso("Cliente creado.", "ok")');
     expect(html).toContain('{ valor: "", etiqueta: "Elige moneda" }');
     expect(html).toContain('{ valor: "", etiqueta: "Elige cliente" }');
     expect(html).not.toContain('valor: "0"');
