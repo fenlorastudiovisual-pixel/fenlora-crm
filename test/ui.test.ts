@@ -170,6 +170,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('class="shell"');
     expect(html).toContain('data-vista="panel"');
     expect(html).toContain('data-vista="personas"');
+    expect(html).toContain('data-vista="calendario"');
+    expect(html).toContain('id="vista-calendario"');
+    expect(html).toContain('id="calDesde"');
+    expect(html).toContain('api(`/api/v1/calendario?desde=');
+    expect(html).toContain("Esta semana");
     expect(html).toContain('data-vista="mensajeria"');
     expect(html).toContain('data-vista="ajustes"');
     expect(html).toContain('data-vista="admin"');

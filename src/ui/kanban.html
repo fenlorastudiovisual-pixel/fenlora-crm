@@ -225,6 +225,15 @@
   .vista-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .vista-cabeza h2 { margin: 0; }
   .vista-cabeza .buscador { margin: 0; flex: 1; max-width: 380px; }
+  .cal-controles { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cal-controles label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
+  .cal-lista { display: grid; gap: 14px; margin-top: 14px; }
+  .cal-dia {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+  }
+  .cal-dia h3 { margin: 0 0 10px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cal-dia .fila-item { margin-bottom: 8px; }
+  .cal-dia .fila-item:last-child { margin-bottom: 0; }
   .clientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
   .cliente {
     display: flex; align-items: center; gap: 12px; background: var(--panel);
@@ -258,6 +267,7 @@
     <div class="logo">FENLORA CRM<small>datos de tu tenant</small></div>
     <button type="button" class="nav-btn activo" data-vista="panel"><span class="ico">▦</span><span class="txt">Panel</span></button>
     <button type="button" class="nav-btn" data-vista="personas"><span class="ico">◉</span><span class="txt">Personas</span></button>
+    <button type="button" class="nav-btn" data-vista="calendario"><span class="ico">◷</span><span class="txt">Calendario</span></button>
     <button type="button" class="nav-btn" data-vista="mensajeria"><span class="ico">✉</span><span class="txt">Mensajería</span></button>
     <button type="button" class="nav-btn" data-vista="ajustes"><span class="ico">⚙</span><span class="txt">Ajustes</span></button>
     <button type="button" class="nav-btn" data-vista="admin" id="navAdmin" hidden><span class="ico">★</span><span class="txt">Super Admin</span></button>
@@ -296,6 +306,21 @@
     </div>
     <div id="clientes" class="clientes"></div>
     <p id="personasInfo" class="pie"></p>
+  </section>
+  <section id="vista-calendario" class="vista bloque" aria-label="Calendario" hidden>
+    <div class="vista-cabeza">
+      <h2>Calendario</h2>
+      <div class="cal-controles">
+        <label>Desde <input id="calDesde" type="date" aria-label="Desde"></label>
+        <label>Hasta <input id="calHasta" type="date" aria-label="Hasta"></label>
+        <button type="button" id="calSemana" class="pequeno">Esta semana</button>
+        <button type="button" id="calMes" class="pequeno">Este mes</button>
+        <button type="button" id="calVer" class="primario pequeno">Ver</button>
+      </div>
+    </div>
+    <p class="pie">Actividades del tenant en el rango. La sincronización con calendarios externos todavía no está implementada.</p>
+    <div id="calendarioAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+    <div id="calendarioLista" class="cal-lista"><div class="vacio2">Elige un rango o un botón rápido para ver tus actividades.</div></div>
   </section>
   <section id="vista-mensajeria" class="vista bloque" aria-label="Mensajería" hidden>
     <h2>Mensajería</h2>
@@ -590,15 +615,16 @@
     activo: "Activo", inactivo: "Inactivo", aprobada: "Aprobada", borrador: "Borrador",
     rechazada: "Rechazada", enviada: "Enviada", expirada: "Expirada",
     suspendido: "Suspendido", baja: "Baja",
+    completada: "Completada", vencida: "Vencida", pendiente: "Pendiente",
   };
   const textoEstado = (valor) => TEXTO_ESTADO[String(valor || "").toLowerCase()] || valor || "—";
   const textoCanal = (valor) => (valor === "whatsapp" ? "WhatsApp" : valor === "meta_ads" ? "Meta Ads" : valor || "Canal");
 
   function pillEstado(valor) {
     const v = String(valor || "").toLowerCase();
-    const clase = ["opt_in", "activo", "aprobada"].includes(v) ? "ok"
-      : ["opt_out", "rechazada", "baja"].includes(v) ? "bad"
-      : ["borrador", "inactivo", "suspendido", "sin_confirmar", "enviada", "expirada"].includes(v) ? "warn" : "";
+    const clase = ["opt_in", "activo", "aprobada", "completada"].includes(v) ? "ok"
+      : ["opt_out", "rechazada", "baja", "vencida"].includes(v) ? "bad"
+      : ["borrador", "inactivo", "suspendido", "sin_confirmar", "enviada", "expirada", "pendiente"].includes(v) ? "warn" : "";
     return `<span class="pill ${clase}">${esc(textoEstado(valor))}</span>`;
   }
 
@@ -607,6 +633,54 @@
     const fecha = new Date(iso);
     if (Number.isNaN(fecha.getTime())) return String(iso);
     return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(fecha);
+  }
+
+  const isoDia = (fecha) => {
+    const x = new Date(fecha);
+    x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+    return x.toISOString().slice(0, 10);
+  };
+
+  function horaCorta(iso) {
+    if (!iso) return "";
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) return "";
+    return new Intl.DateTimeFormat("es-CO", { timeStyle: "short" }).format(fecha);
+  }
+
+  function textoDia(iso) {
+    const fecha = new Date(`${iso}T12:00:00`);
+    if (Number.isNaN(fecha.getTime())) return String(iso);
+    return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long" }).format(fecha);
+  }
+
+  async function cargarCalendario() {
+    const desde = $("calDesde").value;
+    const hasta = $("calHasta").value;
+    if (!desde || !hasta) { avisoLocal("calendarioAviso", "Elige desde y hasta, o usa un botón rápido.", "error"); return; }
+    if (desde > hasta) { avisoLocal("calendarioAviso", "Desde debe ser anterior o igual a Hasta.", "error"); return; }
+    $("calendarioLista").innerHTML = '<div class="vacio2">Cargando…</div>';
+    try {
+      const datos = await api(`/api/v1/calendario?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`);
+      const dias = Object.entries(datos.dias || {}).sort(([a], [b]) => a.localeCompare(b));
+      if (!dias.length) {
+        $("calendarioLista").innerHTML = '<div class="vacio2">Sin actividades en este rango.</div>';
+        return;
+      }
+      $("calendarioLista").innerHTML = dias.map(([dia, actividades]) => `
+        <div class="cal-dia">
+          <h3>${esc(textoDia(dia))}<span class="pill">${actividades.length}</span></h3>
+          ${actividades.map((a) => {
+            const titulo = a.descripcion || a.tipo || "Actividad";
+            const subtitulo = [horaCorta(a.due_at || a.dueAt), a.tipo].filter(Boolean).join(" · ");
+            const estadoPseudo = (a.done_at || a.doneAt) ? "completada" : a.vencida ? "vencida" : "pendiente";
+            return filaItem(titulo, subtitulo, estadoPseudo, "◷");
+          }).join("")}
+        </div>`).join("");
+    } catch (error) {
+      $("calendarioLista").innerHTML = '<div class="vacio2">No se pudo cargar. Revisa tu sesión.</div>';
+      avisoLocal("calendarioAviso", `No se pudo cargar: ${error.message}`, "error");
+    }
   }
 
   function filaItem(titulo, subtitulo, estadoValor, inicial, accionHtml = "") {
@@ -750,13 +824,14 @@
   const TITULOS_VISTA = {
     panel: "Tablero de ventas",
     personas: "Personas",
+    calendario: "Calendario",
     mensajeria: "Mensajería",
     ajustes: "Ajustes",
     admin: "Super Admin",
   };
 
   function mostrarVista(nombre) {
-    for (const vista of ["panel", "personas", "mensajeria", "ajustes", "admin"]) {
+    for (const vista of ["panel", "personas", "calendario", "mensajeria", "ajustes", "admin"]) {
       const seccion = $(`vista-${vista}`);
       if (seccion) seccion.hidden = vista !== nombre;
     }
@@ -1242,6 +1317,27 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  $("calVer").addEventListener("click", () => void cargarCalendario());
+  $("calSemana").addEventListener("click", () => {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const lunes = new Date(hoy);
+    lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+    $("calDesde").value = isoDia(lunes);
+    $("calHasta").value = isoDia(domingo);
+    void cargarCalendario();
+  });
+  $("calMes").addEventListener("click", () => {
+    const hoy = new Date();
+    const primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const ultimo = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+    $("calDesde").value = isoDia(primero);
+    $("calHasta").value = isoDia(ultimo);
+    void cargarCalendario();
+  });
 
   let personaConsentimiento = null;
   let temporizadorConsent = null;
