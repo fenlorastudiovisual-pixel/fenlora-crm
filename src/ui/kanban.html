@@ -64,6 +64,8 @@
   .aviso.error { border-left-color: var(--bad); color: #ffb4ae; }
   .aviso.ok { border-left-color: var(--good); color: #7ee787; }
   label[hidden] { display: none; }
+  .buscador { margin-bottom: 10px; }
+  .buscador input { width: 100%; max-width: 380px; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -148,7 +150,11 @@
   <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
   <section class="bloque" aria-label="Personas del tenant">
     <h2>Personas</h2>
+    <div class="buscador">
+      <input id="buscarPersonas" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar persona">
+    </div>
     <div id="clientes" class="clientes"></div>
+    <p id="personasInfo" class="pie"></p>
   </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
 </main>
@@ -179,6 +185,7 @@
     etapas: [],
     negocios: [],
     contactos: [],
+    personasTotal: 0,
     sinPermisoClientes: false,
     resumen: [],
     embudoId: "",
@@ -232,6 +239,30 @@
     } catch {
       return `${n.toLocaleString("es-CO", { maximumFractionDigits: 0 })} ${codigo}`;
     }
+  }
+
+  // Búsqueda de personas en el servidor: con 500 o 50.000 registros solo se traen 100 coincidencias.
+  async function buscarPersonas(texto = "") {
+    const consulta = new URLSearchParams({ limite: "100" });
+    const limpio = String(texto || "").trim();
+    if (limpio) consulta.set("q", limpio);
+    const datos = await api(`/api/v1/contactos?${consulta}`).catch(() => null);
+    return {
+      contactos: datos?.contactos || [],
+      total: Number(datos?.pagina?.total ?? datos?.contactos?.length ?? 0),
+      ok: Boolean(datos),
+    };
+  }
+
+  function opcionesPersona(contactos, seleccionado = "") {
+    const opciones = [
+      { valor: "", etiqueta: "Sin persona" },
+      ...contactos.map((c) => ({ valor: c.id, etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre })),
+      { valor: "__nueva__", etiqueta: "Nueva persona…" },
+    ];
+    return opciones
+      .map((o) => `<option value="${esc(o.valor)}"${o.valor === seleccionado ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
+      .join("");
   }
 
   function aviso(texto, tipo = "") {
@@ -302,6 +333,7 @@
       estado.negocios = (negocios.negocios || []).map(normalizarNegocio);
       estado.resumen = negocios.resumen || [];
       estado.contactos = clientes?.contactos || [];
+      estado.personasTotal = Number(clientes?.pagina?.total ?? estado.contactos.length);
       estado.sinPermisoClientes = !clientes;
       if (!estado.embudos.some((e) => e.id === estado.embudoId)) {
         estado.embudoId = estado.embudos[0]?.id || "";
@@ -341,6 +373,12 @@
           return `<div class="cliente"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></div>`;
         }).join("")
       : '<div class="vacio">Sin personas todavía. Crea una con + Nueva persona.</div>';
+
+    $("personasInfo").textContent = estado.sinPermisoClientes
+      ? ""
+      : estado.personasTotal > estado.contactos.length
+      ? `Mostrando ${estado.contactos.length} de ${estado.personasTotal}. Escribe arriba para buscar.`
+      : `${estado.contactos.length} persona(s).`;
 
     const columnas = [...estado.etapas];
     if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
@@ -393,6 +431,9 @@
       <label${c.visibleSi ? ` data-depende="${c.visibleSi.campo}" data-valores="${esc(c.visibleSi.valores.join(","))}"` : ""}${visible(c) ? "" : " hidden"}>${esc(c.etiqueta)}
         ${c.tipo === "textarea"
           ? `<textarea id="campo_${c.nombre}" rows="3"${c.requerido ? " required" : ""}></textarea>`
+          : c.tipo === "persona"
+          ? `<input id="campo_${c.nombre}_buscar" type="search" inputmode="text" placeholder="Buscar persona por nombre o teléfono…" data-busca-persona="campo_${c.nombre}">
+             <select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${opcionesPersona(c.opciones || [], c.valor || "")}</select>`
           : c.tipo === "select"
           ? `<select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${(c.opciones || [])
               .map((o) => `<option value="${esc(o.valor)}"${o.valor === c.valor ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
@@ -411,6 +452,19 @@
       });
     };
     $("modalCampos").querySelectorAll("select").forEach((lista) => lista.addEventListener("change", sincronizar));
+    $("modalCampos").querySelectorAll("input[data-busca-persona]").forEach((entrada) => {
+      const lista = $(entrada.dataset.buscaPersona);
+      let temporizador = null;
+      entrada.addEventListener("input", () => {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(async () => {
+          const elegida = lista.value;
+          const resultado = await buscarPersonas(entrada.value);
+          lista.innerHTML = opcionesPersona(resultado.contactos, elegida);
+          sincronizar();
+        }, 300);
+      });
+    });
     $("modalAceptar").textContent = aceptar;
     const dlg = $("modal");
     dlg.showModal();
@@ -491,13 +545,8 @@
     const datos = await modal({
       titulo: "Nueva venta",
       campos: [
-        { nombre: "persona", etiqueta: "Persona (opcional)", tipo: "select", valor: "",
-          opciones: [
-            { valor: "", etiqueta: "Sin persona" },
-            ...estado.contactos.map((c) => ({ valor: c.id,
-              etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre })),
-            { valor: "__nueva__", etiqueta: "Nueva persona…" },
-          ] },
+        { nombre: "persona", etiqueta: "Persona (opcional)", tipo: "persona", valor: "",
+          opciones: estado.contactos },
         { nombre: "nombre_nuevo", etiqueta: "Nombre de la persona nueva", tipo: "text", inputmode: "text",
           visibleSi: { campo: "persona", valores: ["__nueva__"] } },
         { nombre: "telefono_nuevo", etiqueta: "Teléfono con indicativo (ej. +57 300 000 0000)",
@@ -604,6 +653,16 @@
   $("cargar").addEventListener("click", () => void cargar());
   $("nuevo").addEventListener("click", () => void crear());
   $("nuevoCliente").addEventListener("click", () => void nuevoCliente());
+  let temporizadorPersonas = null;
+  $("buscarPersonas").addEventListener("input", (e) => {
+    clearTimeout(temporizadorPersonas);
+    temporizadorPersonas = setTimeout(async () => {
+      const resultado = await buscarPersonas(e.target.value);
+      estado.contactos = resultado.contactos;
+      estado.personasTotal = resultado.total;
+      render();
+    }, 300);
+  });
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", async () => {

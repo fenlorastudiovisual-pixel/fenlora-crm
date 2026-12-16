@@ -148,6 +148,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("contacto_id: contactoId");
     expect(html).toContain("Persona: ${esc(n.contactoNombre)}");
     expect(html).toContain("contactoTelefono");
+    expect(html).toContain('id="buscarPersonas"');
+    expect(html).toContain('consulta.set("q", limpio)');
+    expect(html).toContain('tipo: "persona"');
+    expect(html).toContain('data-busca-persona="campo_${c.nombre}"');
+    expect(html).toContain("opcionesPersona(resultado.contactos, elegida)");
   });
 
   it("ofrece monedas por país sin convertir ni fijar tarifas", () => {
