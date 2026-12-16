@@ -91,6 +91,8 @@
     display: inline-block; margin-left: 8px; vertical-align: middle; border: 1px solid var(--warn);
     color: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 600;
   }
+  .campo-form { display: block; margin: 10px 0; max-width: 380px; }
+  .campo-form > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
   .buscador { margin-bottom: 10px; }
   .buscador input { width: 100%; max-width: 380px; }
   .elegida { margin-top: 6px; }
@@ -229,6 +231,35 @@
     <h3>Plantillas</h3><div id="plantillasLista" class="clientes"></div>
     <h3>Campañas</h3><div id="campanasLista" class="clientes"></div>
     <h3>Consentimientos</h3><div id="consentimientosLista" class="clientes"></div>
+    <h3>Registrar consentimiento</h3>
+    <p class="pie">Si la persona aceptó por tu WhatsApp personal, regístralo aquí. No necesitas la API para guardar el permiso; los envíos automáticos llegan después.</p>
+    <label class="campo-form"><span>Persona</span>
+      <input id="consentBuscar" type="search" inputmode="text" placeholder="Buscar por nombre o teléfono…" autocomplete="off" aria-label="Buscar persona para el consentimiento">
+      <div class="coincidencias" id="consentResultados" aria-live="polite"></div>
+      <div class="elegida" id="consentElegida"></div>
+    </label>
+    <label class="campo-form"><span>Canal</span>
+      <select id="consentCanal">
+        <option value="">Elige canal</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="meta_ads">Meta Ads</option>
+      </select>
+    </label>
+    <label class="campo-form"><span>Estado</span>
+      <select id="consentEstado">
+        <option value="">Elige estado</option>
+        <option value="opt_in">Acepta</option>
+        <option value="opt_out">No acepta</option>
+        <option value="sin_confirmar">Sin confirmar</option>
+      </select>
+    </label>
+    <label class="campo-form"><span>Fuente</span>
+      <input id="consentFuente" type="text" inputmode="text" placeholder="Ej. chat de WhatsApp personal" aria-label="Fuente del consentimiento">
+    </label>
+    <label class="campo-form"><span>Referencia (opcional)</span>
+      <input id="consentEvidencia" type="text" inputmode="text" placeholder="Ej. chat 2026-12-16: aceptó novedades" aria-label="Referencia del consentimiento">
+    </label>
+    <button type="button" id="guardarConsentimiento" class="primario">Guardar consentimiento</button>
   </section>
   <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
     <h2>Ajustes</h2>
@@ -895,6 +926,83 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  let personaConsentimiento = null;
+  let temporizadorConsent = null;
+  const pintarConsentElegida = () => {
+    const caja = $("consentElegida");
+    if (!personaConsentimiento) { caja.innerHTML = ""; return; }
+    caja.innerHTML = `
+      <div class="persona-elegida">
+        <span class="avatar">${esc(iniciales(personaConsentimiento.nombre))}</span>
+        <span class="fila"><b>${esc(personaConsentimiento.nombre)}</b>${personaConsentimiento.telefono ? `<small>${esc(personaConsentimiento.telefono)}</small>` : ""}</span>
+        <button type="button" aria-label="Quitar persona">✕</button>
+      </div>`;
+    caja.querySelector("button").addEventListener("click", () => {
+      personaConsentimiento = null;
+      pintarConsentElegida();
+      $("consentBuscar").focus();
+    });
+  };
+  $("consentBuscar").addEventListener("input", (e) => {
+    clearTimeout(temporizadorConsent);
+    const consulta = e.target.value.trim();
+    const caja = $("consentResultados");
+    if (!consulta) { caja.innerHTML = ""; return; }
+    temporizadorConsent = setTimeout(async () => {
+      const resultado = await buscarPersonas(consulta);
+      if (!resultado.ok) { caja.innerHTML = '<span class="sin">No se pudo buscar. Revisa la sesión.</span>'; return; }
+      caja.innerHTML = (resultado.contactos.length ? "" : '<span class="sin">Sin coincidencias.</span>')
+        + resultado.contactos.map((c) => `
+          <button type="button" data-id="${esc(c.id)}">
+            <span class="avatar">${esc(iniciales(c.nombre))}</span>
+            <span class="fila"><b>${esc(c.nombre)}</b>${c.telefono ? `<small>${esc(c.telefono)}</small>` : ""}</span>
+          </button>`).join("");
+      caja.querySelectorAll("button[data-id]").forEach((boton) => {
+        boton.addEventListener("click", () => {
+          personaConsentimiento = resultado.contactos.find((c) => c.id === boton.dataset.id) || null;
+          e.target.value = "";
+          caja.innerHTML = "";
+          pintarConsentElegida();
+        });
+      });
+    }, 300);
+  });
+  $("guardarConsentimiento").addEventListener("click", async () => {
+    if (!personaConsentimiento) { aviso("Elige una persona.", "error"); return; }
+    const canal = $("consentCanal").value;
+    if (!canal) { aviso("Elige el canal.", "error"); return; }
+    const estadoConsent = $("consentEstado").value;
+    if (!estadoConsent) { aviso("Elige el estado.", "error"); return; }
+    const fuente = $("consentFuente").value.trim();
+    if (!fuente) { aviso("Escribe la fuente.", "error"); return; }
+    const evidencia = $("consentEvidencia").value.trim();
+    try {
+      await api("/api/v1/mensajeria/consentimientos", {
+        metodo: "POST",
+        cuerpo: {
+          contacto_id: personaConsentimiento.id,
+          canal,
+          estado: estadoConsent,
+          fuente,
+          ...(evidencia ? { evidencia } : {}),
+        },
+      });
+      personaConsentimiento = null;
+      pintarConsentElegida();
+      $("consentBuscar").value = "";
+      $("consentResultados").innerHTML = "";
+      $("consentCanal").value = "";
+      $("consentEstado").value = "";
+      $("consentFuente").value = "";
+      $("consentEvidencia").value = "";
+      estado.mensajeriaCargada = false;
+      await cargarMensajeria();
+      aviso("Consentimiento registrado.", "ok");
+    } catch (error) {
+      aviso(`No se pudo registrar: ${error.message}`, "error");
+    }
+  });
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", async () => {

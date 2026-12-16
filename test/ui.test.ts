@@ -188,6 +188,13 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain("function renderTenants(filtro");
     expect(html).toContain('class="badge">Prueba</span>');
     expect(html).toContain('id="tituloVista"');
+    expect(html).toContain("Registrar consentimiento");
+    expect(html).toContain('id="consentBuscar"');
+    expect(html).toContain('id="consentCanal"');
+    expect(html).toContain('id="consentEstado"');
+    expect(html).toContain('id="guardarConsentimiento"');
+    expect(html).toContain('await api("/api/v1/mensajeria/consentimientos", {');
+    expect(html).toContain('aviso("Consentimiento registrado.", "ok")');
   });
 
   it("cierra la sesión desde el tablero y vuelve a la pantalla de acceso", () => {
