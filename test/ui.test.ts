@@ -194,7 +194,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="consentEstado"');
     expect(html).toContain('id="guardarConsentimiento"');
     expect(html).toContain('await api("/api/v1/mensajeria/consentimientos", {');
-    expect(html).toContain('aviso("Consentimiento registrado.", "ok")');
+    expect(html).toContain('consentAviso("Consentimiento registrado.", "ok")');
+    expect(html).toContain('id="consentAviso"');
+    expect(html).toContain("function consentAviso(texto, tipo");
   });
 
   it("cierra la sesión desde el tablero y vuelve a la pantalla de acceso", () => {

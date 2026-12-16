@@ -260,6 +260,7 @@
       <input id="consentEvidencia" type="text" inputmode="text" placeholder="Ej. chat 2026-12-16: aceptó novedades" aria-label="Referencia del consentimiento">
     </label>
     <button type="button" id="guardarConsentimiento" class="primario">Guardar consentimiento</button>
+    <div id="consentAviso" class="aviso" role="status" aria-live="polite" hidden></div>
   </section>
   <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
     <h2>Ajustes</h2>
@@ -475,6 +476,15 @@
     const nodo = $("aviso");
     nodo.textContent = texto;
     nodo.className = `aviso ${tipo}`.trim();
+    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function consentAviso(texto, tipo = "") {
+    const nodo = $("consentAviso");
+    nodo.textContent = texto;
+    nodo.className = `aviso ${tipo}`.trim();
+    nodo.hidden = false;
+    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   async function api(ruta, opciones = {}) {
@@ -969,15 +979,27 @@
     }, 300);
   });
   $("guardarConsentimiento").addEventListener("click", async () => {
-    if (!personaConsentimiento) { aviso("Elige una persona.", "error"); return; }
-    const canal = $("consentCanal").value;
-    if (!canal) { aviso("Elige el canal.", "error"); return; }
-    const estadoConsent = $("consentEstado").value;
-    if (!estadoConsent) { aviso("Elige el estado.", "error"); return; }
-    const fuente = $("consentFuente").value.trim();
-    if (!fuente) { aviso("Escribe la fuente.", "error"); return; }
-    const evidencia = $("consentEvidencia").value.trim();
+    const boton = $("guardarConsentimiento");
+    boton.disabled = true;
+    boton.textContent = "Guardando…";
     try {
+      if (!personaConsentimiento) {
+        const textoBuscado = $("consentBuscar").value.trim();
+        if (!textoBuscado) { consentAviso("Busca y elige una persona.", "error"); return; }
+        const resultado = await buscarPersonas(textoBuscado);
+        if (!resultado.ok) { consentAviso("No se pudo buscar. Revisa la sesión.", "error"); return; }
+        if (resultado.contactos.length === 0) { consentAviso("Sin coincidencias. Escribe otro nombre.", "error"); return; }
+        if (resultado.contactos.length > 1) { consentAviso("Hay varias coincidencias: haz clic en la persona correcta.", "error"); return; }
+        personaConsentimiento = resultado.contactos[0];
+        pintarConsentElegida();
+      }
+      const canal = $("consentCanal").value;
+      if (!canal) { consentAviso("Elige el canal.", "error"); return; }
+      const estadoConsent = $("consentEstado").value;
+      if (!estadoConsent) { consentAviso("Elige el estado.", "error"); return; }
+      const fuente = $("consentFuente").value.trim();
+      if (!fuente) { consentAviso("Escribe la fuente.", "error"); return; }
+      const evidencia = $("consentEvidencia").value.trim();
       await api("/api/v1/mensajeria/consentimientos", {
         metodo: "POST",
         cuerpo: {
@@ -998,9 +1020,12 @@
       $("consentEvidencia").value = "";
       estado.mensajeriaCargada = false;
       await cargarMensajeria();
-      aviso("Consentimiento registrado.", "ok");
+      consentAviso("Consentimiento registrado.", "ok");
     } catch (error) {
-      aviso(`No se pudo registrar: ${error.message}`, "error");
+      consentAviso(`No se pudo registrar: ${error.message}`, "error");
+    } finally {
+      boton.disabled = false;
+      boton.textContent = "Guardar consentimiento";
     }
   });
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
