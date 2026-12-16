@@ -91,6 +91,45 @@
     display: inline-block; margin-left: 8px; vertical-align: middle; border: 1px solid var(--warn);
     color: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 600;
   }
+  .estado-envios {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--panel);
+    border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 10px;
+    padding: 12px 14px; margin-top: 10px; color: var(--muted); font-size: 13px;
+  }
+  .tabs {
+    display: flex; gap: 6px; flex-wrap: wrap; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 6px; margin: 14px 0;
+  }
+  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); border-radius: 8px; padding: 8px 14px; }
+  .tab-btn:hover { background: #222b36; color: var(--text); }
+  .tab-btn.activo { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .resumen-card {
+    text-align: left; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px;
+  }
+  .resumen-card small { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+  .resumen-card b { display: block; font-size: 28px; margin: 6px 0 2px; }
+  .resumen-card span { color: var(--accent); font-size: 12px; }
+  .lista-tarjetas { display: grid; gap: 8px; margin-top: 10px; }
+  .fila-item {
+    display: flex; align-items: center; gap: 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  }
+  .fila-item .datos2 { flex: 1; min-width: 0; }
+  .fila-item b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila-item small { color: var(--muted); }
+  .pill {
+    flex: none; font-size: 11px; font-weight: 700; border-radius: 999px;
+    padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2);
+  }
+  .pill.ok { color: #7ee787; border-color: var(--good); }
+  .pill.warn { color: #e3b341; border-color: var(--warn); }
+  .pill.bad { color: #ffb4ae; border-color: var(--bad); }
+  .vacio2 {
+    width: 100%; border: 1px dashed var(--line); border-radius: 10px;
+    padding: 18px; color: var(--muted); text-align: center;
+  }
   .campo-form { display: block; margin: 10px 0; max-width: 380px; }
   .campo-form > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
   .buscador { margin-bottom: 10px; }
@@ -226,11 +265,31 @@
   </section>
   <section id="vista-mensajeria" class="vista bloque" aria-label="Mensajería" hidden>
     <h2>Mensajería</h2>
-    <p class="pie">WhatsApp y Meta Ads están en configuración. Todavía no hay envíos: <b>envíos deshabilitados</b>.</p>
-    <h3>Canales</h3><div id="canalesLista" class="clientes"></div>
-    <h3>Plantillas</h3><div id="plantillasLista" class="clientes"></div>
-    <h3>Campañas</h3><div id="campanasLista" class="clientes"></div>
-    <h3>Consentimientos</h3><div id="consentimientosLista" class="clientes"></div>
+    <div class="estado-envios">
+      <span class="pill warn">Envíos deshabilitados</span>
+      <span>WhatsApp y Meta Ads están en configuración. Esta vista es de solo lectura por ahora.</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Secciones de mensajería">
+      <button type="button" class="tab-btn activo" data-tab="resumen" role="tab">Resumen</button>
+      <button type="button" class="tab-btn" data-tab="canales" role="tab">Canales</button>
+      <button type="button" class="tab-btn" data-tab="plantillas" role="tab">Plantillas</button>
+      <button type="button" class="tab-btn" data-tab="campanas" role="tab">Campañas</button>
+      <button type="button" class="tab-btn" data-tab="consentimientos" role="tab">Consentimientos</button>
+    </div>
+    <div id="tab-resumen" class="tab-panel" role="tabpanel">
+      <div id="resumenCards" class="cards-grid"></div>
+    </div>
+    <div id="tab-canales" class="tab-panel" role="tabpanel" hidden>
+      <div id="canalesLista" class="lista-tarjetas"></div>
+    </div>
+    <div id="tab-plantillas" class="tab-panel" role="tabpanel" hidden>
+      <div id="plantillasLista" class="lista-tarjetas"></div>
+    </div>
+    <div id="tab-campanas" class="tab-panel" role="tabpanel" hidden>
+      <div id="campanasLista" class="lista-tarjetas"></div>
+    </div>
+    <div id="tab-consentimientos" class="tab-panel" role="tabpanel" hidden>
+      <div id="consentimientosLista" class="lista-tarjetas"></div>
     <h3>Registrar consentimiento</h3>
     <p class="pie">Si la persona aceptó por tu WhatsApp personal, regístralo aquí. No necesitas la API para guardar el permiso; los envíos automáticos llegan después.</p>
     <label class="campo-form"><span>Persona</span>
@@ -261,6 +320,7 @@
     </label>
     <button type="button" id="guardarConsentimiento" class="primario">Guardar consentimiento</button>
     <div id="consentAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+    </div>
   </section>
   <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
     <h2>Ajustes</h2>
@@ -304,6 +364,8 @@
     usuario: "",
     rol: "",
     mensajeriaCargada: false,
+    mensajeria: {},
+    tabMensajeria: "resumen",
     tenantsCargados: false,
     tenants: [],
     tenantsOk: false,
@@ -386,9 +448,76 @@
   const ROLES_TEXTO = { dueno: "Dueño", admin: "Administrador", vendedor: "Vendedor", agente: "Agente", lector: "Lector" };
 
   function filasHtml(filas, vacio, pintar) {
-    if (!filas) return `<div class="vacio">No se pudo cargar. Revisa tu sesión.</div>`;
-    if (!filas.length) return `<div class="vacio">${vacio}</div>`;
+    if (!filas) return `<div class="vacio2">No se pudo cargar. Revisa tu sesión.</div>`;
+    if (!filas.length) return `<div class="vacio2">${vacio}</div>`;
     return filas.map(pintar).join("");
+  }
+
+  const TEXTO_ESTADO = {
+    opt_in: "Acepta", opt_out: "No acepta", sin_confirmar: "Sin confirmar",
+    activo: "Activo", inactivo: "Inactivo", aprobada: "Aprobada", borrador: "Borrador",
+    rechazada: "Rechazada", enviada: "Enviada", expirada: "Expirada",
+    suspendido: "Suspendido", baja: "Baja",
+  };
+  const textoEstado = (valor) => TEXTO_ESTADO[String(valor || "").toLowerCase()] || valor || "—";
+  const textoCanal = (valor) => (valor === "whatsapp" ? "WhatsApp" : valor === "meta_ads" ? "Meta Ads" : valor || "Canal");
+
+  function pillEstado(valor) {
+    const v = String(valor || "").toLowerCase();
+    const clase = ["opt_in", "activo", "aprobada"].includes(v) ? "ok"
+      : ["opt_out", "rechazada", "baja"].includes(v) ? "bad"
+      : ["borrador", "inactivo", "suspendido", "sin_confirmar", "enviada", "expirada"].includes(v) ? "warn" : "";
+    return `<span class="pill ${clase}">${esc(textoEstado(valor))}</span>`;
+  }
+
+  function fechaCorta(iso) {
+    if (!iso) return "";
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) return String(iso);
+    return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(fecha);
+  }
+
+  function filaItem(titulo, subtitulo, estadoValor, inicial) {
+    return `<div class="fila-item">
+      <span class="avatar">${esc(inicial || "?")}</span>
+      <span class="datos2"><b>${esc(titulo)}</b>${subtitulo ? `<small>${esc(subtitulo)}</small>` : ""}</span>
+      ${pillEstado(estadoValor)}
+    </div>`;
+  }
+
+  function renderMensajeria() {
+    const datos = estado.mensajeria || {};
+    const tarjetas = [
+      { tab: "canales", etiqueta: "Canales", lista: datos.canales },
+      { tab: "plantillas", etiqueta: "Plantillas", lista: datos.plantillas },
+      { tab: "campanas", etiqueta: "Campañas", lista: datos.campanas },
+      { tab: "consentimientos", etiqueta: "Consentimientos", lista: datos.consentimientos },
+    ];
+    $("resumenCards").innerHTML = tarjetas.map((t) => `
+      <button type="button" class="resumen-card" data-ir-tab="${t.tab}">
+        <small>${esc(t.etiqueta)}</small><b>${t.lista ? t.lista.length : "—"}</b><span>Ver →</span>
+      </button>`).join("");
+
+    $("canalesLista").innerHTML = filasHtml(datos.canales, "Todavía no hay canales registrados.", (c) =>
+      filaItem(c.cuenta_ref || textoCanal(c.canal), textoCanal(c.canal), c.estado, (c.canal || "?")[0].toUpperCase()));
+    $("plantillasLista").innerHTML = filasHtml(datos.plantillas, "Todavía no hay plantillas.", (p) =>
+      filaItem(p.nombre || "Plantilla", textoCanal(p.canal), p.estado, (p.nombre || p.canal || "?")[0].toUpperCase()));
+    $("campanasLista").innerHTML = filasHtml(datos.campanas, "Todavía no hay campañas.", (c) =>
+      filaItem(c.nombre || "Campaña", textoCanal(c.canal), c.estado, (c.nombre || c.canal || "?")[0].toUpperCase()));
+    $("consentimientosLista").innerHTML = filasHtml(datos.consentimientos, "Todavía no hay consentimientos registrados.", (c) =>
+      filaItem(textoCanal(c.canal), fechaCorta(c.at), c.estado, (c.canal || "?")[0].toUpperCase()));
+  }
+
+  const TABS_MENSAJERIA = ["resumen", "canales", "plantillas", "campanas", "consentimientos"];
+  function mostrarTabMensajeria(nombre) {
+    estado.tabMensajeria = TABS_MENSAJERIA.includes(nombre) ? nombre : "resumen";
+    for (const tab of TABS_MENSAJERIA) {
+      const panel = $(`tab-${tab}`);
+      if (panel) panel.hidden = tab !== estado.tabMensajeria;
+    }
+    document.querySelectorAll(".tab-btn[data-tab]").forEach((boton) => {
+      boton.classList.toggle("activo", boton.dataset.tab === estado.tabMensajeria);
+    });
   }
 
   async function cargarMensajeria() {
@@ -398,14 +527,13 @@
       api("/api/v1/mensajeria/campanas").catch(() => null),
       api("/api/v1/mensajeria/consentimientos?limite=100").catch(() => null),
     ]);
-    $("canalesLista").innerHTML = filasHtml(canales?.canales, "Sin canales registrados.", (c) =>
-      `<div class="cliente"><b>${esc(c.canal || "Canal")}</b><div class="datos">${esc([c.cuenta_ref, c.estado].filter(Boolean).join(" · "))}</div></div>`);
-    $("plantillasLista").innerHTML = filasHtml(plantillas?.plantillas, "Sin plantillas.", (p) =>
-      `<div class="cliente"><b>${esc(p.nombre || p.canal || "Plantilla")}</b><div class="datos">${esc([p.canal, p.estado].filter(Boolean).join(" · "))}</div></div>`);
-    $("campanasLista").innerHTML = filasHtml(campanas?.campanas, "Sin campañas.", (c) =>
-      `<div class="cliente"><b>${esc(c.nombre || "Campaña")}</b><div class="datos">${esc([c.canal, c.estado].filter(Boolean).join(" · "))}</div></div>`);
-    $("consentimientosLista").innerHTML = filasHtml(consentimientos?.consentimientos, "Sin consentimientos registrados.", (c) =>
-      `<div class="cliente"><b>${esc(c.canal || "Canal")}</b><div class="datos">${esc([c.estado, c.at].filter(Boolean).join(" · "))}</div></div>`);
+    estado.mensajeria = {
+      canales: canales?.canales ?? null,
+      plantillas: plantillas?.plantillas ?? null,
+      campanas: campanas?.campanas ?? null,
+      consentimientos: consentimientos?.consentimientos ?? null,
+    };
+    renderMensajeria();
     estado.mensajeriaCargada = true;
   }
 
@@ -921,6 +1049,13 @@
 
   document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
     boton.addEventListener("click", () => mostrarVista(boton.dataset.vista));
+  });
+  document.querySelectorAll(".tab-btn[data-tab]").forEach((boton) => {
+    boton.addEventListener("click", () => mostrarTabMensajeria(boton.dataset.tab));
+  });
+  $("vista-mensajeria").addEventListener("click", (e) => {
+    const ir = e.target?.closest?.("[data-ir-tab]");
+    if (ir) mostrarTabMensajeria(ir.dataset.irTab);
   });
   $("cargar").addEventListener("click", () => void cargar());
   $("nuevo").addEventListener("click", () => void crear());

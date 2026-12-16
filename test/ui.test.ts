@@ -176,7 +176,14 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="vista-panel"');
     expect(html).toContain('id="vista-mensajeria"');
     expect(html).toContain('id="vista-admin"');
-    expect(html).toContain("envíos deshabilitados");
+    expect(html).toContain("Envíos deshabilitados");
+    expect(html).toContain('data-tab="resumen"');
+    expect(html).toContain('data-tab="canales"');
+    expect(html).toContain('data-tab="consentimientos"');
+    expect(html).toContain('id="tab-resumen"');
+    expect(html).toContain('id="resumenCards"');
+    expect(html).toContain("function mostrarTabMensajeria(nombre)");
+    expect(html).toContain("function fechaCorta(iso)");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');
