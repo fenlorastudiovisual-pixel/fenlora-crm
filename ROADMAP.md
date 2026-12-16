@@ -202,6 +202,20 @@ una sola experiencia por fuera. No se fusionan los códigos ni las bases.
 **NO CONSTRUIDO**: las fases 1 a 6. Requieren autorización explícita antes de cualquier
 migración o deploy. Los secretos se cargan en la terminal del dueño, nunca en el chat.
 
+### Varias personas por venta con roles · OBJETIVO FUTURO
+
+**declarado por el dueño**: el CRM debe superar en capacidades a Salesforce, HubSpot, Pipedrive,
+Odoo y demás referencias del mercado. Objetivo explícito: vender mejor que ellos, no solo imitarlos.
+
+**decisión registrada** (2026-12-16):
+
+- Una venta podrá tener **varias personas**, con una marcada como **principal** (la que recibe
+  mensajes y a la que se le pide consentimiento).
+- Roles propuestos: decisor, campeón, usuario, influenciador, técnico/legal y portero.
+- Hoy cada venta tiene exactamente una persona (`contacto_id`) y opcionalmente una empresa.
+  **NO CONSTRUIDO**: la relación múltiple, los roles y la migración necesaria.
+- Se implementará solo cuando un cliente real lo necesite y con migración autorizada.
+
 ## Reglas permanentes
 
 - No se ejecutan migraciones, deploys ni acciones destructivas sin autorización explícita del dueño.
