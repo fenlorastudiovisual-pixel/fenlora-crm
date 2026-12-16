@@ -87,6 +87,10 @@
   .aviso.error { border-left-color: var(--bad); color: #ffb4ae; }
   .aviso.ok { border-left-color: var(--good); color: #7ee787; }
   label[hidden] { display: none; }
+  .badge {
+    display: inline-block; margin-left: 8px; vertical-align: middle; border: 1px solid var(--warn);
+    color: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 600;
+  }
   .buscador { margin-bottom: 10px; }
   .buscador input { width: 100%; max-width: 380px; }
   .elegida { margin-top: 6px; }
@@ -188,7 +192,7 @@
   <div class="principal">
 <header>
   <div class="marca">
-    <strong>Tablero de ventas</strong>
+    <strong id="tituloVista">Tablero de ventas</strong>
     <span>datos de tu tenant</span>
     <span id="usuario" class="usuario"></span>
   </div>
@@ -233,6 +237,10 @@
   <section id="vista-admin" class="vista bloque" aria-label="Super Admin" hidden>
     <h2>Super Admin</h2>
     <p class="pie">Tenants de la plataforma, solo lectura. El alta guiada de negocios llega en el siguiente paso.</p>
+    <div class="buscador">
+      <input id="buscarTenants" type="search" placeholder="Buscar negocio por nombre o referencia…" aria-label="Buscar tenant">
+    </div>
+    <p id="tenantsInfo" class="pie"></p>
     <div id="tenantsLista" class="clientes"></div>
   </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
@@ -265,6 +273,8 @@
     rol: "",
     mensajeriaCargada: false,
     tenantsCargados: false,
+    tenants: [],
+    tenantsOk: false,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -367,16 +377,35 @@
     estado.mensajeriaCargada = true;
   }
 
+  function renderTenants(filtro = "") {
+    const texto = String(filtro || "").trim().toLowerCase();
+    const visibles = texto
+      ? estado.tenants.filter((t) => [t.nombre, t.external_ref, t.plan, t.estado]
+          .filter(Boolean).join(" ").toLowerCase().includes(texto))
+      : estado.tenants;
+    $("tenantsInfo").textContent = estado.tenantsOk
+      ? `${visibles.length} de ${estado.tenants.length} tenant(s).`
+      : "";
+    $("tenantsLista").innerHTML = filasHtml(
+      estado.tenantsOk ? visibles : null,
+      texto ? "Sin coincidencias." : "Sin tenants.",
+      (t) => {
+        const partes = [t.plan, t.estado, t.external_ref].filter(Boolean);
+        const conteos = [
+          t.contactos != null ? `${t.contactos} persona(s)` : "",
+          t.negocios != null ? `${t.negocios} venta(s)` : "",
+        ].filter(Boolean).join(" · ");
+        const esPrueba = /ficticio|verificación etapa|piloto fenlora/i.test(String(t.nombre || ""));
+        return `<div class="cliente"><b>${esc(t.nombre || t.external_ref || "Tenant")}${esPrueba ? '<span class="badge">Prueba</span>' : ""}</b><div class="datos">${esc([...partes, conteos].filter(Boolean).join(" · "))}</div></div>`;
+      },
+    );
+  }
+
   async function cargarTenants() {
     const datos = await api("/api/v1/tenants").catch(() => null);
-    $("tenantsLista").innerHTML = filasHtml(datos?.tenants, "Sin tenants.", (t) => {
-      const partes = [t.plan, t.estado, t.external_ref].filter(Boolean);
-      const conteos = [
-        t.contactos != null ? `${t.contactos} persona(s)` : "",
-        t.negocios != null ? `${t.negocios} venta(s)` : "",
-      ].filter(Boolean).join(" · ");
-      return `<div class="cliente"><b>${esc(t.nombre || t.external_ref || "Tenant")}</b><div class="datos">${esc([...partes, conteos].filter(Boolean).join(" · "))}</div></div>`;
-    });
+    estado.tenants = datos?.tenants || [];
+    estado.tenantsOk = Boolean(datos);
+    renderTenants($("buscarTenants")?.value || "");
     estado.tenantsCargados = true;
   }
 
@@ -387,11 +416,22 @@
       <div class="datos">Rol: ${esc(rol)} · Sesión web con Cloudflare Access</div></div>`;
   }
 
+  const TITULOS_VISTA = {
+    panel: "Tablero de ventas",
+    personas: "Personas",
+    mensajeria: "Mensajería",
+    ajustes: "Ajustes",
+    admin: "Super Admin",
+  };
+
   function mostrarVista(nombre) {
     for (const vista of ["panel", "personas", "mensajeria", "ajustes", "admin"]) {
       const seccion = $(`vista-${vista}`);
       if (seccion) seccion.hidden = vista !== nombre;
     }
+    $("tituloVista").textContent = TITULOS_VISTA[nombre] || "FENLORA CRM";
+    document.querySelector(".controles").style.display =
+      nombre === "panel" || nombre === "personas" ? "" : "none";
     document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
       boton.classList.toggle("activo", boton.dataset.vista === nombre);
     });
@@ -854,6 +894,7 @@
       render();
     }, 300);
   });
+  $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", async () => {
