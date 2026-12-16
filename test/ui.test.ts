@@ -153,6 +153,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('tipo: "persona"');
     expect(html).toContain('data-busca-persona="campo_${c.nombre}"');
     expect(html).toContain("opcionesPersona(resultado.contactos, elegida)");
+    expect(html).toContain('id="campo_${c.nombre}_coincidencias"');
+    expect(html).toContain('Sin coincidencias.');
+    expect(html).toContain('No se pudo buscar. Revisa la sesión.');
   });
 
   it("ofrece monedas por país sin convertir ni fijar tarifas", () => {

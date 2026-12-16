@@ -66,6 +66,10 @@
   label[hidden] { display: none; }
   .buscador { margin-bottom: 10px; }
   .buscador input { width: 100%; max-width: 380px; }
+  .coincidencias { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .coincidencias button { padding: 4px 8px; font-size: 12px; }
+  .coincidencias button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .coincidencias .sin { color: var(--muted); font-size: 12px; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -433,7 +437,8 @@
           ? `<textarea id="campo_${c.nombre}" rows="3"${c.requerido ? " required" : ""}></textarea>`
           : c.tipo === "persona"
           ? `<input id="campo_${c.nombre}_buscar" type="search" inputmode="text" placeholder="Buscar persona por nombre o teléfono…" data-busca-persona="campo_${c.nombre}">
-             <select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${opcionesPersona(c.opciones || [], c.valor || "")}</select>`
+             <select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${opcionesPersona(c.opciones || [], c.valor || "")}</select>
+             <div class="coincidencias" id="campo_${c.nombre}_coincidencias" aria-live="polite"></div>`
           : c.tipo === "select"
           ? `<select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${(c.opciones || [])
               .map((o) => `<option value="${esc(o.valor)}"${o.valor === c.valor ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
@@ -462,6 +467,27 @@
           const resultado = await buscarPersonas(entrada.value);
           lista.innerHTML = opcionesPersona(resultado.contactos, elegida);
           sincronizar();
+          const caja = $(`${lista.id}_coincidencias`);
+          if (!caja) return;
+          if (!resultado.ok) {
+            caja.innerHTML = '<span class="sin">No se pudo buscar. Revisa la sesión.</span>';
+            return;
+          }
+          if (!resultado.contactos.length) {
+            caja.innerHTML = '<span class="sin">Sin coincidencias.</span>';
+            return;
+          }
+          caja.innerHTML = resultado.contactos.map((c) => {
+            const etiqueta = c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre;
+            return `<button type="button" data-id="${esc(c.id)}" aria-pressed="${c.id === lista.value}">${esc(etiqueta)}</button>`;
+          }).join("");
+          caja.querySelectorAll("button[data-id]").forEach((boton) => {
+            boton.addEventListener("click", () => {
+              lista.value = boton.dataset.id;
+              caja.querySelectorAll("button[data-id]").forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
+              sincronizar();
+            });
+          });
         }, 300);
       });
     });
