@@ -177,12 +177,13 @@
   .coincidencias button:hover { background: rgba(88, 166, 255, .08); }
   .coincidencias .fila b { font-size: 13px; }
   .coincidencias .sin { padding: 8px 10px; color: var(--muted); font-size: 12px; }
-  .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 18px; }
   .chip {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-    padding: 10px 14px; min-width: 148px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; transition: border-color .15s;
   }
-  .chip b { display: block; font-size: 18px; margin-top: 2px; }
+  .chip:hover { border-color: var(--accent); }
+  .chip b { display: block; font-size: 24px; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .chip small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .tablero { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px; }
   .columna {
@@ -194,6 +195,12 @@
     font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .columna h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .columna h2 .conteo {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px;
+    padding: 2px 9px; font-size: 11px; white-space: nowrap;
+  }
+  .tarjeta { transition: border-color .15s; }
+  .tarjeta:hover { border-color: var(--accent); }
   .columna .contenido { padding: 10px; display: grid; gap: 10px; min-height: 70px; }
   .tarjeta {
     background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
@@ -209,15 +216,24 @@
   .etiqueta.ganado { color: var(--good); border-color: #2a5c35; }
   .etiqueta.perdido { color: var(--bad); border-color: #6e2b2b; }
   .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
-  .vacio { color: var(--muted); padding: 14px 4px; font-size: 13px; }
+  .vacio {
+    color: var(--muted); padding: 16px 10px; font-size: 13px; text-align: center;
+    border: 1px dashed var(--line); border-radius: 10px; margin: 2px;
+  }
   .bloque { margin-top: 22px; }
   .bloque h2 { font-size: 14px; margin: 0 0 10px; }
-  .clientes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .vista-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .vista-cabeza h2 { margin: 0; }
+  .vista-cabeza .buscador { margin: 0; flex: 1; max-width: 380px; }
+  .clientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
   .cliente {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-    padding: 10px 14px; min-width: 220px;
+    display: flex; align-items: center; gap: 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    transition: border-color .15s; min-width: 0;
   }
-  .cliente b { display: block; }
+  .cliente:hover { border-color: var(--accent); }
+  .cliente .datos2 { flex: 1; min-width: 0; }
+  .cliente b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cliente .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   .tarjeta .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   dialog {
@@ -272,9 +288,11 @@
     <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
   </section>
   <section id="vista-personas" class="vista bloque" aria-label="Personas del tenant" hidden>
-    <h2>Personas</h2>
-    <div class="buscador">
-      <input id="buscarPersonas" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar persona">
+    <div class="vista-cabeza">
+      <h2>Personas</h2>
+      <div class="buscador">
+        <input id="buscarPersonas" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar persona">
+      </div>
     </div>
     <div id="clientes" class="clientes"></div>
     <p id="personasInfo" class="pie"></p>
@@ -867,7 +885,7 @@
       : estado.contactos.length
       ? estado.contactos.map((c) => {
           const datos = [c.telefono, c.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
-          return `<div class="cliente"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></div>`;
+          return `<div class="cliente"><span class="avatar">${esc(iniciales(c.nombre))}</span><span class="datos2"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></span></div>`;
         }).join("")
       : '<div class="vacio">Sin personas todavía. Crea una con + Nueva persona.</div>';
 
@@ -887,9 +905,9 @@
     tablero.innerHTML = columnas.map((etapa) => {
       const filas = estado.negocios.filter((n) => n.etapaId === etapa.id);
       const res = estado.resumen.find((r) => r.etapa === etapa.nombre);
-      const tarjetas = filas.length ? filas.map((n) => tarjeta(n, columnas)).join("") : '<div class="vacio">Sin negocios en esta etapa.</div>';
+      const tarjetas = filas.length ? filas.map((n) => tarjeta(n, columnas)).join("") : '<div class="vacio">Sin ventas en este paso.</div>';
       return `<article class="columna">
-        <h2>${esc(etapa.nombre)} <span>${filas.length}${res ? ` · ${dinero(res.valor_ponderado_cents, moneda)}` : ""}</span></h2>
+        <h2>${esc(etapa.nombre)} <span class="conteo">${filas.length}${res ? ` · ${dinero(res.valor_ponderado_cents, moneda)}` : ""}</span></h2>
         <div class="contenido">${tarjetas}</div>
       </article>`;
     }).join("");
