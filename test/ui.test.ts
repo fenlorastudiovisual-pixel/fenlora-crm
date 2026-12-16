@@ -113,11 +113,12 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('aviso("Venta creada.", "ok")');
     expect(html).toContain('aviso("Persona creada.", "ok")');
     expect(html).toContain('{ valor: "", etiqueta: "Elige moneda" }');
-    expect(html).toContain("+ Nueva persona…");
+    expect(html).toContain("Nueva persona…");
     expect(html).toContain('visibleSi: { campo: "persona", valores: ["__nueva__"] }');
     expect(html).toContain('data-depende="${c.visibleSi.campo}"');
-    expect(html).toContain("chip-persona");
-    expect(html).toContain("consulta.length < 2");
+    expect(html).toContain("persona-elegida");
+    expect(html).toContain("const iniciales = (nombre) =>");
+    expect(html).toContain('entrada.hidden = true');
     expect(html).not.toContain('valor: "0"');
     expect(html).not.toContain('tipo: "select", valor: "COP"');
     expect(html).not.toContain('tipo: "select", valor: "+57"');

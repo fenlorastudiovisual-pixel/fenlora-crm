@@ -66,16 +66,33 @@
   label[hidden] { display: none; }
   .buscador { margin-bottom: 10px; }
   .buscador input { width: 100%; max-width: 380px; }
-  .coincidencias { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
-  .coincidencias button { padding: 4px 8px; font-size: 12px; }
-  .coincidencias button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-  .coincidencias .sin { color: var(--muted); font-size: 12px; }
   .elegida { margin-top: 6px; }
-  .chip-persona {
-    display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--accent);
-    color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px;
+  .avatar {
+    width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--accent);
+    color: #0d1117; display: grid; place-items: center; font-size: 11px; font-weight: 700;
   }
-  .chip-persona button { border: 0; background: none; color: inherit; padding: 0; }
+  .avatar.mas { background: var(--panel); color: var(--accent); border: 1px dashed var(--accent); }
+  .persona-elegida {
+    display: flex; align-items: center; gap: 10px; border: 1px solid var(--line);
+    background: var(--panel-2); border-radius: 10px; padding: 8px 10px;
+  }
+  .persona-elegida .fila, .coincidencias .fila { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+  .persona-elegida .fila { flex: 1; }
+  .persona-elegida .fila b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .persona-elegida .fila small, .coincidencias .fila small { color: var(--muted); font-size: 11px; }
+  .persona-elegida button { border: 0; background: none; color: var(--muted); padding: 4px; }
+  .coincidencias {
+    display: block; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
+    margin: 6px 0 2px; max-height: 220px; overflow: auto;
+  }
+  .coincidencias button {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 10px;
+  }
+  .coincidencias button:last-child { border-bottom: 0; }
+  .coincidencias button:hover { background: rgba(88, 166, 255, .08); }
+  .coincidencias .fila b { font-size: 13px; }
+  .coincidencias .sin { padding: 8px 10px; color: var(--muted); font-size: 12px; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -200,6 +217,9 @@
     resumen: [],
     embudoId: "",
   };
+
+  const iniciales = (nombre) =>
+    String(nombre || "").trim().split(/\s+/).slice(0, 2).map((parte) => parte[0] || "").join("").toUpperCase() || "?";
 
   const esc = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -457,17 +477,26 @@
       const oculto = $(entrada.dataset.buscaPersona);
       const caja = $(`${oculto.id}_coincidencias`);
       const chip = $(`${oculto.id}_elegida`);
-      const etiquetas = new Map();
+      const personas = new Map();
       let temporizador = null;
 
       const pintarElegida = () => {
-        if (!oculto.value) { chip.innerHTML = ""; return; }
-        const nombre = oculto.value === "__nueva__" ? "Nueva persona" : (etiquetas.get(oculto.value) || "Persona elegida");
-        chip.innerHTML = `<span class="chip-persona">${esc(nombre)} <button type="button" aria-label="Quitar persona">✕</button></span>`;
+        if (!oculto.value) { chip.innerHTML = ""; entrada.hidden = false; return; }
+        entrada.hidden = true;
+        const persona = personas.get(oculto.value);
+        const nombre = oculto.value === "__nueva__" ? "Nueva persona" : (persona?.nombre || "Persona elegida");
+        const telefono = oculto.value === "__nueva__" ? "" : (persona?.telefono || "");
+        chip.innerHTML = `
+          <div class="persona-elegida">
+            <span class="avatar">${esc(iniciales(nombre))}</span>
+            <span class="fila"><b>${esc(nombre)}</b>${telefono ? `<small>${esc(telefono)}</small>` : ""}</span>
+            <button type="button" aria-label="Quitar persona">✕</button>
+          </div>`;
         chip.querySelector("button").addEventListener("click", () => {
           oculto.value = "";
           pintarElegida();
           sincronizar();
+          entrada.focus();
         });
       };
 
@@ -482,21 +511,24 @@
       entrada.addEventListener("input", () => {
         clearTimeout(temporizador);
         const consulta = entrada.value.trim();
-        if (consulta.length < 2) { caja.innerHTML = ""; return; }
+        if (!consulta) { caja.innerHTML = ""; return; }
         temporizador = setTimeout(async () => {
           const resultado = await buscarPersonas(consulta);
           if (!resultado.ok) {
             caja.innerHTML = '<span class="sin">No se pudo buscar. Revisa la sesión.</span>';
             return;
           }
-          etiquetas.clear();
-          const botones = resultado.contactos.map((c) => {
-            const etiqueta = c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre;
-            etiquetas.set(c.id, etiqueta);
-            return `<button type="button" data-id="${esc(c.id)}">${esc(etiqueta)}</button>`;
+          const filas = resultado.contactos.map((c) => {
+            personas.set(c.id, c);
+            return `<button type="button" data-id="${esc(c.id)}">
+              <span class="avatar">${esc(iniciales(c.nombre))}</span>
+              <span class="fila"><b>${esc(c.nombre)}</b>${c.telefono ? `<small>${esc(c.telefono)}</small>` : ""}</span>
+            </button>`;
           });
-          botones.push('<button type="button" data-nueva="1">+ Nueva persona…</button>');
-          caja.innerHTML = (resultado.contactos.length ? "" : '<span class="sin">Sin coincidencias.</span>') + botones.join("");
+          filas.push(`<button type="button" data-nueva="1">
+            <span class="avatar mas">+</span><span class="fila"><b>Nueva persona…</b></span>
+          </button>`);
+          caja.innerHTML = (resultado.contactos.length ? "" : '<span class="sin">Sin coincidencias.</span>') + filas.join("");
           caja.querySelectorAll("button[data-id]").forEach((boton) => {
             boton.addEventListener("click", () => elegir(boton.dataset.id));
           });
