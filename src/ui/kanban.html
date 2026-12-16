@@ -280,12 +280,82 @@
       <div id="resumenCards" class="cards-grid"></div>
     </div>
     <div id="tab-canales" class="tab-panel" role="tabpanel" hidden>
+      <h3>Registrar canal</h3>
+      <p class="pie">Se guarda una referencia pública y queda <b>inactivo</b>. Aquí nunca van claves ni tokens.</p>
+      <label class="campo-form"><span>Canal</span>
+        <select id="canalTipo">
+          <option value="">Elige canal</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="meta_ads">Meta Ads</option>
+        </select>
+      </label>
+      <label class="campo-form"><span>Referencia de la cuenta</span>
+        <input id="canalRef" type="text" inputmode="text" placeholder="Ej. fenlora-wa" aria-label="Referencia de la cuenta">
+      </label>
+      <button type="button" id="guardarCanal" class="primario">Registrar canal</button>
+      <div id="canalAviso" class="aviso" role="status" aria-live="polite" hidden></div>
       <div id="canalesLista" class="lista-tarjetas"></div>
     </div>
     <div id="tab-plantillas" class="tab-panel" role="tabpanel" hidden>
+      <h3>Nueva plantilla</h3>
+      <p class="pie">Variables permitidas: <b>{{nombre_cliente}}</b> y <b>{{nombre_negocio}}</b>. Nace en borrador; la aprobación real la da Meta.</p>
+      <label class="campo-form"><span>Nombre</span>
+        <input id="plantillaNombre" type="text" inputmode="text" placeholder="Ej. aviso_renovacion" aria-label="Nombre de la plantilla">
+      </label>
+      <label class="campo-form"><span>Canal</span>
+        <select id="plantillaCanal">
+          <option value="">Elige canal</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="meta_ads">Meta Ads</option>
+        </select>
+      </label>
+      <label class="campo-form"><span>Texto</span>
+        <textarea id="plantillaTexto" rows="3" placeholder="Hola {{nombre_cliente}}, tu negocio {{nombre_negocio}}…" aria-label="Texto de la plantilla"></textarea>
+      </label>
+      <label class="campo-form"><span>Idioma (opcional)</span>
+        <input id="plantillaIdioma" type="text" inputmode="text" placeholder="es" aria-label="Idioma de la plantilla">
+      </label>
+      <button type="button" id="guardarPlantilla" class="primario">Crear plantilla</button>
+      <div id="plantillaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
       <div id="plantillasLista" class="lista-tarjetas"></div>
     </div>
     <div id="tab-campanas" class="tab-panel" role="tabpanel" hidden>
+      <h3>Nueva audiencia</h3>
+      <p class="pie">La audiencia es una regla guardada en borrador; la vista previa se calcula al validar.</p>
+      <label class="campo-form"><span>Nombre</span>
+        <input id="audienciaNombre" type="text" inputmode="text" aria-label="Nombre de la audiencia">
+      </label>
+      <label class="campo-form"><span>Canal</span>
+        <select id="audienciaCanal">
+          <option value="">Elige canal</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="meta_ads">Meta Ads</option>
+        </select>
+      </label>
+      <label class="check"><input id="audienciaTelefono" type="checkbox"> Solo personas con teléfono</label>
+      <label class="check"><input id="audienciaConsentimiento" type="checkbox"> Solo personas con consentimiento</label>
+      <p><button type="button" id="guardarAudiencia" class="primario">Crear audiencia</button></p>
+      <div id="audienciaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      <h3>Nueva campaña</h3>
+      <label class="campo-form"><span>Nombre</span>
+        <input id="campanaNombre" type="text" inputmode="text" aria-label="Nombre de la campaña">
+      </label>
+      <label class="campo-form"><span>Canal</span>
+        <select id="campanaCanal">
+          <option value="">Elige canal</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="meta_ads">Meta Ads</option>
+        </select>
+      </label>
+      <label class="campo-form"><span>Plantilla aprobada (opcional)</span>
+        <select id="campanaPlantilla"><option value="">Sin plantilla</option></select>
+      </label>
+      <label class="campo-form"><span>Audiencia (opcional)</span>
+        <select id="campanaAudiencia"><option value="">Sin audiencia</option></select>
+      </label>
+      <button type="button" id="guardarCampana" class="primario">Crear campaña</button>
+      <div id="campanaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      <div id="preflightResultado" hidden></div>
       <div id="campanasLista" class="lista-tarjetas"></div>
     </div>
     <div id="tab-consentimientos" class="tab-panel" role="tabpanel" hidden>
@@ -477,12 +547,34 @@
     return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(fecha);
   }
 
-  function filaItem(titulo, subtitulo, estadoValor, inicial) {
+  function filaItem(titulo, subtitulo, estadoValor, inicial, accionHtml = "") {
     return `<div class="fila-item">
       <span class="avatar">${esc(inicial || "?")}</span>
       <span class="datos2"><b>${esc(titulo)}</b>${subtitulo ? `<small>${esc(subtitulo)}</small>` : ""}</span>
+      ${accionHtml}
       ${pillEstado(estadoValor)}
     </div>`;
+  }
+
+  function avisoLocal(id, texto, tipo = "") {
+    const nodo = $(id);
+    if (!nodo) return;
+    nodo.textContent = texto;
+    nodo.className = `aviso ${tipo}`.trim();
+    nodo.hidden = false;
+    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  async function conBoton(boton, textoGuardando, accion) {
+    const original = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = textoGuardando;
+    try {
+      return await accion();
+    } finally {
+      boton.disabled = false;
+      boton.textContent = original;
+    }
   }
 
   function renderMensajeria() {
@@ -500,10 +592,25 @@
 
     $("canalesLista").innerHTML = filasHtml(datos.canales, "Todavía no hay canales registrados.", (c) =>
       filaItem(c.cuenta_ref || textoCanal(c.canal), textoCanal(c.canal), c.estado, (c.canal || "?")[0].toUpperCase()));
+    const botonesPlantilla = (p) => {
+      const boton = (estadoNuevo, etiqueta) =>
+        ` <button type="button" class="pequeno" data-plantilla-estado="${estadoNuevo}" data-id="${esc(p.id)}">${etiqueta}</button>`;
+      if (p.estado === "borrador" || p.estado === "rechazada") return boton("enviada", "Marcar enviada");
+      if (p.estado === "enviada") return boton("aprobada", "Registrar aprobada") + boton("rechazada", "Registrar rechazada");
+      if (p.estado === "aprobada") return boton("expirada", "Marcar expirada");
+      return "";
+    };
     $("plantillasLista").innerHTML = filasHtml(datos.plantillas, "Todavía no hay plantillas.", (p) =>
-      filaItem(p.nombre || "Plantilla", textoCanal(p.canal), p.estado, (p.nombre || p.canal || "?")[0].toUpperCase()));
+      filaItem(p.nombre || "Plantilla", textoCanal(p.canal), p.estado, (p.nombre || p.canal || "?")[0].toUpperCase(), botonesPlantilla(p)));
     $("campanasLista").innerHTML = filasHtml(datos.campanas, "Todavía no hay campañas.", (c) =>
-      filaItem(c.nombre || "Campaña", textoCanal(c.canal), c.estado, (c.nombre || c.canal || "?")[0].toUpperCase()));
+      filaItem(c.nombre || "Campaña", textoCanal(c.canal), c.estado, (c.nombre || c.canal || "?")[0].toUpperCase(),
+        ` <button type="button" class="pequeno" data-validar-campana="${esc(c.id)}" data-canal="${esc(c.canal)}">Validar</button>`));
+
+    const aprobadas = (datos.plantillas || []).filter((p) => p.estado === "aprobada");
+    $("campanaPlantilla").innerHTML = '<option value="">Sin plantilla</option>'
+      + aprobadas.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre || "Plantilla")} · ${esc(textoCanal(p.canal))}</option>`).join("");
+    $("campanaAudiencia").innerHTML = '<option value="">Sin audiencia</option>'
+      + (datos.audiencias || []).map((a) => `<option value="${esc(a.id)}">${esc(a.nombre || "Audiencia")}</option>`).join("");
     $("consentimientosLista").innerHTML = filasHtml(datos.consentimientos, "Todavía no hay consentimientos registrados.", (c) =>
       filaItem(textoCanal(c.canal), fechaCorta(c.at), c.estado, (c.canal || "?")[0].toUpperCase()));
   }
@@ -521,17 +628,19 @@
   }
 
   async function cargarMensajeria() {
-    const [canales, plantillas, campanas, consentimientos] = await Promise.all([
+    const [canales, plantillas, campanas, consentimientos, audiencias] = await Promise.all([
       api("/api/v1/mensajeria/canales").catch(() => null),
       api("/api/v1/mensajeria/plantillas?limite=100").catch(() => null),
       api("/api/v1/mensajeria/campanas").catch(() => null),
       api("/api/v1/mensajeria/consentimientos?limite=100").catch(() => null),
+      api("/api/v1/mensajeria/audiencias").catch(() => null),
     ]);
     estado.mensajeria = {
       canales: canales?.canales ?? null,
       plantillas: plantillas?.plantillas ?? null,
       campanas: campanas?.campanas ?? null,
       consentimientos: consentimientos?.consentimientos ?? null,
+      audiencias: audiencias?.audiencias ?? [],
     };
     renderMensajeria();
     estado.mensajeriaCargada = true;
@@ -1163,6 +1272,159 @@
       boton.textContent = "Guardar consentimiento";
     }
   });
+  $("guardarCanal").addEventListener("click", async () => {
+    await conBoton($("guardarCanal"), "Registrando…", async () => {
+      try {
+        const canal = $("canalTipo").value;
+        if (!canal) { avisoLocal("canalAviso", "Elige el canal.", "error"); return; }
+        const cuentaRef = $("canalRef").value.trim();
+        if (!cuentaRef) { avisoLocal("canalAviso", "Escribe la referencia de la cuenta.", "error"); return; }
+        await api("/api/v1/mensajeria/canales", { metodo: "POST", cuerpo: { canal, cuenta_ref: cuentaRef } });
+        $("canalTipo").value = "";
+        $("canalRef").value = "";
+        estado.mensajeriaCargada = false;
+        await cargarMensajeria();
+        avisoLocal("canalAviso", "Canal registrado en inactivo.", "ok");
+      } catch (error) {
+        avisoLocal("canalAviso", `No se pudo registrar: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("guardarPlantilla").addEventListener("click", async () => {
+    await conBoton($("guardarPlantilla"), "Creando…", async () => {
+      try {
+        const nombre = $("plantillaNombre").value.trim();
+        if (!nombre) { avisoLocal("plantillaAviso", "Escribe el nombre.", "error"); return; }
+        const canal = $("plantillaCanal").value;
+        if (!canal) { avisoLocal("plantillaAviso", "Elige el canal.", "error"); return; }
+        const textoPlantilla = $("plantillaTexto").value;
+        if (!textoPlantilla.trim()) { avisoLocal("plantillaAviso", "Escribe el texto.", "error"); return; }
+        const idioma = $("plantillaIdioma").value.trim();
+        await api("/api/v1/mensajeria/plantillas", {
+          metodo: "POST",
+          cuerpo: {
+            canal, nombre,
+            componentes: [{ type: "body", text: textoPlantilla }],
+            ...(idioma ? { idioma } : {}),
+          },
+        });
+        $("plantillaNombre").value = "";
+        $("plantillaCanal").value = "";
+        $("plantillaTexto").value = "";
+        $("plantillaIdioma").value = "";
+        estado.mensajeriaCargada = false;
+        await cargarMensajeria();
+        avisoLocal("plantillaAviso", "Plantilla creada en borrador.", "ok");
+      } catch (error) {
+        avisoLocal("plantillaAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("plantillasLista").addEventListener("click", async (e) => {
+    const boton = e.target?.closest?.("button[data-plantilla-estado]");
+    if (!boton) return;
+    const nuevoEstado = boton.dataset.plantillaEstado;
+    try {
+      await api(`/api/v1/mensajeria/plantillas/${encodeURIComponent(boton.dataset.id)}/estado`, {
+        metodo: "PATCH", cuerpo: { estado: nuevoEstado },
+      });
+      estado.mensajeriaCargada = false;
+      await cargarMensajeria();
+      avisoLocal("plantillaAviso", `Estado actualizado: ${textoEstado(nuevoEstado)}.`, "ok");
+    } catch (error) {
+      avisoLocal("plantillaAviso", `No se pudo cambiar el estado: ${error.message}`, "error");
+    }
+  });
+
+  $("guardarAudiencia").addEventListener("click", async () => {
+    await conBoton($("guardarAudiencia"), "Creando…", async () => {
+      try {
+        const nombre = $("audienciaNombre").value.trim();
+        if (!nombre) { avisoLocal("audienciaAviso", "Escribe el nombre.", "error"); return; }
+        const canal = $("audienciaCanal").value;
+        if (!canal) { avisoLocal("audienciaAviso", "Elige el canal.", "error"); return; }
+        const regla = { canal };
+        if ($("audienciaTelefono").checked) regla.con_telefono = true;
+        if ($("audienciaConsentimiento").checked) regla.con_consentimiento = true;
+        await api("/api/v1/mensajeria/audiencias", { metodo: "POST", cuerpo: { nombre, regla } });
+        $("audienciaNombre").value = "";
+        $("audienciaCanal").value = "";
+        $("audienciaTelefono").checked = false;
+        $("audienciaConsentimiento").checked = false;
+        estado.mensajeriaCargada = false;
+        await cargarMensajeria();
+        avisoLocal("audienciaAviso", "Audiencia creada en borrador.", "ok");
+      } catch (error) {
+        avisoLocal("audienciaAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("guardarCampana").addEventListener("click", async () => {
+    await conBoton($("guardarCampana"), "Creando…", async () => {
+      try {
+        const nombre = $("campanaNombre").value.trim();
+        if (!nombre) { avisoLocal("campanaAviso", "Escribe el nombre.", "error"); return; }
+        const canal = $("campanaCanal").value;
+        if (!canal) { avisoLocal("campanaAviso", "Elige el canal.", "error"); return; }
+        const plantillaId = $("campanaPlantilla").value;
+        const audienciaId = $("campanaAudiencia").value;
+        await api("/api/v1/mensajeria/campanas", {
+          metodo: "POST",
+          cuerpo: {
+            canal, nombre,
+            ...(plantillaId ? { plantilla_id: plantillaId } : {}),
+            ...(audienciaId ? { audiencia_id: audienciaId } : {}),
+          },
+        });
+        $("campanaNombre").value = "";
+        $("campanaCanal").value = "";
+        estado.mensajeriaCargada = false;
+        await cargarMensajeria();
+        avisoLocal("campanaAviso", "Campaña creada en borrador.", "ok");
+      } catch (error) {
+        avisoLocal("campanaAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("campanasLista").addEventListener("click", async (e) => {
+    const boton = e.target?.closest?.("button[data-validar-campana]");
+    if (!boton) return;
+    const caja = $("preflightResultado");
+    caja.hidden = false;
+    caja.innerHTML = '<div class="aviso">Validando…</div>';
+    const canal = boton.dataset.canal;
+    const ruta = canal === "meta_ads" ? "/api/v1/mensajeria/meta-ads/preflight" : "/api/v1/mensajeria/whatsapp/preflight";
+    try {
+      const datos = await api(ruta, { metodo: "POST", cuerpo: { campana_id: boton.dataset.validarCampana } });
+      const pf = datos.preflight || {};
+      const ex = pf.excluidos || {};
+      const lineas = [
+        pf.destinatarios != null ? `Destinatarios posibles: <b>${pf.destinatarios}</b>` : "",
+        ex.opt_out != null ? `Excluidos por opt-out: ${ex.opt_out}` : "",
+        ex.sin_consentimiento != null ? `Sin consentimiento: ${ex.sin_consentimiento}` : "",
+        ex.sin_telefono != null ? `Sin teléfono: ${ex.sin_telefono}` : "",
+        pf.estado_canal ? `Estado del canal: ${pf.estado_canal}` : "",
+        pf.plantilla_aprobada != null ? `Plantilla aprobada: ${pf.plantilla_aprobada ? "sí" : "no"}` : "",
+      ].filter(Boolean).join("<br>");
+      caja.innerHTML = `<div class="aviso ok"><b>Validación · ${esc(textoCanal(pf.canal || canal))} · sin envío ni gasto</b><br>${lineas}</div>`;
+      caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (error) {
+      const amable = {
+        audiencia_requerida: "Falta audiencia: crea una audiencia y asóciala a la campaña.",
+        plantilla_no_aprobada: "La plantilla no está aprobada.",
+        canal_incorrecto: "El canal no coincide.",
+        campana_inexistente: "La campaña no existe.",
+        audiencia_inexistente: "La audiencia no existe.",
+      };
+      caja.innerHTML = `<div class="aviso error">${esc(amable[error.message] || `No se pudo validar: ${error.message}`)}</div>`;
+      caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  });
+
   $("embudo").addEventListener("change", (e) => { estado.embudoId = e.target.value; void cargar(); });
   $("cerrados").addEventListener("change", () => { void cargar(); });
   $("salir").addEventListener("click", async () => {

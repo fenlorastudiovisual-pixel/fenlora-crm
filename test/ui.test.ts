@@ -184,6 +184,17 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="resumenCards"');
     expect(html).toContain("function mostrarTabMensajeria(nombre)");
     expect(html).toContain("function fechaCorta(iso)");
+    expect(html).toContain('id="guardarCanal"');
+    expect(html).toContain('id="guardarPlantilla"');
+    expect(html).toContain('id="guardarAudiencia"');
+    expect(html).toContain('id="guardarCampana"');
+    expect(html).toContain('api("/api/v1/mensajeria/canales", { metodo: "POST"');
+    expect(html).toContain('api("/api/v1/mensajeria/plantillas", {');
+    expect(html).toContain('api("/api/v1/mensajeria/audiencias", { metodo: "POST"');
+    expect(html).toContain('api("/api/v1/mensajeria/campanas", {');
+    expect(html).toContain('"/api/v1/mensajeria/whatsapp/preflight"');
+    expect(html).toContain('"/api/v1/mensajeria/meta-ads/preflight"');
+    expect(html).toContain("data-validar-campana");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');
