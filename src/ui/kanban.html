@@ -54,7 +54,7 @@
   }
   header {
     display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
-    padding: 18px 24px; border-bottom: 1px solid var(--line); background: rgba(13, 17, 23, .86);
+    padding: 18px 24px; border-bottom: 1px solid var(--line); background: rgba(13, 17, 23, .97);
     backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5;
   }
   .marca { display: flex; align-items: baseline; gap: 10px; }
@@ -134,8 +134,10 @@
   .msg-form-col { display: grid; gap: 18px; align-content: start; }
   .msg-form {
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px; position: sticky; top: 96px;
+    padding: 16px;
   }
+  .msg-form label.check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .msg-form input[type="checkbox"] { width: auto; flex: none; }
   .msg-form h3 { margin: 0 0 6px; }
   .msg-form .campo-form { max-width: none; }
   .msg-form input, .msg-form select, .msg-form textarea { width: 100%; }

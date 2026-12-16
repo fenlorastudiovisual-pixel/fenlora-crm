@@ -198,6 +198,8 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('class="msg-layout"');
     expect(html).toContain('class="msg-form"');
     expect(html).toContain('class="msg-lista"');
+    expect(html).toContain('.msg-form input[type="checkbox"]');
+    expect(html).not.toContain("position: sticky; top: 96px");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');
