@@ -195,6 +195,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('"/api/v1/mensajeria/whatsapp/preflight"');
     expect(html).toContain('"/api/v1/mensajeria/meta-ads/preflight"');
     expect(html).toContain("data-validar-campana");
+    expect(html).toContain('class="msg-layout"');
+    expect(html).toContain('class="msg-form"');
+    expect(html).toContain('class="msg-lista"');
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');

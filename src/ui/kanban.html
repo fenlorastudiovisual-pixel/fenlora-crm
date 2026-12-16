@@ -130,6 +130,20 @@
     width: 100%; border: 1px dashed var(--line); border-radius: 10px;
     padding: 18px; color: var(--muted); text-align: center;
   }
+  .msg-layout { display: grid; grid-template-columns: minmax(290px, 360px) 1fr; gap: 18px; align-items: start; }
+  .msg-form-col { display: grid; gap: 18px; align-content: start; }
+  .msg-form {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; position: sticky; top: 96px;
+  }
+  .msg-form h3 { margin: 0 0 6px; }
+  .msg-form .campo-form { max-width: none; }
+  .msg-form input, .msg-form select, .msg-form textarea { width: 100%; }
+  .msg-lista h3 { margin: 2px 0 8px; }
+  @media (max-width: 900px) {
+    .msg-layout { grid-template-columns: 1fr; }
+    .msg-form { position: static; }
+  }
   .campo-form { display: block; margin: 10px 0; max-width: 380px; }
   .campo-form > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
   .buscador { margin-bottom: 10px; }
@@ -267,7 +281,7 @@
     <h2>Mensajería</h2>
     <div class="estado-envios">
       <span class="pill warn">Envíos deshabilitados</span>
-      <span>WhatsApp y Meta Ads están en configuración. Esta vista es de solo lectura por ahora.</span>
+      <span>WhatsApp y Meta Ads están en configuración. Los envíos automáticos llegan en la Fase 3.</span>
     </div>
     <div class="tabs" role="tablist" aria-label="Secciones de mensajería">
       <button type="button" class="tab-btn activo" data-tab="resumen" role="tab">Resumen</button>
@@ -280,6 +294,8 @@
       <div id="resumenCards" class="cards-grid"></div>
     </div>
     <div id="tab-canales" class="tab-panel" role="tabpanel" hidden>
+      <div class="msg-layout">
+      <div class="msg-form">
       <h3>Registrar canal</h3>
       <p class="pie">Se guarda una referencia pública y queda <b>inactivo</b>. Aquí nunca van claves ni tokens.</p>
       <label class="campo-form"><span>Canal</span>
@@ -294,9 +310,15 @@
       </label>
       <button type="button" id="guardarCanal" class="primario">Registrar canal</button>
       <div id="canalAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista"><h3>Registrados</h3>
       <div id="canalesLista" class="lista-tarjetas"></div>
+      </div>
+      </div>
     </div>
     <div id="tab-plantillas" class="tab-panel" role="tabpanel" hidden>
+      <div class="msg-layout">
+      <div class="msg-form">
       <h3>Nueva plantilla</h3>
       <p class="pie">Variables permitidas: <b>{{nombre_cliente}}</b> y <b>{{nombre_negocio}}</b>. Nace en borrador; la aprobación real la da Meta.</p>
       <label class="campo-form"><span>Nombre</span>
@@ -317,9 +339,16 @@
       </label>
       <button type="button" id="guardarPlantilla" class="primario">Crear plantilla</button>
       <div id="plantillaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista"><h3>Tus plantillas</h3>
       <div id="plantillasLista" class="lista-tarjetas"></div>
+      </div>
+      </div>
     </div>
     <div id="tab-campanas" class="tab-panel" role="tabpanel" hidden>
+      <div class="msg-layout">
+      <div class="msg-form-col">
+      <div class="msg-form">
       <h3>Nueva audiencia</h3>
       <p class="pie">La audiencia es una regla guardada en borrador; la vista previa se calcula al validar.</p>
       <label class="campo-form"><span>Nombre</span>
@@ -336,6 +365,8 @@
       <label class="check"><input id="audienciaConsentimiento" type="checkbox"> Solo personas con consentimiento</label>
       <p><button type="button" id="guardarAudiencia" class="primario">Crear audiencia</button></p>
       <div id="audienciaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-form">
       <h3>Nueva campaña</h3>
       <label class="campo-form"><span>Nombre</span>
         <input id="campanaNombre" type="text" inputmode="text" aria-label="Nombre de la campaña">
@@ -355,11 +386,17 @@
       </label>
       <button type="button" id="guardarCampana" class="primario">Crear campaña</button>
       <div id="campanaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      </div>
+      <div class="msg-lista"><h3>Tus campañas</h3>
       <div id="preflightResultado" hidden></div>
       <div id="campanasLista" class="lista-tarjetas"></div>
+      </div>
+      </div>
     </div>
     <div id="tab-consentimientos" class="tab-panel" role="tabpanel" hidden>
-      <div id="consentimientosLista" class="lista-tarjetas"></div>
+      <div class="msg-layout">
+      <div class="msg-form">
     <h3>Registrar consentimiento</h3>
     <p class="pie">Si la persona aceptó por tu WhatsApp personal, regístralo aquí. No necesitas la API para guardar el permiso; los envíos automáticos llegan después.</p>
     <label class="campo-form"><span>Persona</span>
@@ -390,6 +427,11 @@
     </label>
     <button type="button" id="guardarConsentimiento" class="primario">Guardar consentimiento</button>
     <div id="consentAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista"><h3>Registrados</h3>
+      <div id="consentimientosLista" class="lista-tarjetas"></div>
+      </div>
+      </div>
     </div>
   </section>
   <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
