@@ -29,6 +29,29 @@
     font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     min-height: 100vh;
   }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 210px; flex: none; position: sticky; top: 0; height: 100vh;
+    border-right: 1px solid var(--line); background: rgba(13, 17, 23, .92);
+    padding: 20px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .sidebar .logo { font-weight: 700; font-size: 17px; padding: 0 8px 14px; }
+  .sidebar .logo small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; margin-top: 2px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; color: var(--muted);
+  }
+  .nav-btn:hover { background: #222b36; color: var(--text); }
+  .nav-btn.activo { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+  .nav-btn .ico { width: 20px; text-align: center; flex: none; }
+  .principal { flex: 1; min-width: 0; }
+  .vista[hidden] { display: none !important; }
+  @media (max-width: 700px) {
+    .sidebar { width: 60px; padding: 16px 8px; }
+    .sidebar .logo { font-size: 13px; padding: 0 2px 12px; }
+    .sidebar .logo small, .nav-btn .txt { display: none; }
+    .nav-btn { justify-content: center; }
+  }
   header {
     display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
     padding: 18px 24px; border-bottom: 1px solid var(--line); background: rgba(13, 17, 23, .86);
@@ -153,10 +176,20 @@
 </style>
 </head>
 <body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Principal">
+    <div class="logo">FENLORA CRM<small>datos de tu tenant</small></div>
+    <button type="button" class="nav-btn activo" data-vista="panel"><span class="ico">▦</span><span class="txt">Panel</span></button>
+    <button type="button" class="nav-btn" data-vista="personas"><span class="ico">◉</span><span class="txt">Personas</span></button>
+    <button type="button" class="nav-btn" data-vista="mensajeria"><span class="ico">✉</span><span class="txt">Mensajería</span></button>
+    <button type="button" class="nav-btn" data-vista="ajustes"><span class="ico">⚙</span><span class="txt">Ajustes</span></button>
+    <button type="button" class="nav-btn" data-vista="admin" id="navAdmin" hidden><span class="ico">★</span><span class="txt">Super Admin</span></button>
+  </aside>
+  <div class="principal">
 <header>
   <div class="marca">
-    <strong>FENLORA CRM</strong>
-    <span>Tablero de ventas · datos de tu tenant</span>
+    <strong>Tablero de ventas</strong>
+    <span>datos de tu tenant</span>
     <span id="usuario" class="usuario"></span>
   </div>
   <div class="controles">
@@ -173,9 +206,11 @@
     Sesión activa: el tablero carga solo al abrirlo. Para cerrarla, pulsa <b>Salir</b>.
     Este tablero muestra únicamente datos reales de tu tenant.
   </div>
-  <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
-  <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
-  <section class="bloque" aria-label="Personas del tenant">
+  <section id="vista-panel" class="vista" aria-label="Panel de ventas">
+    <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
+    <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
+  </section>
+  <section id="vista-personas" class="vista bloque" aria-label="Personas del tenant" hidden>
     <h2>Personas</h2>
     <div class="buscador">
       <input id="buscarPersonas" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar persona">
@@ -183,8 +218,27 @@
     <div id="clientes" class="clientes"></div>
     <p id="personasInfo" class="pie"></p>
   </section>
+  <section id="vista-mensajeria" class="vista bloque" aria-label="Mensajería" hidden>
+    <h2>Mensajería</h2>
+    <p class="pie">WhatsApp y Meta Ads están en configuración. Todavía no hay envíos: <b>envíos deshabilitados</b>.</p>
+    <h3>Canales</h3><div id="canalesLista" class="clientes"></div>
+    <h3>Plantillas</h3><div id="plantillasLista" class="clientes"></div>
+    <h3>Campañas</h3><div id="campanasLista" class="clientes"></div>
+    <h3>Consentimientos</h3><div id="consentimientosLista" class="clientes"></div>
+  </section>
+  <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
+    <h2>Ajustes</h2>
+    <div id="ajustesInfo"></div>
+  </section>
+  <section id="vista-admin" class="vista bloque" aria-label="Super Admin" hidden>
+    <h2>Super Admin</h2>
+    <p class="pie">Tenants de la plataforma, solo lectura. El alta guiada de negocios llega en el siguiente paso.</p>
+    <div id="tenantsLista" class="clientes"></div>
+  </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
 </main>
+  </div>
+</div>
 
 <dialog id="modal">
   <form id="modalForm" method="dialog">
@@ -208,6 +262,9 @@
   const $ = (id) => document.getElementById(id);
   const estado = {
     usuario: "",
+    rol: "",
+    mensajeriaCargada: false,
+    tenantsCargados: false,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -282,6 +339,65 @@
       total: Number(datos?.pagina?.total ?? datos?.contactos?.length ?? 0),
       ok: Boolean(datos),
     };
+  }
+
+  const ROLES_TEXTO = { dueno: "Dueño", admin: "Administrador", vendedor: "Vendedor", agente: "Agente", lector: "Lector" };
+
+  function filasHtml(filas, vacio, pintar) {
+    if (!filas) return `<div class="vacio">No se pudo cargar. Revisa tu sesión.</div>`;
+    if (!filas.length) return `<div class="vacio">${vacio}</div>`;
+    return filas.map(pintar).join("");
+  }
+
+  async function cargarMensajeria() {
+    const [canales, plantillas, campanas, consentimientos] = await Promise.all([
+      api("/api/v1/mensajeria/canales").catch(() => null),
+      api("/api/v1/mensajeria/plantillas?limite=100").catch(() => null),
+      api("/api/v1/mensajeria/campanas").catch(() => null),
+      api("/api/v1/mensajeria/consentimientos?limite=100").catch(() => null),
+    ]);
+    $("canalesLista").innerHTML = filasHtml(canales?.canales, "Sin canales registrados.", (c) =>
+      `<div class="cliente"><b>${esc(c.canal || "Canal")}</b><div class="datos">${esc([c.cuenta_ref, c.estado].filter(Boolean).join(" · "))}</div></div>`);
+    $("plantillasLista").innerHTML = filasHtml(plantillas?.plantillas, "Sin plantillas.", (p) =>
+      `<div class="cliente"><b>${esc(p.nombre || p.canal || "Plantilla")}</b><div class="datos">${esc([p.canal, p.estado].filter(Boolean).join(" · "))}</div></div>`);
+    $("campanasLista").innerHTML = filasHtml(campanas?.campanas, "Sin campañas.", (c) =>
+      `<div class="cliente"><b>${esc(c.nombre || "Campaña")}</b><div class="datos">${esc([c.canal, c.estado].filter(Boolean).join(" · "))}</div></div>`);
+    $("consentimientosLista").innerHTML = filasHtml(consentimientos?.consentimientos, "Sin consentimientos registrados.", (c) =>
+      `<div class="cliente"><b>${esc(c.canal || "Canal")}</b><div class="datos">${esc([c.estado, c.at].filter(Boolean).join(" · "))}</div></div>`);
+    estado.mensajeriaCargada = true;
+  }
+
+  async function cargarTenants() {
+    const datos = await api("/api/v1/tenants").catch(() => null);
+    $("tenantsLista").innerHTML = filasHtml(datos?.tenants, "Sin tenants.", (t) => {
+      const partes = [t.plan, t.estado, t.external_ref].filter(Boolean);
+      const conteos = [
+        t.contactos != null ? `${t.contactos} persona(s)` : "",
+        t.negocios != null ? `${t.negocios} venta(s)` : "",
+      ].filter(Boolean).join(" · ");
+      return `<div class="cliente"><b>${esc(t.nombre || t.external_ref || "Tenant")}</b><div class="datos">${esc([...partes, conteos].filter(Boolean).join(" · "))}</div></div>`;
+    });
+    estado.tenantsCargados = true;
+  }
+
+  function pintarAjustes() {
+    const rol = ROLES_TEXTO[estado.rol] || estado.rol || "—";
+    $("ajustesInfo").innerHTML = `
+      <div class="cliente"><b>${esc(estado.usuario || "Sesión activa")}</b>
+      <div class="datos">Rol: ${esc(rol)} · Sesión web con Cloudflare Access</div></div>`;
+  }
+
+  function mostrarVista(nombre) {
+    for (const vista of ["panel", "personas", "mensajeria", "ajustes", "admin"]) {
+      const seccion = $(`vista-${vista}`);
+      if (seccion) seccion.hidden = vista !== nombre;
+    }
+    document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
+      boton.classList.toggle("activo", boton.dataset.vista === nombre);
+    });
+    if (nombre === "mensajeria" && !estado.mensajeriaCargada) void cargarMensajeria();
+    if (nombre === "admin" && !estado.tenantsCargados) void cargarTenants();
+    if (nombre === "ajustes") pintarAjustes();
   }
 
   function aviso(texto, tipo = "") {
@@ -722,6 +838,9 @@
     if (id && tipo) void accion(tipo, id);
   });
 
+  document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
+    boton.addEventListener("click", () => mostrarVista(boton.dataset.vista));
+  });
   $("cargar").addEventListener("click", () => void cargar());
   $("nuevo").addEventListener("click", () => void crear());
   $("nuevoCliente").addEventListener("click", () => void nuevoCliente());
@@ -749,7 +868,9 @@
     try {
       const sesion = await api("/api/v1/sesion");
       estado.usuario = sesion.nombre || "";
+      estado.rol = sesion.rol || "";
       $("usuario").textContent = estado.usuario;
+      if (estado.rol === "dueno") $("navAdmin").hidden = false;
     } catch {
       return;
     }

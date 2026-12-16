@@ -78,7 +78,7 @@ import {
 } from "./routes/mensajeria-whatsapp";
 import { preflightMetaAds } from "./routes/mensajeria-meta-ads";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
-import { cambiarEstado, provision } from "./routes/tenancy";
+import { cambiarEstado, listarTenants, provision } from "./routes/tenancy";
 import { puede } from "./lib/rbac";
 import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
@@ -97,6 +97,10 @@ export const ROUTES: readonly Route[] = [
   {
     method: "GET", path: "/api/status", scope: "status:read", manejador: "status",
     recurso: "tenants", accion: "read", plataforma: true,
+  },
+  {
+    method: "GET", path: "/api/v1/tenants", scope: "tenants:read", manejador: "tenantsListar",
+    recurso: "tenants", accion: "read",
   },
   {
     method: "POST", path: "/api/v1/provision", scope: "tenant:admin", manejador: "provision",
@@ -450,6 +454,8 @@ async function despachar(
       return sesionActual(env, db, request);
     case "status":
       return status(env, db, token!);
+    case "tenantsListar":
+      return listarTenants(env, db, token!);
     case "provision":
       return provision(env, db, request, trace);
     case "suspend":

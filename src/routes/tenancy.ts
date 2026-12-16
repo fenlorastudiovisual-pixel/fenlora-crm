@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Env } from "../lib/env";
 import { codigoDb, filaPlataforma, type Database } from "../lib/db";
 import { jsonBody, read, readError } from "../lib/http";
+import type { TokenRecord } from "../lib/auth";
 import { esPlan } from "../lib/plans";
 import type { TenantState } from "./contratos";
 
@@ -62,6 +63,25 @@ export async function provision(env: Env, db: Database, request: Request, trace:
     return read(env, { ok: true, tenant: r }, r.idempotente ? 200 : 201);
   } catch (error) {
     return falloDb(env, error);
+  }
+}
+
+// Lista de tenants para la consola Super Admin del navegador. Solo lectura, solo para el dueño
+// del tenant de login de la plataforma (`LOGIN_TENANT_ID`); el RBAC ya exige `dueno`. Reutiliza la
+// misma función de plataforma que sirve a `/api/businesses`: no expone datos operativos, solo
+// metadatos (referencia, nombre, plan, estado y conteos).
+export async function listarTenants(env: Env, db: Database, token: TokenRecord): Promise<Response> {
+  if (!token.tenantId || !env.LOGIN_TENANT_ID || token.tenantId !== env.LOGIN_TENANT_ID) {
+    return readError(env, "tenant_requerido", 403);
+  }
+  try {
+    const fila = await filaPlataforma<{ resultado: unknown[] }>(
+      db,
+      sql`select crm_platform_businesses() as resultado`,
+    );
+    return read(env, { ok: true, tenants: fila?.resultado ?? [] });
+  } catch {
+    return readError(env, "base_inaccesible", 503);
   }
 }
 

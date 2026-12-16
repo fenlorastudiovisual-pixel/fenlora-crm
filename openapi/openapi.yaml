@@ -120,6 +120,21 @@ paths:
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/tenants:
+    get:
+      tags: [tenencia]
+      summary: Listar tenants para la consola Super Admin (solo lectura)
+      description: |
+        Solo el dueño del tenant de login de la plataforma, con scope `tenants:read`. Devuelve
+        metadatos de plataforma (referencia, nombre, plan, estado y conteos), sin datos operativos
+        de otros negocios. La sesión del navegador nunca recibe `tenant:admin`.
+      security:
+        - bearerAuth: ["tenants:read"]
+      responses:
+        "200": { description: Lista de tenants de la plataforma }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/provision:
     post:
       tags: [tenencia]

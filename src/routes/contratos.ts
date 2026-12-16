@@ -9,6 +9,7 @@ export type Manejador =
   | "accesoLogout"
   | "accesoSesion"
   | "provision"
+  | "tenantsListar"
   | "suspend"
   | "resume"
   | "deprovision"

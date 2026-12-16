@@ -166,6 +166,26 @@ describe("interfaz visible del tablero", () => {
     expect(html).not.toMatch(/tasa|cambio|conversion|convertir/i);
   });
 
+  it("tiene shell con menú lateral y vistas reales sin inventar datos", () => {
+    expect(html).toContain('class="shell"');
+    expect(html).toContain('data-vista="panel"');
+    expect(html).toContain('data-vista="personas"');
+    expect(html).toContain('data-vista="mensajeria"');
+    expect(html).toContain('data-vista="ajustes"');
+    expect(html).toContain('data-vista="admin"');
+    expect(html).toContain('id="vista-panel"');
+    expect(html).toContain('id="vista-mensajeria"');
+    expect(html).toContain('id="vista-admin"');
+    expect(html).toContain("envíos deshabilitados");
+    expect(html).toContain('api("/api/v1/mensajeria/canales")');
+    expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
+    expect(html).toContain('api("/api/v1/mensajeria/campanas")');
+    expect(html).toContain('api("/api/v1/mensajeria/consentimientos?limite=100")');
+    expect(html).toContain('api("/api/v1/tenants")');
+    expect(html).toContain('estado.rol === "dueno"');
+    expect(html).toContain("function mostrarVista(nombre)");
+  });
+
   it("cierra la sesión desde el tablero y vuelve a la pantalla de acceso", () => {
     expect(html).toContain('$("salir").addEventListener("click", async () => {');
     expect(html).toContain('await fetch(BASE + "/api/v1/logout"');

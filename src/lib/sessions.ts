@@ -18,6 +18,9 @@ export const SCOPES_SESION = [
   // Fase 1 de mensajería: configuración, consentimiento y vista previa. No hay `mensajeria:send`.
   "mensajeria:read",
   "mensajeria:write",
+  // Super Admin de solo lectura: listar tenants. El RBAC (`tenants:read`) solo lo concede a
+  // `dueno`, y el handler exige además el tenant de login de la plataforma. Nunca `tenant:admin`.
+  "tenants:read",
 ];
 
 const DIAS = 7;
