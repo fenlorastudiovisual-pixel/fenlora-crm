@@ -113,10 +113,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('aviso("Venta creada.", "ok")');
     expect(html).toContain('aviso("Persona creada.", "ok")');
     expect(html).toContain('{ valor: "", etiqueta: "Elige moneda" }');
-    expect(html).toContain('{ valor: "", etiqueta: "Sin persona" }');
-    expect(html).toContain('{ valor: "__nueva__", etiqueta: "Nueva persona…" }');
+    expect(html).toContain("+ Nueva persona…");
     expect(html).toContain('visibleSi: { campo: "persona", valores: ["__nueva__"] }');
     expect(html).toContain('data-depende="${c.visibleSi.campo}"');
+    expect(html).toContain("chip-persona");
+    expect(html).toContain("consulta.length < 2");
     expect(html).not.toContain('valor: "0"');
     expect(html).not.toContain('tipo: "select", valor: "COP"');
     expect(html).not.toContain('tipo: "select", valor: "+57"');
@@ -152,7 +153,6 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('consulta.set("q", limpio)');
     expect(html).toContain('tipo: "persona"');
     expect(html).toContain('data-busca-persona="campo_${c.nombre}"');
-    expect(html).toContain("opcionesPersona(resultado.contactos, elegida)");
     expect(html).toContain('id="campo_${c.nombre}_coincidencias"');
     expect(html).toContain('Sin coincidencias.');
     expect(html).toContain('No se pudo buscar. Revisa la sesión.');

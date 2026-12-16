@@ -70,6 +70,12 @@
   .coincidencias button { padding: 4px 8px; font-size: 12px; }
   .coincidencias button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   .coincidencias .sin { color: var(--muted); font-size: 12px; }
+  .elegida { margin-top: 6px; }
+  .chip-persona {
+    display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--accent);
+    color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px;
+  }
+  .chip-persona button { border: 0; background: none; color: inherit; padding: 0; }
   .resumen { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -258,17 +264,6 @@
     };
   }
 
-  function opcionesPersona(contactos, seleccionado = "") {
-    const opciones = [
-      { valor: "", etiqueta: "Sin persona" },
-      ...contactos.map((c) => ({ valor: c.id, etiqueta: c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre })),
-      { valor: "__nueva__", etiqueta: "Nueva persona…" },
-    ];
-    return opciones
-      .map((o) => `<option value="${esc(o.valor)}"${o.valor === seleccionado ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
-      .join("");
-  }
-
   function aviso(texto, tipo = "") {
     const nodo = $("aviso");
     nodo.textContent = texto;
@@ -436,9 +431,10 @@
         ${c.tipo === "textarea"
           ? `<textarea id="campo_${c.nombre}" rows="3"${c.requerido ? " required" : ""}></textarea>`
           : c.tipo === "persona"
-          ? `<input id="campo_${c.nombre}_buscar" type="search" inputmode="text" placeholder="Buscar persona por nombre o teléfono…" data-busca-persona="campo_${c.nombre}">
-             <select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${opcionesPersona(c.opciones || [], c.valor || "")}</select>
-             <div class="coincidencias" id="campo_${c.nombre}_coincidencias" aria-live="polite"></div>`
+          ? `<input id="campo_${c.nombre}" type="hidden" value="${esc(c.valor || "")}">
+             <input id="campo_${c.nombre}_buscar" type="search" inputmode="text" placeholder="Buscar persona por nombre o teléfono…" autocomplete="off" data-busca-persona="campo_${c.nombre}">
+             <div class="coincidencias" id="campo_${c.nombre}_coincidencias" aria-live="polite"></div>
+             <div class="elegida" id="campo_${c.nombre}_elegida"></div>`
           : c.tipo === "select"
           ? `<select id="campo_${c.nombre}"${c.requerido ? " required" : ""}>${(c.opciones || [])
               .map((o) => `<option value="${esc(o.valor)}"${o.valor === c.valor ? " selected" : ""}>${esc(o.etiqueta)}</option>`)
@@ -458,38 +454,57 @@
     };
     $("modalCampos").querySelectorAll("select").forEach((lista) => lista.addEventListener("change", sincronizar));
     $("modalCampos").querySelectorAll("input[data-busca-persona]").forEach((entrada) => {
-      const lista = $(entrada.dataset.buscaPersona);
+      const oculto = $(entrada.dataset.buscaPersona);
+      const caja = $(`${oculto.id}_coincidencias`);
+      const chip = $(`${oculto.id}_elegida`);
+      const etiquetas = new Map();
       let temporizador = null;
+
+      const pintarElegida = () => {
+        if (!oculto.value) { chip.innerHTML = ""; return; }
+        const nombre = oculto.value === "__nueva__" ? "Nueva persona" : (etiquetas.get(oculto.value) || "Persona elegida");
+        chip.innerHTML = `<span class="chip-persona">${esc(nombre)} <button type="button" aria-label="Quitar persona">✕</button></span>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          oculto.value = "";
+          pintarElegida();
+          sincronizar();
+        });
+      };
+
+      const elegir = (valor) => {
+        oculto.value = valor;
+        entrada.value = "";
+        caja.innerHTML = "";
+        pintarElegida();
+        sincronizar();
+      };
+
       entrada.addEventListener("input", () => {
         clearTimeout(temporizador);
+        const consulta = entrada.value.trim();
+        if (consulta.length < 2) { caja.innerHTML = ""; return; }
         temporizador = setTimeout(async () => {
-          const elegida = lista.value;
-          const resultado = await buscarPersonas(entrada.value);
-          lista.innerHTML = opcionesPersona(resultado.contactos, elegida);
-          sincronizar();
-          const caja = $(`${lista.id}_coincidencias`);
-          if (!caja) return;
+          const resultado = await buscarPersonas(consulta);
           if (!resultado.ok) {
             caja.innerHTML = '<span class="sin">No se pudo buscar. Revisa la sesión.</span>';
             return;
           }
-          if (!resultado.contactos.length) {
-            caja.innerHTML = '<span class="sin">Sin coincidencias.</span>';
-            return;
-          }
-          caja.innerHTML = resultado.contactos.map((c) => {
+          etiquetas.clear();
+          const botones = resultado.contactos.map((c) => {
             const etiqueta = c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre;
-            return `<button type="button" data-id="${esc(c.id)}" aria-pressed="${c.id === lista.value}">${esc(etiqueta)}</button>`;
-          }).join("");
-          caja.querySelectorAll("button[data-id]").forEach((boton) => {
-            boton.addEventListener("click", () => {
-              lista.value = boton.dataset.id;
-              caja.querySelectorAll("button[data-id]").forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
-              sincronizar();
-            });
+            etiquetas.set(c.id, etiqueta);
+            return `<button type="button" data-id="${esc(c.id)}">${esc(etiqueta)}</button>`;
           });
+          botones.push('<button type="button" data-nueva="1">+ Nueva persona…</button>');
+          caja.innerHTML = (resultado.contactos.length ? "" : '<span class="sin">Sin coincidencias.</span>') + botones.join("");
+          caja.querySelectorAll("button[data-id]").forEach((boton) => {
+            boton.addEventListener("click", () => elegir(boton.dataset.id));
+          });
+          caja.querySelector("button[data-nueva]").addEventListener("click", () => elegir("__nueva__"));
         }, 300);
       });
+
+      pintarElegida();
     });
     $("modalAceptar").textContent = aceptar;
     const dlg = $("modal");
@@ -571,8 +586,7 @@
     const datos = await modal({
       titulo: "Nueva venta",
       campos: [
-        { nombre: "persona", etiqueta: "Persona (opcional)", tipo: "persona", valor: "",
-          opciones: estado.contactos },
+        { nombre: "persona", etiqueta: "Persona (opcional)", tipo: "persona", valor: "" },
         { nombre: "nombre_nuevo", etiqueta: "Nombre de la persona nueva", tipo: "text", inputmode: "text",
           visibleSi: { campo: "persona", valores: ["__nueva__"] } },
         { nombre: "telefono_nuevo", etiqueta: "Teléfono con indicativo (ej. +57 300 000 0000)",
