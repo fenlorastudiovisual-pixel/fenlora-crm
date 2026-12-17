@@ -30,6 +30,8 @@ describe("interfaz visible del tablero", () => {
     expect(acceso).toContain('id="password"');
     expect(acceso).toContain('fetch("/api/v1/login"');
     expect(acceso).not.toMatch(/token|clave de acceso/i);
+    expect(acceso).toContain('id="negocios"');
+    expect(acceso).toContain("negocio_requerido");
   });
 
   it("permite ver y ocultar la contraseña con un ojito accesible", () => {

@@ -1,7 +1,7 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { sesiones } from "../db/schema";
 import { cookieValor, SESSION_COOKIE, tokenHash, type TokenRecord } from "./auth";
-import type { Database } from "./db";
+import { codigoDb, filaPlataforma, type Database } from "./db";
 import type { Env } from "./env";
 import { conTenant } from "./tenancy";
 
@@ -42,11 +42,31 @@ export function sessionToken(): string {
   return `ses_${btoa(binario).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
 }
 
+type SesionPlataforma = { id: string; tenant_id: string; user_id: string; expires_at: string };
+
 export async function sesionDesdeRequest(request: Request, env: Env, db: Database): Promise<Sesion | null> {
   const raw = cookieValor(request, SESSION_COOKIE);
-  if (!raw || !env.LOGIN_TENANT_ID) return null;
+  if (!raw) return null;
   const hash = await tokenHash(env, raw);
-  return findActiveSession(db, env.LOGIN_TENANT_ID, hash);
+  try {
+    // Login multi-tenant (migración 0011): la sesión se resuelve por su huella en cualquier
+    // tenant. Si la función aún no existe (42883), se cae a la búsqueda fijada a LOGIN_TENANT_ID.
+    const fila = await filaPlataforma<{ resultado: SesionPlataforma | null }>(
+      db,
+      sql`select crm_sesion_por_hash(${hash}::text) as resultado`,
+    );
+    const resultado = fila?.resultado;
+    if (!resultado) return null;
+    return {
+      id: String(resultado.id),
+      tenantId: String(resultado.tenant_id),
+      userId: String(resultado.user_id),
+      expiresAt: new Date(resultado.expires_at),
+    };
+  } catch (error) {
+    if (codigoDb(error) !== "42883" || !env.LOGIN_TENANT_ID) throw error;
+    return findActiveSession(db, env.LOGIN_TENANT_ID, hash);
+  }
 }
 
 export async function findActiveSession(db: Database, tenantId: string, hash: string): Promise<Sesion | null> {

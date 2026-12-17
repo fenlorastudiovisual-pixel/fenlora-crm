@@ -35,6 +35,10 @@
   button:disabled { opacity: .6; cursor: wait; }
   .aviso { margin-top: 14px; min-height: 20px; font-size: 13px; color: #9fb0c3; }
   .aviso.error { color: #ff9c9c; }
+  .negocios { margin-top: 12px; display: grid; gap: 8px; }
+  .negocios[hidden] { display: none; }
+  .negocios button { margin-top: 0; text-align: left; background: #10161e; border: 1px solid #354357; }
+  .negocios button.elegido { border-color: #4d9fff; background: #16222e; }
   .pie { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2b3745;
          color: #8293a7; font-size: 12px; }
 </style>
@@ -65,6 +69,7 @@
     </div>
     <button id="boton" type="submit">Entrar al tablero</button>
   </form>
+  <div id="negocios" class="negocios" hidden></div>
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
   <div class="pie">Solo datos reales de tu negocio. Al salir, la sesión queda cerrada en este navegador.</div>
 </main>
@@ -104,6 +109,8 @@
     password.focus();
   });
 
+  let tenantElegido = "";
+
   $("entrar").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     $("boton").disabled = true;
@@ -112,11 +119,36 @@
       const respuesta = await fetch("/api/v1/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }),
+        body: JSON.stringify({
+          email: $("email").value.trim(),
+          password: $("password").value,
+          ...(tenantElegido ? { tenant_id: tenantElegido } : {}),
+        }),
       });
       let datos = null;
       try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
       if (!respuesta.ok) {
+        if (datos?.error === "negocio_requerido" && Array.isArray(datos.negocios) && datos.negocios.length) {
+          const lista = $("negocios");
+          lista.hidden = false;
+          lista.replaceChildren();
+          for (const negocio of datos.negocios) {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.textContent = negocio.nombre || "Negocio";
+            boton.addEventListener("click", () => {
+              tenantElegido = negocio.tenant_id;
+              lista.querySelectorAll("button").forEach((b) => b.classList.toggle("elegido", b === boton));
+              aviso(`Negocio elegido: ${boton.textContent}. Pulsa Entrar de nuevo.`);
+            });
+            lista.appendChild(boton);
+          }
+          aviso("Este correo existe en más de un negocio. Elige el tuyo y pulsa Entrar de nuevo.", "error");
+          return;
+        }
+        tenantElegido = "";
+        $("negocios").hidden = true;
+        $("negocios").replaceChildren();
         $("password").value = ""; ocultarContra();
         aviso(mensajes[datos?.error] || "No se pudo entrar. Inténtalo de nuevo.", "error");
         return;

@@ -1,7 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { users } from "../db/schema";
 import { cookieValor, SESSION_COOKIE, tokenHash } from "../lib/auth";
-import type { Database } from "../lib/db";
+import { codigoDb, filaPlataforma, type Database } from "../lib/db";
 import type { Env } from "../lib/env";
 import { jsonBody, read, readError } from "../lib/http";
 import { verificarPassword } from "../lib/passwords";
@@ -22,6 +22,22 @@ function texto(valor: unknown, max: number): string | null {
   return limpio.length > 0 && limpio.length <= max ? limpio : null;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+type Candidato = {
+  tenant_id: string;
+  tenant_nombre: string;
+  tenant_estado: string;
+  user_id: string;
+  nombre: string;
+  rol: string;
+  password_hash: string | null;
+};
+
+// Login multi-tenant (migración 0011): se buscan los usuarios activos con ese correo en todos
+// los tenants, se verifica la contraseña contra cada uno y, si coincide en más de uno, se pide
+// elegir negocio (409 con la lista, sin crear sesión). Si la función SQL aún no existe (42883),
+// se cae al login fijo histórico de LOGIN_TENANT_ID para no romper el acceso actual.
 export async function login(env: Env, db: Database, request: Request): Promise<Response> {
   const cuerpo = await jsonBody(request);
   if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
@@ -30,6 +46,61 @@ export async function login(env: Env, db: Database, request: Request): Promise<R
   const password = typeof cuerpo.valor.password === "string" ? cuerpo.valor.password : "";
   if (!email || !password || password.length > 200) return readError(env, "credenciales_invalidas", 401);
 
+  const tenantSolicitadoRaw = cuerpo.valor.tenant_id;
+  const tenantSolicitado =
+    typeof tenantSolicitadoRaw === "string" && UUID_RE.test(tenantSolicitadoRaw) ? tenantSolicitadoRaw : null;
+
+  let candidatos: Candidato[];
+  try {
+    const fila = await filaPlataforma<{ resultado: Candidato[] }>(
+      db,
+      sql`select crm_login_candidatos(${email}::text) as resultado`,
+    );
+    candidatos = fila?.resultado ?? [];
+  } catch (error) {
+    if (codigoDb(error) === "42883") return loginFijo(env, db, request, email, password);
+    return readError(env, "base_inaccesible", 503);
+  }
+
+  const coincidencias: Candidato[] = [];
+  for (const candidato of candidatos) {
+    if (esRol(candidato.rol) && (await verificarPassword(password, candidato.password_hash))) {
+      coincidencias.push(candidato);
+    }
+  }
+  if (coincidencias.length === 0) return readError(env, "credenciales_invalidas", 401);
+
+  let elegido = coincidencias[0]!;
+  if (tenantSolicitado) {
+    const filtrado = coincidencias.find((c) => c.tenant_id === tenantSolicitado);
+    if (!filtrado) return readError(env, "credenciales_invalidas", 401);
+    elegido = filtrado;
+  } else if (coincidencias.length > 1) {
+    return read(
+      env,
+      {
+        ok: false,
+        error: "negocio_requerido",
+        negocios: coincidencias.map((c) => ({ tenant_id: c.tenant_id, nombre: c.tenant_nombre })),
+      },
+      409,
+    );
+  }
+
+  if (elegido.tenant_estado !== "activo") return readError(env, "negocio_suspendido", 403);
+
+  const raw = sessionToken();
+  const hash = await tokenHash(env, raw);
+  try {
+    await crearSesion(db, elegido.tenant_id, elegido.user_id, hash);
+  } catch {
+    return readError(env, "base_inaccesible", 503);
+  }
+  const respuesta = read(env, { ok: true, nombre: elegido.nombre, rol: elegido.rol }, 200);
+  return ponerCookieSesion(respuesta, request, raw);
+}
+
+async function loginFijo(env: Env, db: Database, request: Request, email: string, password: string): Promise<Response> {
   const tenantId = env.LOGIN_TENANT_ID ?? null;
   if (!tenantId) return readError(env, "acceso_no_configurado", 503);
 
@@ -76,10 +147,12 @@ export async function login(env: Env, db: Database, request: Request): Promise<R
 
 export async function logout(env: Env, db: Database, request: Request): Promise<Response> {
   const raw = cookieValor(request, SESSION_COOKIE);
-  const tenantId = env.LOGIN_TENANT_ID ?? null;
-  if (raw && tenantId) {
-    const hash = await tokenHash(env, raw);
-    await revocarSesion(db, tenantId, hash).catch(() => undefined);
+  if (raw) {
+    const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
+    if (sesion) {
+      const hash = await tokenHash(env, raw);
+      await revocarSesion(db, sesion.tenantId, hash).catch(() => undefined);
+    }
   }
   return quitarCookieSesion(read(env, { ok: true }), request);
 }
