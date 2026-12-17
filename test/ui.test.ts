@@ -222,6 +222,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="fichaPersona"');
     expect(html).toContain('id="fichaHistorial"');
     expect(html).toContain("api(`/api/v1/contactos/${encodeURIComponent(id)}`)");
+    expect(html).toContain('id="fichaVenta"');
+    expect(html).toContain('data-accion="ver"');
+    expect(html).toContain("api(`/api/v1/negocios/${encodeURIComponent(id)}`)");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');

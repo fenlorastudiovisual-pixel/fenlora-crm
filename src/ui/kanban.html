@@ -299,6 +299,20 @@
   <section id="vista-panel" class="vista" aria-label="Panel de ventas">
     <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
     <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
+    <div id="fichaVenta" class="bloque" hidden>
+      <div class="msg-layout">
+        <div class="msg-form">
+          <div id="ventaDatos"></div>
+          <p><button type="button" id="cerrarFichaVenta" class="pequeno">Cerrar ficha</button></p>
+        </div>
+        <div class="msg-lista">
+          <h3>Actividades de la venta</h3>
+          <div id="ventaActividades" class="lista-tarjetas"></div>
+          <h3>Movimientos</h3>
+          <div id="ventaMovimientos" class="lista-tarjetas"></div>
+        </div>
+      </div>
+    </div>
     <section class="bloque" aria-label="Pasos del proceso">
       <div class="msg-layout">
         <div class="msg-form">
@@ -1032,6 +1046,61 @@
     }
   }
 
+  async function abrirFichaVenta(id) {
+    estado.fichaVentaId = id;
+    const caja = $("fichaVenta");
+    caja.hidden = false;
+    $("ventaDatos").innerHTML = '<div class="vacio2">Cargando ficha…</div>';
+    $("ventaActividades").innerHTML = "";
+    $("ventaMovimientos").innerHTML = "";
+    try {
+      const [datos, acts] = await Promise.all([
+        api(`/api/v1/negocios/${encodeURIComponent(id)}`),
+        api(`/api/v1/actividades?negocio_id=${encodeURIComponent(id)}`).catch(() => null),
+      ]);
+      const n = datos.negocio || {};
+      const valorCents = n.valor_cents ?? n.valorCents ?? 0;
+      const moneda = n.moneda || "";
+      const etapaActual = estado.etapas.find((e) => e.id === (n.etapa_id ?? n.etapaId))?.nombre || n.etapa || "—";
+      const persona = estado.contactos.find((c) => String(c.id) === String(n.contacto_id ?? n.contactoId ?? ""));
+      const filaDato = (etiqueta, valor) =>
+        `<div class="ficha-row"><span>${esc(etiqueta)}</span><b>${esc(valor || "—")}</b></div>`;
+      const estadoVal = n.ganado ? "ganada" : n.perdido ? "perdida" : "abierta";
+      const estadoTxt = n.ganado ? "Ganada" : n.perdido ? "Perdida" : "Abierta";
+      $("ventaDatos").innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <b style="font-size:16px">${esc(n.titulo || "Venta")}</b>${pillEstado(estadoVal, estadoTxt)}
+        </div>
+        ${filaDato("Valor", dinero(valorCents, moneda))}
+        ${filaDato("Paso actual", etapaActual)}
+        ${filaDato("Probabilidad", n.probabilidad != null ? `${n.probabilidad}%` : "—")}
+        ${filaDato("Persona", persona ? `${persona.nombre}${persona.telefono ? ` · ${persona.telefono}` : ""}` : (n.contacto_id || n.contactoId) ? "Con persona asignada" : "Sin persona")}
+        ${(n.motivo_perdida || n.motivoPerdida) ? filaDato("Motivo de pérdida", n.motivo_perdida || n.motivoPerdida) : ""}
+        ${filaDato("Creada", fechaCorta(n.created_at || n.createdAt))}`;
+
+      const actividades = acts?.actividades || [];
+      $("ventaActividades").innerHTML = actividades.length
+        ? actividades.map((a) => {
+            const pseudo = (a.done_at || a.doneAt) ? "completada" : a.vencida ? "vencida" : "pendiente";
+            const btn = (a.done_at || a.doneAt)
+              ? ""
+              : ` <button type="button" class="pequeno" data-completar-actividad="${esc(a.id)}">Completar</button>`;
+            return filaItem(a.descripcion || a.tipo || "Actividad", [horaCorta(a.due_at || a.dueAt), a.tipo].filter(Boolean).join(" · "), pseudo, "◷", btn);
+          }).join("")
+        : '<div class="vacio2">Todavía no hay actividades de esta venta.</div>';
+
+      const movs = datos.movimientos || [];
+      $("ventaMovimientos").innerHTML = movs.length
+        ? movs.map((m) => `
+          <div class="fila-item"><span class="avatar">◷</span><span class="datos2"><b>${esc(m.desde_etapa || m.desdeEtapa || "Inicio")} → ${esc(m.hasta_etapa || m.hastaEtapa || "—")}</b><small>${esc([fechaCorta(m.at), m.actor].filter(Boolean).join(" · "))}</small></span></div>`).join("")
+        : '<div class="vacio2">Todavía no hay movimientos.</div>';
+      caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (error) {
+      caja.hidden = true;
+      aviso(`No se pudo abrir la ficha: ${error.message}`, "error");
+    }
+  }
+
   function aviso(texto, tipo = "") {
     const nodo = $("aviso");
     nodo.textContent = texto;
@@ -1201,6 +1270,7 @@
         <span class="etiqueta">${n.probabilidad}% según etapa</span>
       </div>
       <div class="acciones">
+        <button class="pequeno" data-accion="ver" data-id="${esc(n.id)}">Ver ficha</button>
         ${n.ganado || n.perdido
           ? `<button class="pequeno" data-accion="reabrir" data-id="${esc(n.id)}">Reabrir</button>`
           : `<select class="pequeno" data-mover="${esc(n.id)}" aria-label="Mover a etapa"><option value="">Mover a…</option>${opciones}</select>
@@ -1490,7 +1560,26 @@
   $("tablero").addEventListener("click", (e) => {
     const id = e.target?.dataset?.id;
     const tipo = e.target?.dataset?.accion;
-    if (id && tipo) void accion(tipo, id);
+    if (!id || !tipo) return;
+    if (tipo === "ver") void abrirFichaVenta(id);
+    else void accion(tipo, id);
+  });
+
+  $("cerrarFichaVenta").addEventListener("click", () => {
+    estado.fichaVentaId = null;
+    $("fichaVenta").hidden = true;
+  });
+
+  $("ventaActividades").addEventListener("click", async (e) => {
+    const boton = e.target?.closest?.("button[data-completar-actividad]");
+    if (!boton) return;
+    try {
+      await api(`/api/v1/actividades/${encodeURIComponent(boton.dataset.completarActividad)}/completar`, { metodo: "POST" });
+      await abrirFichaVenta(estado.fichaVentaId);
+      aviso("Actividad completada.", "ok");
+    } catch (error) {
+      aviso(`No se pudo completar: ${error.message}`, "error");
+    }
   });
 
   document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
