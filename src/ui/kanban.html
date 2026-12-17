@@ -258,6 +258,20 @@
   dialog label { display: grid; gap: 6px; color: var(--muted); }
   dialog .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
   .pie { color: var(--muted); font-size: 12px; margin-top: 22px; }
+  #toasts {
+    position: fixed; right: 18px; bottom: 18px; z-index: 200;
+    display: flex; flex-direction: column; gap: 8px; max-width: min(360px, 90vw);
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warn);
+    border-radius: 10px; padding: 11px 14px; font-size: 13px; box-shadow: var(--shadow);
+    animation: toast-in .18s ease-out;
+  }
+  .toast.ok { border-left-color: var(--good); }
+  .toast.error { border-left-color: var(--bad); color: #ffb4ae; }
+  .toast.saliendo { opacity: 0; transition: opacity .25s ease; }
+  @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } }
   @media (max-width: 700px) {
     header, main { padding-left: 14px; padding-right: 14px; }
     .columna { flex-basis: 82vw; }
@@ -628,6 +642,8 @@
   </div>
 </div>
 
+<div id="toasts" aria-live="polite"></div>
+
 <dialog id="modal">
   <form id="modalForm" method="dialog">
     <h3 id="modalTitulo"></h3>
@@ -828,13 +844,28 @@
     </div>`;
   }
 
+  // Notificación flotante abajo a la derecha: visible sin scroll y se quita sola (~2,5 s).
+  function toast(texto, tipo = "") {
+    const caja = $("toasts");
+    if (!caja) return;
+    while (caja.children.length >= 4) caja.firstChild.remove();
+    const nodo = document.createElement("div");
+    nodo.className = `toast ${tipo}`.trim();
+    nodo.textContent = texto;
+    caja.appendChild(nodo);
+    setTimeout(() => {
+      nodo.classList.add("saliendo");
+      setTimeout(() => nodo.remove(), 260);
+    }, 2500);
+  }
+
   function avisoLocal(id, texto, tipo = "") {
     const nodo = $(id);
     if (!nodo) return;
     nodo.textContent = texto;
     nodo.className = `aviso ${tipo}`.trim();
     nodo.hidden = false;
-    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (tipo) toast(texto, tipo);
   }
 
   async function conBoton(boton, textoGuardando, accion) {
@@ -1105,7 +1136,7 @@
     const nodo = $("aviso");
     nodo.textContent = texto;
     nodo.className = `aviso ${tipo}`.trim();
-    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (tipo) toast(texto, tipo);
   }
 
   function consentAviso(texto, tipo = "") {
@@ -1113,7 +1144,7 @@
     nodo.textContent = texto;
     nodo.className = `aviso ${tipo}`.trim();
     nodo.hidden = false;
-    nodo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (tipo) toast(texto, tipo);
   }
 
   async function api(ruta, opciones = {}) {
