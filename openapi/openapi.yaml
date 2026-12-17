@@ -108,6 +108,43 @@ paths:
               schema: { $ref: "#/components/schemas/SesionResponse" }
         "401": { description: sesion_invalida }
         "503": { description: base_inaccesible }
+  /api/v1/primer-acceso:
+    get:
+      tags: [acceso]
+      summary: Saber si el correo verificado por Access tiene acceso pendiente
+      description: |
+        La puerta es el JWT de Cloudflare Access (`cf-access-jwt-assertion`), verificado en el
+        Worker con RS256. Devuelve los negocios donde ese correo tiene un usuario activo sin
+        contraseña. Sin CF_ACCESS_TEAM_DOMAIN y CF_ACCESS_AUD responde 503.
+      responses:
+        "200": { description: "Correo verificado; negocios pendientes (puede ser lista vacía)" }
+        "401": { description: access_invalido }
+        "503": { description: acceso_no_configurado o base_inaccesible }
+    post:
+      tags: [acceso]
+      summary: Crear la contraseña inicial en el primer acceso
+      description: |
+        Solo para un usuario sin contraseña, identificado por el correo del JWT de Access.
+        Si el correo tiene acceso pendiente en varios negocios y no se envía tenant_id,
+        responde 409 con la lista para elegir. Nunca cambia una contraseña ya existente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, minLength: 8, maxLength: 200 }
+                tenant_id: { type: string, format: uuid, nullable: true }
+      responses:
+        "200": { description: Contraseña inicial creada }
+        "400": { description: parametros_invalidos }
+        "401": { description: access_invalido }
+        "403": { description: negocio_suspendido }
+        "404": { description: sin_acceso_pendiente }
+        "409": { description: negocio_requerido con la lista de negocios }
+        "503": { description: acceso_no_configurado o base_inaccesible }
   /api/status:
     get:
       tags: [salud]
@@ -150,12 +187,19 @@ paths:
           application/json:
             schema:
               type: object
-              required: [nombre, email, password, plan]
+              required: [nombre, email, plan]
               properties:
                 nombre: { type: string, maxLength: 200 }
                 email: { type: string, format: email, maxLength: 160 }
                 nombre_dueno: { type: string, maxLength: 160 }
-                password: { type: string, minLength: 8, maxLength: 200 }
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 200
+                  description: Obligatoria salvo que cliente_crea_password sea true.
+                cliente_crea_password:
+                  type: boolean
+                  description: Si es true, el dueño crea su contraseña en /primer-acceso vía Cloudflare Access; el admin no la conoce.
                 plan: { type: string, enum: [inicio, pro, equipo] }
                 niche_id: { type: string, maxLength: 80, nullable: true }
       responses:

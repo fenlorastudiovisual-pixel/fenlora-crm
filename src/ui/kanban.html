@@ -611,6 +611,7 @@
           <input id="altaPassword" type="password" autocomplete="new-password" aria-label="Contraseña inicial">
         </label>
         <label class="check"><input id="altaVerClave" type="checkbox"> Mostrar contraseña</label>
+        <label class="check"><input id="altaClienteCrea" type="checkbox"> El cliente creará su contraseña en su primer acceso</label>
         <label class="campo-form"><span>Plan</span>
           <select id="altaPlan">
             <option value="">Elige plan</option>
@@ -1686,6 +1687,15 @@
     $("altaPassword").type = e.target.checked ? "text" : "password";
   });
 
+  $("altaClienteCrea").addEventListener("change", (e) => {
+    $("altaPassword").disabled = e.target.checked;
+    if (e.target.checked) {
+      $("altaPassword").value = "";
+      $("altaVerClave").checked = false;
+      $("altaPassword").type = "password";
+    }
+  });
+
   $("guardarTenant").addEventListener("click", async () => {
     await conBoton($("guardarTenant"), "Creando…", async () => {
       try {
@@ -1693,8 +1703,9 @@
         if (!nombre) { avisoLocal("tenantAviso", "Escribe el nombre del negocio.", "error"); return; }
         const email = $("altaEmail").value.trim();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { avisoLocal("tenantAviso", "Escribe un correo válido del dueño.", "error"); return; }
+        const clienteCrea = $("altaClienteCrea").checked;
         const password = $("altaPassword").value;
-        if (password.length < 8) { avisoLocal("tenantAviso", "La contraseña inicial debe tener al menos 8 caracteres.", "error"); return; }
+        if (!clienteCrea && password.length < 8) { avisoLocal("tenantAviso", "La contraseña inicial debe tener al menos 8 caracteres.", "error"); return; }
         const plan = $("altaPlan").value;
         if (!plan) { avisoLocal("tenantAviso", "Elige el plan.", "error"); return; }
         const nombreDueno = $("altaNombreDueno").value.trim();
@@ -1704,7 +1715,7 @@
           cuerpo: {
             nombre,
             email,
-            password,
+            ...(clienteCrea ? { cliente_crea_password: true } : { password }),
             plan,
             ...(nombreDueno ? { nombre_dueno: nombreDueno } : {}),
             ...(nicho ? { niche_id: nicho } : {}),
@@ -1714,13 +1725,21 @@
         $("altaEmail").value = "";
         $("altaNombreDueno").value = "";
         $("altaPassword").value = "";
+        $("altaPassword").disabled = false;
         $("altaVerClave").checked = false;
         $("altaPassword").type = "password";
+        $("altaClienteCrea").checked = false;
         $("altaPlan").value = "";
         $("altaNicho").value = "";
         estado.tenantsCargados = false;
         await cargarTenants();
-        avisoLocal("tenantAviso", "Negocio creado. Falta permitir el correo del dueño en Cloudflare Access para que pueda entrar.", "ok");
+        avisoLocal(
+          "tenantAviso",
+          clienteCrea
+            ? "Negocio creado. Permite el correo del dueño en Cloudflare Access y él creará su contraseña en /primer-acceso."
+            : "Negocio creado. Falta permitir el correo del dueño en Cloudflare Access para que pueda entrar.",
+          "ok",
+        );
       } catch (error) {
         avisoLocal("tenantAviso", `No se pudo crear: ${error.message}`, "error");
       }

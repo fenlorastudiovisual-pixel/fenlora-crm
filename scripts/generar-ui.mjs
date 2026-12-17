@@ -17,3 +17,4 @@ function generar(origen, destino, nombre) {
 
 generar("src/ui/kanban.html", "src/ui/pagina.generada.ts", "paginaKanban");
 generar("src/ui/acceso.html", "src/ui/acceso.generada.ts", "paginaAcceso");
+generar("src/ui/primer-acceso.html", "src/ui/primer-acceso.generada.ts", "paginaPrimerAcceso");

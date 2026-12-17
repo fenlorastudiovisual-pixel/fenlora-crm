@@ -116,9 +116,14 @@ export async function crearTenant(
   const nicho = valor.niche_id === undefined || valor.niche_id === null
     ? null
     : texto(valor.niche_id, 80);
+  // `cliente_crea_password`: el admin no conoce la contraseña; el dueño la crea en su primer
+  // acceso por Cloudflare Access. Sin esa opción, se mantiene la contraseña inicial escrita aquí
+  // (útil para pruebas donde admin y cliente son la misma persona).
+  const clienteCrea = valor.cliente_crea_password === true;
   if (
     !nombre || !email || !CORREO_OK.test(email) || !nombreDueno
-    || password.length < 8 || password.length > 200
+    || (!clienteCrea && (password.length < 8 || password.length > 200))
+    || password.length > 200
     || !esPlan(plan) || nicho === undefined
   ) {
     return readError(env, "parametros_invalidos", 400);
@@ -144,7 +149,7 @@ export async function crearTenant(
     const tenant = fila?.resultado;
     if (!tenant) return readError(env, "provision_sin_resultado", 503);
 
-    const passwordHash = await huellaPassword(password);
+    const passwordHash = clienteCrea ? null : await huellaPassword(password);
     const [usuarioFilas, embudoFilas] = await conTenantVarias<Array<{ id: string }>>(db, tenant.id, [
       db
         .insert(users)
@@ -175,7 +180,12 @@ export async function crearTenant(
           plan: tenant.plan,
           estado: tenant.estado,
         },
-        usuario: { id: usuarioFilas?.[0]?.id ?? null, email, rol: "dueno" },
+        usuario: {
+          id: usuarioFilas?.[0]?.id ?? null,
+          email,
+          rol: "dueno",
+          password_inicial: clienteCrea ? "cliente" : "admin",
+        },
         embudo_id: embudoFilas?.[0]?.id ?? null,
       },
       201,

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>FENLORA CRM · Primer acceso</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: #0f141b; color: #e8edf4; }
+  .tarjeta { width: min(440px, 100%); background: #182029; border: 1px solid #2b3745;
+             border-radius: 18px; padding: 28px; box-shadow: 0 18px 50px #0006; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  .bajada { margin: 0 0 18px; color: #9fb0c3; font-size: 14px; }
+  label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 13px; }
+  input, select { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #354357;
+                  background: #10161e; color: inherit; font: inherit; }
+  input:focus, select:focus { outline: 2px solid #4d9fff; border-color: transparent; }
+  button { width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 10px;
+           background: #2f7de1; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .aviso { margin-top: 14px; min-height: 20px; font-size: 13px; color: #9fb0c3; }
+  .aviso.error { color: #ff9c9c; }
+  .aviso.ok { color: #8ee6a1; }
+  .pie { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2b3745;
+         color: #8293a7; font-size: 12px; }
+  .pie a { color: #7db8ff; }
+  .correo { color: #e8edf4; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="tarjeta">
+  <h1>Primer acceso</h1>
+  <p class="bajada">Crea tu contraseña. Tu correo ya fue confirmado por Cloudflare Access: <span id="correo" class="correo">…</span></p>
+  <form id="crear" hidden>
+    <label for="negocio">Negocio</label>
+    <select id="negocio"></select>
+    <label for="password">Contraseña nueva (mínimo 8 caracteres)</label>
+    <input id="password" type="password" autocomplete="new-password" required>
+    <label for="repetir">Repite la contraseña</label>
+    <input id="repetir" type="password" autocomplete="new-password" required>
+    <button id="boton" type="submit">Crear mi contraseña</button>
+  </form>
+  <div id="aviso" class="aviso" role="status" aria-live="polite">Comprobando tu acceso…</div>
+  <div class="pie"><a href="/app">Ir al ingreso normal</a></div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const aviso = (texto, tipo = "") => {
+    $("aviso").textContent = texto;
+    $("aviso").className = `aviso ${tipo}`.trim();
+  };
+
+  async function cargar() {
+    try {
+      const respuesta = await fetch("/api/v1/primer-acceso", { credentials: "same-origin" });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        aviso(datos?.error === "acceso_no_configurado"
+          ? "El primer acceso aún no está configurado. Entra con tu correo y contraseña en el ingreso normal."
+          : "No se pudo validar tu correo con Cloudflare Access. Abre esta página desde el enlace del correo correcto.", "error");
+        return;
+      }
+      $("correo").textContent = datos.email || "";
+      const negocios = datos.negocios || [];
+      if (!negocios.length) {
+        aviso("No hay un acceso pendiente para este correo: tu contraseña ya existe. Puedes entrar normalmente.", "ok");
+        return;
+      }
+      $("negocio").innerHTML = negocios
+        .map((n) => `<option value="${n.tenant_id}">${n.nombre}${n.estado !== "activo" ? " (suspendido)" : ""}</option>`)
+        .join("");
+      $("crear").hidden = false;
+      aviso("");
+    } catch {
+      aviso("No se pudo conectar con el servidor. Inténtalo de nuevo.", "error");
+    }
+  }
+
+  $("crear").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const password = $("password").value;
+    if (password.length < 8) { aviso("La contraseña debe tener al menos 8 caracteres.", "error"); return; }
+    if (password !== $("repetir").value) { aviso("Las contraseñas no coinciden.", "error"); return; }
+    $("boton").disabled = true;
+    aviso("Guardando…");
+    try {
+      const respuesta = await fetch("/api/v1/primer-acceso", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password, tenant_id: $("negocio").value }),
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        aviso(datos?.error === "negocio_suspendido"
+          ? "Este negocio está suspendido. Contacta al administrador."
+          : "No se pudo crear la contraseña. Inténtalo de nuevo.", "error");
+        return;
+      }
+      $("password").value = "";
+      $("repetir").value = "";
+      $("crear").hidden = true;
+      aviso("Contraseña creada. Ya puedes entrar en el ingreso normal.", "ok");
+    } catch {
+      aviso("No se pudo conectar con el servidor. Inténtalo de nuevo.", "error");
+    } finally {
+      $("boton").disabled = false;
+    }
+  });
+
+  void cargar();
+})();
+</script>
+</body>
+</html>

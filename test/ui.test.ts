@@ -7,6 +7,8 @@ const html = leer("src/ui/kanban.html");
 const generado = leer("src/ui/pagina.generada.ts");
 const acceso = leer("src/ui/acceso.html");
 const accesoGenerado = leer("src/ui/acceso.generada.ts");
+const primerAcceso = leer("src/ui/primer-acceso.html");
+const primerAccesoGenerado = leer("src/ui/primer-acceso.generada.ts");
 const indice = leer("src/index.ts");
 
 describe("interfaz visible del tablero", () => {
@@ -32,6 +34,11 @@ describe("interfaz visible del tablero", () => {
     expect(acceso).not.toMatch(/token|clave de acceso/i);
     expect(acceso).toContain('id="negocios"');
     expect(acceso).toContain("negocio_requerido");
+    expect(acceso).toContain('href="/primer-acceso"');
+    expect(primerAcceso).toContain('id="password"');
+    expect(primerAcceso).toContain('fetch("/api/v1/primer-acceso"');
+    expect(primerAcceso).toContain("credentials: \"same-origin\"");
+    expect(primerAccesoGenerado).toContain(JSON.stringify(primerAcceso));
   });
 
   it("permite ver y ocultar la contraseña con un ojito accesible", () => {
@@ -241,6 +248,8 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="altaPassword"');
     expect(html).toContain('id="guardarTenant"');
     expect(html).toContain('api("/api/v1/tenants", {');
+    expect(html).toContain('id="altaClienteCrea"');
+    expect(html).toContain("cliente_crea_password: true");
     expect(html).toContain("function renderTenants(filtro");
     expect(html).toContain('class="badge">Prueba</span>');
     expect(html).toContain('id="tituloVista"');

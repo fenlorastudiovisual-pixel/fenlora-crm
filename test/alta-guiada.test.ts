@@ -119,6 +119,21 @@ describe("alta guiada: crear negocio con usuario dueño", () => {
     expect(inserciones[1]).toMatchObject({ nombre: "Ventas", activo: true });
   });
 
+  it("con cliente_crea_password no guarda huella y lo informa", async () => {
+    const { db, inserciones } = dbFake();
+    const res = await crearTenant(
+      env,
+      db,
+      solicitud({ nombre: "Negocio Prueba", email: "dueno@ejemplo.com", plan: "inicio", cliente_crea_password: true }),
+      "traza-5",
+      tokenDe(TENANT_PLATAFORMA),
+    );
+    expect(res.status).toBe(201);
+    const cuerpo = (await res.json()) as { usuario: { password_inicial: string } };
+    expect(cuerpo.usuario.password_inicial).toBe("cliente");
+    expect(inserciones[0].passwordHash).toBeNull();
+  });
+
   it("rechaza a un tenant distinto sin tocar la base", async () => {
     const { db, ejecuciones } = dbFake();
     const res = await crearTenant(env, db, solicitud(CUERPO_OK), "traza-2", tokenDe(TENANT_NUEVO));

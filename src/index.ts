@@ -85,6 +85,8 @@ import { claveValida, completar, reservar } from "./lib/idempotencia";
 import { limiteDe, medir, type ResultadoLimite } from "./lib/rate-limit";
 import { paginaKanban } from "./ui/pagina.generada";
 import { paginaAcceso } from "./ui/acceso.generada";
+import { paginaPrimerAcceso } from "./ui/primer-acceso.generada";
+import { fijarPasswordInicial, primerAccesoInfo } from "./routes/primerAcceso";
 import { sesionDesdeRequest } from "./lib/sessions";
 
 export type { Route } from "./routes/contratos";
@@ -94,6 +96,9 @@ export const ROUTES: readonly Route[] = [
   { method: "POST", path: "/api/v1/login", scope: null, manejador: "accesoLogin" },
   { method: "POST", path: "/api/v1/logout", scope: null, manejador: "accesoLogout" },
   { method: "GET", path: "/api/v1/sesion", scope: null, manejador: "accesoSesion" },
+  // Primer acceso: la puerta es el JWT de Cloudflare Access, verificado en el manejador.
+  { method: "GET", path: "/api/v1/primer-acceso", scope: null, manejador: "primerAccesoInfo" },
+  { method: "POST", path: "/api/v1/primer-acceso", scope: null, manejador: "primerAccesoFijar" },
   {
     method: "GET", path: "/api/status", scope: "status:read", manejador: "status",
     recurso: "tenants", accion: "read", plataforma: true,
@@ -456,6 +461,10 @@ async function despachar(
       return logout(env, db, request);
     case "accesoSesion":
       return sesionActual(env, db, request);
+    case "primerAccesoInfo":
+      return primerAccesoInfo(env, db, request);
+    case "primerAccesoFijar":
+      return fijarPasswordInicial(env, db, request);
     case "status":
       return status(env, db, token!);
     case "tenantsListar":
@@ -643,6 +652,18 @@ export default {
     if (request.method === "GET" && (url.pathname === "/app" || url.pathname === "/app/")) {
       const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
       return send(new Response(sesion ? paginaKanban : paginaAcceso, {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      }));
+    }
+
+    // Primer acceso: la página no lleva datos; el correo se resuelve con el JWT de Access.
+    if (request.method === "GET" && (url.pathname === "/primer-acceso" || url.pathname === "/primer-acceso/")) {
+      return send(new Response(paginaPrimerAcceso, {
         status: 200,
         headers: {
           "content-type": "text/html; charset=utf-8",
