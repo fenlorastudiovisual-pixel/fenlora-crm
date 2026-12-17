@@ -244,6 +244,9 @@
   .cliente .datos2 { flex: 1; min-width: 0; }
   .cliente b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cliente .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .ficha-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ficha-row span { color: var(--muted); font-size: 12px; flex: none; }
+  .ficha-row b { text-align: right; overflow-wrap: anywhere; font-size: 13px; }
   .tarjeta .datos { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   dialog {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
@@ -336,6 +339,23 @@
     </div>
     <div id="clientes" class="clientes"></div>
     <p id="personasInfo" class="pie"></p>
+    <div id="fichaPersona" class="bloque" hidden>
+      <div class="msg-layout">
+        <div class="msg-form">
+          <div id="fichaDatos"></div>
+          <p>
+            <button type="button" id="editarFicha" class="pequeno">Editar persona</button>
+            <button type="button" id="cerrarFicha" class="pequeno">Cerrar ficha</button>
+          </p>
+        </div>
+        <div class="msg-lista">
+          <h3>Ventas de esta persona</h3>
+          <div id="fichaVentas" class="lista-tarjetas"></div>
+          <h3>Historial</h3>
+          <div id="fichaHistorial" class="lista-tarjetas"></div>
+        </div>
+      </div>
+    </div>
   </section>
   <section id="vista-calendario" class="vista bloque" aria-label="Calendario" hidden>
     <div class="vista-cabeza">
@@ -713,17 +733,17 @@
     rechazada: "Rechazada", enviada: "Enviada", expirada: "Expirada",
     suspendido: "Suspendido", baja: "Baja",
     completada: "Completada", vencida: "Vencida", pendiente: "Pendiente",
-    abierta: "Paso", cierre: "Cierre",
+    abierta: "Paso", cierre: "Cierre", ganada: "Ganada", perdida: "Perdida",
   };
   const textoEstado = (valor) => TEXTO_ESTADO[String(valor || "").toLowerCase()] || valor || "—";
   const textoCanal = (valor) => (valor === "whatsapp" ? "WhatsApp" : valor === "meta_ads" ? "Meta Ads" : valor || "Canal");
 
-  function pillEstado(valor) {
+  function pillEstado(valor, texto) {
     const v = String(valor || "").toLowerCase();
-    const clase = ["opt_in", "activo", "aprobada", "completada"].includes(v) ? "ok"
-      : ["opt_out", "rechazada", "baja", "vencida"].includes(v) ? "bad"
+    const clase = ["opt_in", "activo", "aprobada", "completada", "ganada"].includes(v) ? "ok"
+      : ["opt_out", "rechazada", "baja", "vencida", "perdida"].includes(v) ? "bad"
       : ["borrador", "inactivo", "suspendido", "sin_confirmar", "enviada", "expirada", "pendiente"].includes(v) ? "warn" : "";
-    return `<span class="pill ${clase}">${esc(textoEstado(valor))}</span>`;
+    return `<span class="pill ${clase}">${esc(texto || textoEstado(valor))}</span>`;
   }
 
   function fechaCorta(iso) {
@@ -785,12 +805,12 @@
     }
   }
 
-  function filaItem(titulo, subtitulo, estadoValor, inicial, accionHtml = "") {
+  function filaItem(titulo, subtitulo, estadoValor, inicial, accionHtml = "", textoPill = "") {
     return `<div class="fila-item">
       <span class="avatar">${esc(inicial || "?")}</span>
       <span class="datos2"><b>${esc(titulo)}</b>${subtitulo ? `<small>${esc(subtitulo)}</small>` : ""}</span>
       ${accionHtml}
-      ${pillEstado(estadoValor)}
+      ${pillEstado(estadoValor, textoPill)}
     </div>`;
   }
 
@@ -948,6 +968,70 @@
     if (nombre === "ajustes") pintarAjustes();
   }
 
+  async function abrirFicha(id) {
+    estado.fichaId = id;
+    const caja = $("fichaPersona");
+    caja.hidden = false;
+    $("fichaDatos").innerHTML = '<div class="vacio2">Cargando ficha…</div>';
+    $("fichaVentas").innerHTML = "";
+    $("fichaHistorial").innerHTML = "";
+    try {
+      const datos = await api(`/api/v1/contactos/${encodeURIComponent(id)}`);
+      estado.fichaDatos = datos;
+      const c = datos.contacto || {};
+      const filaDato = (etiqueta, valor) =>
+        `<div class="ficha-row"><span>${esc(etiqueta)}</span><b>${esc(valor || "—")}</b></div>`;
+      const etiquetas = (datos.etiquetas || []).length
+        ? `<div style="margin-top:10px">${datos.etiquetas.map((e) => `<span class="pill">${esc(e.nombre)}</span>`).join(" ")}</div>`
+        : "";
+      const campos = (datos.campos || []).map((campo) => {
+        const valor = campo.valor_texto ?? campo.valor_numero ?? campo.valor_booleano ?? campo.valor_fecha ?? "—";
+        return filaDato(campo.etiqueta || campo.clave, String(valor));
+      }).join("");
+      $("fichaDatos").innerHTML = `
+        <div class="cliente" style="border:0;padding:0;background:none">
+          <span class="avatar">${esc(iniciales(c.nombre))}</span>
+          <span class="datos2"><b style="font-size:16px">${esc(c.nombre || "Persona")}</b></span>
+        </div>
+        ${etiquetas}
+        ${filaDato("Teléfono", c.telefono)}
+        ${filaDato("Correo", c.email)}
+        ${filaDato("Origen", c.origen)}
+        ${filaDato("Referencia externa", c.external_ref || c.externalRef)}
+        ${filaDato("Creada", fechaCorta(c.created_at || c.createdAt))}
+        ${campos ? `<h3 style="margin:14px 0 4px">Datos adicionales</h3>${campos}` : ""}`;
+
+      const ventas = estado.negocios.filter((n) => String(n.contactoId) === String(id));
+      $("fichaVentas").innerHTML = ventas.length
+        ? ventas.map((n) => {
+            const etapa = estado.etapas.find((e) => e.id === n.etapaId);
+            const valorEstado = n.ganado ? "ganada" : n.perdido ? "perdida" : "abierta";
+            return filaItem(
+              n.titulo,
+              [dinero(n.valorCents, n.moneda), etapa?.nombre].filter(Boolean).join(" · "),
+              valorEstado,
+              "◷",
+              "",
+              n.ganado ? "Ganada" : n.perdido ? "Perdida" : "Abierta",
+            );
+          }).join("")
+        : '<div class="vacio2">Todavía no hay ventas de esta persona.</div>';
+
+      const historial = datos.historial || [];
+      $("fichaHistorial").innerHTML = historial.length
+        ? historial.map((h) => `
+          <div class="fila-item">
+            <span class="avatar">◷</span>
+            <span class="datos2"><b>${esc(h.accion || "Evento")}</b><small>${esc(fechaCorta(h.at))}</small></span>
+          </div>`).join("")
+        : '<div class="vacio2">Todavía no hay historial.</div>';
+      caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (error) {
+      caja.hidden = true;
+      aviso(`No se pudo abrir la ficha: ${error.message}`, "error");
+    }
+  }
+
   function aviso(texto, tipo = "") {
     const nodo = $("aviso");
     nodo.textContent = texto;
@@ -1062,7 +1146,7 @@
       : estado.contactos.length
       ? estado.contactos.map((c) => {
           const datos = [c.telefono, c.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
-          return `<div class="cliente"><span class="avatar">${esc(iniciales(c.nombre))}</span><span class="datos2"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div></span></div>`;
+          return `<div class="cliente"><span class="avatar">${esc(iniciales(c.nombre))}</span><span class="datos2"><b>${esc(c.nombre)}</b><div class="datos">${esc(datos)}</div><button type="button" class="pequeno" data-ver-ficha="${esc(c.id)}">Ver ficha</button></span></div>`;
         }).join("")
       : '<div class="vacio">Sin personas todavía. Crea una con + Nueva persona.</div>';
 
@@ -1433,6 +1517,50 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  $("clientes").addEventListener("click", (e) => {
+    const boton = e.target?.closest?.("button[data-ver-ficha]");
+    if (boton) void abrirFicha(boton.dataset.verFicha);
+  });
+
+  $("cerrarFicha").addEventListener("click", () => {
+    estado.fichaId = null;
+    $("fichaPersona").hidden = true;
+  });
+
+  $("editarFicha").addEventListener("click", async () => {
+    const actual = estado.fichaDatos?.contacto;
+    if (!actual) return;
+    const datos = await modal({
+      titulo: "Editar persona",
+      campos: [
+        { nombre: "nombre", etiqueta: "Nombre", tipo: "text", valor: actual.nombre || "", requerido: true },
+        { nombre: "email", etiqueta: "Correo (opcional)", tipo: "text", inputmode: "text", valor: actual.email || "" },
+        { nombre: "telefono", etiqueta: "Teléfono (opcional)", tipo: "text", inputmode: "text", valor: actual.telefono || "" },
+        { nombre: "origen", etiqueta: "Origen (opcional)", tipo: "text", inputmode: "text", valor: actual.origen || "" },
+      ],
+      aceptar: "Guardar",
+    });
+    if (!datos) return;
+    const nombre = String(datos.nombre || "").trim();
+    if (!nombre) { aviso("Escribe el nombre.", "error"); return; }
+    try {
+      await api(`/api/v1/contactos/${encodeURIComponent(actual.id)}`, {
+        metodo: "PATCH",
+        cuerpo: {
+          nombre,
+          email: String(datos.email || "").trim(),
+          telefono: String(datos.telefono || "").trim(),
+          origen: String(datos.origen || "").trim(),
+        },
+      });
+      await cargar();
+      await abrirFicha(actual.id);
+      aviso("Persona actualizada.", "ok");
+    } catch (error) {
+      aviso(`No se pudo guardar: ${error.message}`, "error");
+    }
+  });
 
   $("altaVerClave").addEventListener("change", (e) => {
     $("altaPassword").type = e.target.checked ? "text" : "password";
