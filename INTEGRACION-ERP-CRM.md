@@ -153,6 +153,46 @@ contenido de conversaciones.
 - Mantener el consentimiento y la mensajería del lado del CRM.
 - Documentar su API en OpenAPI.
 
+## 9 bis. Diseño del alta guiada en el CRM · PROPUESTO (2026-12-17)
+
+**verificado en el código actual**:
+
+- El login web está fijado a un solo tenant: `src/routes/acceso.ts` usa `LOGIN_TENANT_ID` y
+  `src/lib/sessions.ts` resuelve la sesión solo dentro de ese tenant.
+- `POST /api/v1/provision` crea solo la fila del tenant (función SQL `crm_provision_tenant`); no
+  crea usuario dueño ni embudo. La sesión del navegador no tiene `tenant:admin` por diseño.
+- `users.email` no es único globalmente: el mismo correo puede existir en varios tenants.
+- El script histórico de creación (`scripts/crear-real.mjs`) creó tenant + usuario + embudo con
+  4 etapas, sin contraseña (la huella se fijó aparte).
+
+**Diseño propuesto, en tres piezas**:
+
+1. **Ruta de alta segura**: `POST /api/v1/tenants` con scope de sesión `tenants:write`, RBAC
+   `dueno` y puerta `tenantId == LOGIN_TENANT_ID`. Crea, en orden: tenant (vía la función SQL
+   existente), usuario dueño `dueno` (correo y huella PBKDF2 de la contraseña inicial definida en
+   el formulario) y embudo inicial vacío. Si una pieza falla, la respuesta nombra lo creado para
+   corrección manual; no se afirma atomicidad que el Worker no garantiza.
+2. **Login multi-tenant en el mismo dominio**: el login busca el correo en todos los tenants
+   activos, verifica la contraseña contra cada candidato y, si hay más de un match, devuelve la
+   lista de negocios para elegir (segundo paso en la pantalla de acceso). La sesión se resuelve por
+   huella sin fijarla a `LOGIN_TENANT_ID`; `logout` revoca en el tenant de la sesión. Cloudflare
+   Access se mantiene en el borde: cada correo de cliente debe permitirse además en la política de
+   Access (pendiente automatizar con la API de Cloudflare, como ya hace el ERP).
+3. **Productos ERP/CRM**: en esta consola se crea el tenant del CRM. La activación ERP y el mapa
+   `crm ↔ erp` se administran en el Super Admin del ERP (sección 2), no se guarda una intención
+   sin persistencia real en el CRM.
+
+**Decisiones pendientes del dueño**:
+
+- D1. Login en el mismo dominio resolviendo por correo (recomendado) frente a subdominio por negocio.
+- D2. Contraseña inicial escrita por el administrador de plataforma en el alta (recomendado) frente
+  a temporal generada por el sistema y mostrada una sola vez.
+- D3. Embudo inicial vacío sin etapas (recomendado) frente a plantilla genérica de etapas.
+- D4. Confirmar que ERP/CRM/ambos se activa en el Super Admin del ERP, no en este alta.
+
+**NO CONSTRUIDO**: la ruta de alta, el login multi-tenant y el formulario. Nada se implementa
+sin las decisiones D1–D4.
+
 ## 10. Fases
 
 | Fase | Entrega | Estado |
