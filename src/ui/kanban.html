@@ -350,7 +350,38 @@
     </div>
     <p class="pie">Actividades del tenant en el rango. La sincronización con calendarios externos todavía no está implementada.</p>
     <div id="calendarioAviso" class="aviso" role="status" aria-live="polite" hidden></div>
-    <div id="calendarioLista" class="cal-lista"><div class="vacio2">Elige un rango o un botón rápido para ver tus actividades.</div></div>
+    <div class="msg-layout">
+      <div class="msg-form">
+        <h3>Nueva actividad</h3>
+        <label class="campo-form"><span>Tipo</span>
+          <select id="actTipo">
+            <option value="">Elige tipo</option>
+            <option value="tarea">Tarea</option>
+            <option value="llamada">Llamada</option>
+            <option value="reunion">Reunión</option>
+            <option value="recordatorio">Recordatorio</option>
+          </select>
+        </label>
+        <label class="campo-form"><span>Descripción</span>
+          <textarea id="actDescripcion" rows="3" aria-label="Descripción de la actividad"></textarea>
+        </label>
+        <label class="campo-form"><span>Fecha (opcional)</span>
+          <input id="actFecha" type="date" aria-label="Fecha de la actividad">
+        </label>
+        <label class="campo-form"><span>Hora (opcional)</span>
+          <input id="actHora" type="time" aria-label="Hora de la actividad">
+        </label>
+        <label class="campo-form"><span>Venta (opcional)</span>
+          <select id="actNegocio"><option value="">Sin venta</option></select>
+        </label>
+        <button type="button" id="guardarActividad" class="primario">Crear actividad</button>
+        <div id="actividadAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista">
+        <h3>Actividades</h3>
+        <div id="calendarioLista" class="cal-lista"><div class="vacio2">Elige un rango o un botón rápido para ver tus actividades.</div></div>
+      </div>
+    </div>
   </section>
   <section id="vista-mensajeria" class="vista bloque" aria-label="Mensajería" hidden>
     <h2>Mensajería</h2>
@@ -726,6 +757,7 @@
     const hasta = $("calHasta").value;
     if (!desde || !hasta) { avisoLocal("calendarioAviso", "Elige desde y hasta, o usa un botón rápido.", "error"); return; }
     if (desde > hasta) { avisoLocal("calendarioAviso", "Desde debe ser anterior o igual a Hasta.", "error"); return; }
+    estado.calRango = { desde, hasta };
     $("calendarioLista").innerHTML = '<div class="vacio2">Cargando…</div>';
     try {
       const datos = await api(`/api/v1/calendario?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`);
@@ -741,7 +773,10 @@
             const titulo = a.descripcion || a.tipo || "Actividad";
             const subtitulo = [horaCorta(a.due_at || a.dueAt), a.tipo].filter(Boolean).join(" · ");
             const estadoPseudo = (a.done_at || a.doneAt) ? "completada" : a.vencida ? "vencida" : "pendiente";
-            return filaItem(titulo, subtitulo, estadoPseudo, "◷");
+            const accionBtn = (a.done_at || a.doneAt)
+              ? ""
+              : ` <button type="button" class="pequeno" data-completar-actividad="${esc(a.id)}">Completar</button>`;
+            return filaItem(titulo, subtitulo, estadoPseudo, "◷", accionBtn);
           }).join("")}
         </div>`).join("");
     } catch (error) {
@@ -1046,6 +1081,10 @@
           ` <button type="button" class="pequeno" data-editar-etapa="${esc(e.id)}">Editar</button>`,
         )).join("")
       : '<div class="vacio2">Todavía no hay pasos. Crea el primero.</div>';
+
+    const ventaElegida = $("actNegocio")?.value || "";
+    $("actNegocio").innerHTML = '<option value="">Sin venta</option>'
+      + estado.negocios.map((n) => `<option value="${esc(n.id)}"${n.id === ventaElegida ? " selected" : ""}>${esc(n.titulo)}</option>`).join("");
 
     const columnas = [...estado.etapas];
     if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
@@ -1702,6 +1741,56 @@
       };
       caja.innerHTML = `<div class="aviso error">${esc(amable[error.message] || `No se pudo validar: ${error.message}`)}</div>`;
       caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  });
+
+  $("guardarActividad").addEventListener("click", async () => {
+    await conBoton($("guardarActividad"), "Creando…", async () => {
+      try {
+        const tipo = $("actTipo").value;
+        if (!tipo) { avisoLocal("actividadAviso", "Elige el tipo.", "error"); return; }
+        const descripcion = $("actDescripcion").value.trim();
+        if (!descripcion) { avisoLocal("actividadAviso", "Escribe la descripción.", "error"); return; }
+        const fecha = $("actFecha").value;
+        const hora = $("actHora").value;
+        const negocioId = $("actNegocio").value;
+        await api("/api/v1/actividades", {
+          metodo: "POST",
+          cuerpo: {
+            tipo,
+            descripcion,
+            ...(negocioId ? { negocio_id: negocioId } : {}),
+            ...(fecha ? { due_at: `${fecha}T${hora || "09:00"}:00` } : {}),
+          },
+        });
+        $("actTipo").value = "";
+        $("actDescripcion").value = "";
+        $("actFecha").value = "";
+        $("actHora").value = "";
+        $("actNegocio").value = "";
+        if (fecha) {
+          $("calDesde").value = fecha;
+          $("calHasta").value = fecha;
+          await cargarCalendario();
+          avisoLocal("actividadAviso", "Actividad creada.", "ok");
+        } else {
+          avisoLocal("actividadAviso", "Actividad creada (sin fecha: no saldrá en el Calendario).", "ok");
+        }
+      } catch (error) {
+        avisoLocal("actividadAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("calendarioLista").addEventListener("click", async (e) => {
+    const boton = e.target?.closest?.("button[data-completar-actividad]");
+    if (!boton) return;
+    try {
+      await api(`/api/v1/actividades/${encodeURIComponent(boton.dataset.completarActividad)}/completar`, { metodo: "POST" });
+      await cargarCalendario();
+      avisoLocal("calendarioAviso", "Actividad completada.", "ok");
+    } catch (error) {
+      avisoLocal("calendarioAviso", `No se pudo completar: ${error.message}`, "error");
     }
   });
 

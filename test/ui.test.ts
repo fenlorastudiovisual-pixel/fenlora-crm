@@ -214,6 +214,10 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="guardarEtapa"');
     expect(html).toContain('id="etapasLista"');
     expect(html).toContain("/etapas`");
+    expect(html).toContain('id="actDescripcion"');
+    expect(html).toContain('id="guardarActividad"');
+    expect(html).toContain('api("/api/v1/actividades", {');
+    expect(html).toContain("data-completar-actividad");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');
