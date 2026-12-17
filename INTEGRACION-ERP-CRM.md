@@ -193,6 +193,14 @@ contenido de conversaciones.
 **NO CONSTRUIDO**: la ruta de alta, el login multi-tenant y el formulario. Nada se implementa
 sin las decisiones D1–D4.
 
+**decidido por el dueño (2026-12-17)**: la prueba controlada del alta usa la contraseña escrita
+por el administrador de plataforma porque admin y cliente son la misma persona. Antes del primer
+cliente real de terceros es obligatorio el flujo seguro: el alta crea el usuario dueño **sin**
+contraseña (huella nula) y en su primer acceso —tras pasar Cloudflare Access con el código de su
+correo— el propio cliente crea su contraseña inicial (patrón del ERP en sus rutas de recuperación,
+con validación del JWT de Access en el Worker). Ningún cliente real debe quedar con una contraseña
+que el administrador conozca.
+
 ## 10. Fases
 
 | Fase | Entrega | Estado |
