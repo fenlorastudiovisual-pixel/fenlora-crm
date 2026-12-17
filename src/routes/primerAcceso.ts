@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { users } from "../db/schema";
-import { correoDeAccess } from "../lib/access";
+import { correoDeAccess, type MotivoAccess } from "../lib/access";
 import type { Database } from "../lib/db";
 import { filaPlataforma } from "../lib/db";
 import type { Env } from "../lib/env";
@@ -23,9 +23,10 @@ type Candidato = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function falloAccess(env: Env, motivo: "no_configurado" | "sin_token" | "invalido"): Response {
+function falloAccess(env: Env, motivo: MotivoAccess): Response {
   if (motivo === "no_configurado") return readError(env, "acceso_no_configurado", 503);
-  return readError(env, "access_invalido", 401);
+  // El motivo es un código técnico (audiencia, emisor, firma…), nunca el token ni datos personales.
+  return read(env, { ok: false, error: "access_invalido", motivo }, 401);
 }
 
 async function pendientes(db: Database, email: string): Promise<Candidato[]> {

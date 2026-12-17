@@ -63,9 +63,10 @@
       const respuesta = await fetch("/api/v1/primer-acceso", { credentials: "same-origin" });
       const datos = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) {
+        const motivo = datos?.motivo ? ` (motivo: ${datos.motivo})` : "";
         aviso(datos?.error === "acceso_no_configurado"
           ? "El primer acceso aún no está configurado. Entra con tu correo y contraseña en el ingreso normal."
-          : "No se pudo validar tu correo con Cloudflare Access. Abre esta página desde el enlace del correo correcto.", "error");
+          : `No se pudo validar tu correo con Cloudflare Access${motivo}.`, "error");
         return;
       }
       $("correo").textContent = datos.email || "";

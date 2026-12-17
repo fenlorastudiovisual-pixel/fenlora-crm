@@ -8,9 +8,20 @@ type Jwk = { kid?: string; kty?: string; n?: string; e?: string; alg?: string };
 
 let cache: { dominio: string; at: number; claves: Jwk[] } | null = null;
 
-export type ResultadoAccess =
-  | { ok: true; email: string }
-  | { ok: false; motivo: "no_configurado" | "sin_token" | "invalido" };
+export type MotivoAccess =
+  | "no_configurado"
+  | "sin_token"
+  | "token_malformado"
+  | "algoritmo"
+  | "sin_clave"
+  | "firma"
+  | "emisor"
+  | "audiencia"
+  | "expirado"
+  | "sin_email"
+  | "certificados";
+
+export type ResultadoAccess = { ok: true; email: string } | { ok: false; motivo: MotivoAccess };
 
 function decodificarBase64Url(texto: string): Uint8Array {
   const normalizado = texto.replace(/-/g, "+").replace(/_/g, "/");
@@ -31,8 +42,10 @@ async function clavesDe(dominio: string): Promise<Jwk[]> {
 
 // El token lo inyecta Cloudflare Access; nunca se acepta por el cuerpo ni por query.
 export async function correoDeAccess(request: Request, env: AccessEnv): Promise<ResultadoAccess> {
-  const dominio = String(env.CF_ACCESS_TEAM_DOMAIN || "").replace(/\/+$/, "");
-  const audiencia = String(env.CF_ACCESS_AUD || "");
+  const crudo = String(env.CF_ACCESS_TEAM_DOMAIN || "").trim().replace(/\/+$/, "");
+  // Se tolera pegar el team domain sin esquema (white-grass-9523.cloudflareaccess.com).
+  const dominio = crudo && !/^https?:\/\//i.test(crudo) ? `https://${crudo}` : crudo;
+  const audiencia = String(env.CF_ACCESS_AUD || "").trim();
   if (!dominio || !audiencia) return { ok: false, motivo: "no_configurado" };
 
   const token = request.headers.get("cf-access-jwt-assertion");
@@ -40,17 +53,22 @@ export async function correoDeAccess(request: Request, env: AccessEnv): Promise<
 
   try {
     const partes = token.split(".");
-    if (partes.length !== 3) return { ok: false, motivo: "invalido" };
+    if (partes.length !== 3) return { ok: false, motivo: "token_malformado" };
     const [cabeceraTexto, cargaTexto, firmaTexto] = partes as [string, string, string];
     const cabecera = JSON.parse(new TextDecoder().decode(decodificarBase64Url(cabeceraTexto))) as {
       alg?: string;
       kid?: string;
     };
-    if (cabecera.alg !== "RS256") return { ok: false, motivo: "invalido" };
+    if (cabecera.alg !== "RS256") return { ok: false, motivo: "algoritmo" };
 
-    const claves = await clavesDe(dominio);
+    let claves: Jwk[];
+    try {
+      claves = await clavesDe(dominio);
+    } catch {
+      return { ok: false, motivo: "certificados" };
+    }
     const jwk = claves.find((clave) => clave.kid === cabecera.kid) ?? claves[0];
-    if (!jwk) return { ok: false, motivo: "invalido" };
+    if (!jwk) return { ok: false, motivo: "sin_clave" };
 
     const llave = await crypto.subtle.importKey(
       "jwk",
@@ -65,7 +83,7 @@ export async function correoDeAccess(request: Request, env: AccessEnv): Promise<
       decodificarBase64Url(firmaTexto),
       new TextEncoder().encode(`${cabeceraTexto}.${cargaTexto}`),
     );
-    if (!firmaValida) return { ok: false, motivo: "invalido" };
+    if (!firmaValida) return { ok: false, motivo: "firma" };
 
     const carga = JSON.parse(new TextDecoder().decode(decodificarBase64Url(cargaTexto))) as {
       aud?: string | string[];
@@ -74,14 +92,14 @@ export async function correoDeAccess(request: Request, env: AccessEnv): Promise<
       email?: string;
     };
     const audiencias = Array.isArray(carga.aud) ? carga.aud : [carga.aud];
-    if (carga.iss !== dominio && carga.iss !== `${dominio}/`) return { ok: false, motivo: "invalido" };
-    if (!audiencias.includes(audiencia)) return { ok: false, motivo: "invalido" };
-    if (typeof carga.exp !== "number" || carga.exp * 1000 < Date.now()) return { ok: false, motivo: "invalido" };
+    if (carga.iss !== dominio && carga.iss !== `${dominio}/`) return { ok: false, motivo: "emisor" };
+    if (!audiencias.includes(audiencia)) return { ok: false, motivo: "audiencia" };
+    if (typeof carga.exp !== "number" || carga.exp * 1000 < Date.now()) return { ok: false, motivo: "expirado" };
 
     const email = typeof carga.email === "string" ? carga.email.trim().toLowerCase() : "";
-    if (!email) return { ok: false, motivo: "invalido" };
+    if (!email) return { ok: false, motivo: "sin_email" };
     return { ok: true, email };
   } catch {
-    return { ok: false, motivo: "invalido" };
+    return { ok: false, motivo: "token_malformado" };
   }
 }

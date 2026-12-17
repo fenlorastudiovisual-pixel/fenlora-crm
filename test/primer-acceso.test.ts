@@ -46,7 +46,7 @@ describe("primer acceso por Cloudflare Access", () => {
     const env = { ...envBase, CF_ACCESS_TEAM_DOMAIN: "https://equipo.cloudflareaccess.com", CF_ACCESS_AUD: "aud-1" };
     const cabeceras = { "cf-access-jwt-assertion": "no-es-un-jwt" };
     expect(await correoDeAccess(pedir("/api/v1/primer-acceso", "GET", undefined, cabeceras), env))
-      .toEqual({ ok: false, motivo: "invalido" });
+      .toEqual({ ok: false, motivo: "token_malformado" });
     const res = await fijarPasswordInicial(env, dbFake, pedir("/api/v1/primer-acceso", "POST", { password: "ClaveSegura123" }, cabeceras));
     expect(res.status).toBe(401);
   });
