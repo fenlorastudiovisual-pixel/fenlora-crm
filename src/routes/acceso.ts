@@ -180,5 +180,8 @@ export async function sesionActual(env: Env, db: Database, request: Request): Pr
   if (!usuario || usuario.estado !== "activo" || !esRol(usuario.rol)) {
     return readError(env, "sesion_invalida", 401);
   }
-  return read(env, { ok: true, nombre: usuario.nombre, rol: usuario.rol }, 200);
+  // `plataforma` indica si esta sesión pertenece al tenant de login de la plataforma, el único
+  // que puede ver la consola Super Admin. No es un permiso: la API lo vuelve a comprobar.
+  const plataforma = Boolean(env.LOGIN_TENANT_ID && sesion.tenantId === env.LOGIN_TENANT_ID);
+  return read(env, { ok: true, nombre: usuario.nombre, rol: usuario.rol, plataforma }, 200);
 }

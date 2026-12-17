@@ -2141,7 +2141,7 @@
       estado.usuario = sesion.nombre || "";
       estado.rol = sesion.rol || "";
       $("usuario").textContent = estado.usuario;
-      if (estado.rol === "dueno") $("navAdmin").hidden = false;
+      if (sesion.plataforma === true) $("navAdmin").hidden = false;
     } catch {
       return;
     }

@@ -1769,6 +1769,9 @@ components:
         ok: { type: boolean, const: true }
         nombre: { type: string }
         rol: { type: string, enum: [dueno, admin, vendedor, agente, lector] }
+        plataforma:
+          type: boolean
+          description: true solo si la sesión pertenece al tenant de login de la plataforma (consola Super Admin).
     Meta:
       type: object
       required: [source, at]

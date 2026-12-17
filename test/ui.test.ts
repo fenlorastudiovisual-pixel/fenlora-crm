@@ -240,7 +240,7 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');
     expect(html).toContain('api("/api/v1/mensajeria/consentimientos?limite=100")');
     expect(html).toContain('api("/api/v1/tenants")');
-    expect(html).toContain('estado.rol === "dueno"');
+    expect(html).toContain('sesion.plataforma === true');
     expect(html).toContain("function mostrarVista(nombre)");
     expect(html).toContain('id="buscarTenants"');
     expect(html).toContain('id="altaNombre"');
