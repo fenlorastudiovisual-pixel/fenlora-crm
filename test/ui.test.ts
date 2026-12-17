@@ -210,6 +210,10 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('class="vista-cabeza"');
     expect(html).toContain("grid-template-columns: repeat(auto-fill, minmax(250px, 1fr))");
     expect(html).toContain("Sin ventas en este paso.");
+    expect(html).toContain('id="etapaNombre"');
+    expect(html).toContain('id="guardarEtapa"');
+    expect(html).toContain('id="etapasLista"');
+    expect(html).toContain("/etapas`");
     expect(html).toContain('api("/api/v1/mensajeria/canales")');
     expect(html).toContain('api("/api/v1/mensajeria/plantillas?limite=100")');
     expect(html).toContain('api("/api/v1/mensajeria/campanas")');

@@ -296,6 +296,36 @@
   <section id="vista-panel" class="vista" aria-label="Panel de ventas">
     <section id="resumen" class="resumen" aria-label="Resumen ponderado"></section>
     <section id="tablero" class="tablero" aria-label="Columnas del embudo"></section>
+    <section class="bloque" aria-label="Pasos del proceso">
+      <div class="msg-layout">
+        <div class="msg-form">
+          <h3>Nuevo paso</h3>
+          <p class="pie">Los pasos ordenan tu tablero. El orden es un número: 0, 1, 2… en el orden en que se trabaja.</p>
+          <label class="campo-form"><span>Nombre del paso</span>
+            <input id="etapaNombre" type="text" inputmode="text" aria-label="Nombre del paso">
+          </label>
+          <label class="campo-form"><span>Orden</span>
+            <input id="etapaOrden" type="text" inputmode="numeric" placeholder="0, 1, 2…" aria-label="Orden del paso">
+          </label>
+          <label class="campo-form"><span>Probabilidad (%)</span>
+            <input id="etapaProbabilidad" type="text" inputmode="numeric" placeholder="Ej. 20" aria-label="Probabilidad del paso">
+          </label>
+          <label class="campo-form"><span>Tipo de paso</span>
+            <select id="etapaTipo">
+              <option value="">Elige tipo</option>
+              <option value="abierta">Paso normal</option>
+              <option value="cierre">Paso de cierre</option>
+            </select>
+          </label>
+          <button type="button" id="guardarEtapa" class="primario">Crear paso</button>
+          <div id="etapaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="msg-lista">
+          <h3>Pasos actuales</h3>
+          <div id="etapasLista" class="lista-tarjetas"></div>
+        </div>
+      </div>
+    </section>
   </section>
   <section id="vista-personas" class="vista bloque" aria-label="Personas del tenant" hidden>
     <div class="vista-cabeza">
@@ -652,6 +682,7 @@
     rechazada: "Rechazada", enviada: "Enviada", expirada: "Expirada",
     suspendido: "Suspendido", baja: "Baja",
     completada: "Completada", vencida: "Vencida", pendiente: "Pendiente",
+    abierta: "Paso", cierre: "Cierre",
   };
   const textoEstado = (valor) => TEXTO_ESTADO[String(valor || "").toLowerCase()] || valor || "—";
   const textoCanal = (valor) => (valor === "whatsapp" ? "WhatsApp" : valor === "meta_ads" ? "Meta Ads" : valor || "Canal");
@@ -1005,6 +1036,16 @@
       : estado.personasTotal > estado.contactos.length
       ? `Mostrando ${estado.contactos.length} de ${estado.personasTotal}. Escribe arriba para buscar.`
       : `${estado.contactos.length} persona(s).`;
+
+    $("etapasLista").innerHTML = estado.etapas.length
+      ? estado.etapas.map((e) => filaItem(
+          e.nombre,
+          `Orden ${e.orden} · ${e.probabilidad}%`,
+          e.esCierre ? "cierre" : "abierta",
+          "◷",
+          ` <button type="button" class="pequeno" data-editar-etapa="${esc(e.id)}">Editar</button>`,
+        )).join("")
+      : '<div class="vacio2">Todavía no hay pasos. Crea el primero.</div>';
 
     const columnas = [...estado.etapas];
     if (estado.negocios.some((n) => !n.etapaId)) columnas.push({ id: "", nombre: "Sin etapa", orden: 999, probabilidad: 0 });
@@ -1661,6 +1702,70 @@
       };
       caja.innerHTML = `<div class="aviso error">${esc(amable[error.message] || `No se pudo validar: ${error.message}`)}</div>`;
       caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  });
+
+  $("guardarEtapa").addEventListener("click", async () => {
+    await conBoton($("guardarEtapa"), "Creando…", async () => {
+      try {
+        if (!estado.embudoId) { avisoLocal("etapaAviso", "Carga un proceso antes de crear pasos.", "error"); return; }
+        const nombre = $("etapaNombre").value.trim();
+        if (!nombre) { avisoLocal("etapaAviso", "Escribe el nombre del paso.", "error"); return; }
+        const ordenTxt = $("etapaOrden").value.trim();
+        const orden = Number(ordenTxt);
+        if (ordenTxt === "" || !Number.isInteger(orden) || orden < 0) { avisoLocal("etapaAviso", "Escribe un orden válido (0, 1, 2…).", "error"); return; }
+        const probTxt = $("etapaProbabilidad").value.trim();
+        const probabilidad = Number(probTxt);
+        if (probTxt === "" || !Number.isInteger(probabilidad) || probabilidad < 0 || probabilidad > 100) { avisoLocal("etapaAviso", "Escribe una probabilidad entre 0 y 100.", "error"); return; }
+        const tipo = $("etapaTipo").value;
+        if (!tipo) { avisoLocal("etapaAviso", "Elige el tipo de paso.", "error"); return; }
+        await api(`/api/v1/embudos/${encodeURIComponent(estado.embudoId)}/etapas`, {
+          metodo: "POST",
+          cuerpo: { nombre, orden, probabilidad, es_cierre: tipo === "cierre" },
+        });
+        $("etapaNombre").value = "";
+        $("etapaOrden").value = "";
+        $("etapaProbabilidad").value = "";
+        $("etapaTipo").value = "";
+        await cargar();
+        avisoLocal("etapaAviso", "Paso creado.", "ok");
+      } catch (error) {
+        avisoLocal("etapaAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("etapasLista").addEventListener("click", async (e) => {
+    const boton = e.target?.closest?.("button[data-editar-etapa]");
+    if (!boton) return;
+    const actual = estado.etapas.find((x) => x.id === boton.dataset.editarEtapa);
+    if (!actual) return;
+    const datos = await modal({
+      titulo: "Editar paso",
+      campos: [
+        { nombre: "nombre", etiqueta: "Nombre del paso", tipo: "text", valor: actual.nombre, requerido: true },
+        { nombre: "orden", etiqueta: "Orden", tipo: "text", inputmode: "numeric", valor: String(actual.orden), requerido: true },
+        { nombre: "probabilidad", etiqueta: "Probabilidad (%)", tipo: "text", inputmode: "numeric", valor: String(actual.probabilidad), requerido: true },
+      ],
+      aceptar: "Guardar",
+    });
+    if (!datos) return;
+    const nombre = String(datos.nombre || "").trim();
+    const orden = Number(String(datos.orden || "").trim());
+    const probabilidad = Number(String(datos.probabilidad || "").trim());
+    if (!nombre || !Number.isInteger(orden) || orden < 0 || !Number.isInteger(probabilidad) || probabilidad < 0 || probabilidad > 100) {
+      avisoLocal("etapaAviso", "Revisa nombre, orden y probabilidad (0 a 100).", "error");
+      return;
+    }
+    try {
+      await api(`/api/v1/embudos/${encodeURIComponent(estado.embudoId)}/etapas/${encodeURIComponent(actual.id)}`, {
+        metodo: "PATCH",
+        cuerpo: { nombre, orden, probabilidad },
+      });
+      await cargar();
+      avisoLocal("etapaAviso", "Paso actualizado.", "ok");
+    } catch (error) {
+      avisoLocal("etapaAviso", `No se pudo guardar: ${error.message}`, "error");
     }
   });
 
