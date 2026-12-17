@@ -135,6 +135,36 @@ paths:
         "401": { $ref: "#/components/responses/TokenInvalido" }
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [tenencia]
+      summary: Alta guiada de un negocio con su usuario dueño (solo plataforma)
+      description: |
+        Solo el dueño del tenant de login de la plataforma, con scope `tenants:write`. Crea el
+        tenant, su usuario `dueno` (solo se guarda la huella PBKDF2 de la contraseña inicial) y un
+        embudo inicial vacío sin etapas. La sesión del navegador nunca recibe `tenant:admin`.
+      security:
+        - bearerAuth: ["tenants:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, email, password, plan]
+              properties:
+                nombre: { type: string, maxLength: 200 }
+                email: { type: string, format: email, maxLength: 160 }
+                nombre_dueno: { type: string, maxLength: 160 }
+                password: { type: string, minLength: 8, maxLength: 200 }
+                plan: { type: string, enum: [inicio, pro, equipo] }
+                niche_id: { type: string, maxLength: 80, nullable: true }
+      responses:
+        "201": { description: Negocio, usuario dueño y embudo creados }
+        "400": { description: parametros_invalidos }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: external_ref_duplicado }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/provision:
     post:
       tags: [tenencia]

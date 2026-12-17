@@ -485,12 +485,48 @@
   </section>
   <section id="vista-admin" class="vista bloque" aria-label="Super Admin" hidden>
     <h2>Super Admin</h2>
-    <p class="pie">Tenants de la plataforma, solo lectura. El alta guiada de negocios llega en el siguiente paso.</p>
-    <div class="buscador">
-      <input id="buscarTenants" type="search" placeholder="Buscar negocio por nombre o referencia…" aria-label="Buscar tenant">
+    <div class="msg-layout">
+      <div class="msg-form">
+        <h3>Nuevo negocio</h3>
+        <p class="pie">Crea el negocio, su usuario dueño y un embudo vacío. El cliente podrá entrar cuando esté la Pieza 2 (login multi-tenant) y permitas su correo en Cloudflare Access.</p>
+        <label class="campo-form"><span>Nombre del negocio</span>
+          <input id="altaNombre" type="text" inputmode="text" aria-label="Nombre del negocio">
+        </label>
+        <label class="campo-form"><span>Correo del dueño</span>
+          <input id="altaEmail" type="email" inputmode="email" aria-label="Correo del dueño">
+        </label>
+        <label class="campo-form"><span>Nombre del dueño (opcional)</span>
+          <input id="altaNombreDueno" type="text" inputmode="text" aria-label="Nombre del dueño">
+        </label>
+        <label class="campo-form"><span>Contraseña inicial</span>
+          <input id="altaPassword" type="password" autocomplete="new-password" aria-label="Contraseña inicial">
+        </label>
+        <label class="check"><input id="altaVerClave" type="checkbox"> Mostrar contraseña</label>
+        <label class="campo-form"><span>Plan</span>
+          <select id="altaPlan">
+            <option value="">Elige plan</option>
+            <option value="inicio">Inicio</option>
+            <option value="pro">Pro</option>
+            <option value="equipo">Equipo</option>
+          </select>
+        </label>
+        <label class="campo-form"><span>Nicho (opcional)</span>
+          <input id="altaNicho" type="text" inputmode="text" placeholder="Ej. estudios-productoras-visuales" aria-label="Nicho del negocio">
+        </label>
+        <button type="button" id="guardarTenant" class="primario">Crear negocio</button>
+        <div id="tenantAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista">
+        <div class="vista-cabeza">
+          <h3>Negocios de la plataforma</h3>
+          <div class="buscador">
+            <input id="buscarTenants" type="search" placeholder="Buscar negocio por nombre o referencia…" aria-label="Buscar tenant">
+          </div>
+        </div>
+        <p id="tenantsInfo" class="pie"></p>
+        <div id="tenantsLista" class="clientes"></div>
+      </div>
     </div>
-    <p id="tenantsInfo" class="pie"></p>
-    <div id="tenantsLista" class="clientes"></div>
   </section>
   <p class="pie" id="pie">El resumen ponderado lo calcula la API con (valor × probabilidad de la etapa + 50) / 100. No se convierten monedas ni se inventan tarifas.</p>
 </main>
@@ -1317,6 +1353,51 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  $("altaVerClave").addEventListener("change", (e) => {
+    $("altaPassword").type = e.target.checked ? "text" : "password";
+  });
+
+  $("guardarTenant").addEventListener("click", async () => {
+    await conBoton($("guardarTenant"), "Creando…", async () => {
+      try {
+        const nombre = $("altaNombre").value.trim();
+        if (!nombre) { avisoLocal("tenantAviso", "Escribe el nombre del negocio.", "error"); return; }
+        const email = $("altaEmail").value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { avisoLocal("tenantAviso", "Escribe un correo válido del dueño.", "error"); return; }
+        const password = $("altaPassword").value;
+        if (password.length < 8) { avisoLocal("tenantAviso", "La contraseña inicial debe tener al menos 8 caracteres.", "error"); return; }
+        const plan = $("altaPlan").value;
+        if (!plan) { avisoLocal("tenantAviso", "Elige el plan.", "error"); return; }
+        const nombreDueno = $("altaNombreDueno").value.trim();
+        const nicho = $("altaNicho").value.trim();
+        await api("/api/v1/tenants", {
+          metodo: "POST",
+          cuerpo: {
+            nombre,
+            email,
+            password,
+            plan,
+            ...(nombreDueno ? { nombre_dueno: nombreDueno } : {}),
+            ...(nicho ? { niche_id: nicho } : {}),
+          },
+        });
+        $("altaNombre").value = "";
+        $("altaEmail").value = "";
+        $("altaNombreDueno").value = "";
+        $("altaPassword").value = "";
+        $("altaVerClave").checked = false;
+        $("altaPassword").type = "password";
+        $("altaPlan").value = "";
+        $("altaNicho").value = "";
+        estado.tenantsCargados = false;
+        await cargarTenants();
+        avisoLocal("tenantAviso", "Negocio creado. Falta permitir el correo del dueño en Cloudflare Access para que pueda entrar.", "ok");
+      } catch (error) {
+        avisoLocal("tenantAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
 
   $("calVer").addEventListener("click", () => void cargarCalendario());
   $("calSemana").addEventListener("click", () => {

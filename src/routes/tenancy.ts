@@ -3,6 +3,9 @@ import type { Env } from "../lib/env";
 import { codigoDb, filaPlataforma, type Database } from "../lib/db";
 import { jsonBody, read, readError } from "../lib/http";
 import type { TokenRecord } from "../lib/auth";
+import { embudos, users } from "../db/schema";
+import { huellaPassword } from "../lib/passwords";
+import { conTenantVarias } from "../lib/tenancy";
 import { esPlan } from "../lib/plans";
 import type { TenantState } from "./contratos";
 
@@ -82,6 +85,103 @@ export async function listarTenants(env: Env, db: Database, token: TokenRecord):
     return read(env, { ok: true, tenants: fila?.resultado ?? [] });
   } catch {
     return readError(env, "base_inaccesible", 503);
+  }
+}
+
+const CORREO_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Alta guiada (Pieza 1): crea tenant + usuario dueño + embudo vacío, solo para el dueño del
+// tenant de login de la plataforma. La contraseña inicial la escribe ese admin en el formulario y
+// solo viaja como huella PBKDF2; nunca vuelve en la respuesta. El tenant se crea con la función SQL
+// existente y usuario+embudo van en un mismo lote con RLS. Si el lote falla, el tenant ya existe:
+// la respuesta lo nombra para corrección manual, sin prometer atomicidad entre llamadas HTTP.
+export async function crearTenant(
+  env: Env,
+  db: Database,
+  request: Request,
+  trace: string,
+  token: TokenRecord,
+): Promise<Response> {
+  if (!token.tenantId || !env.LOGIN_TENANT_ID || token.tenantId !== env.LOGIN_TENANT_ID) {
+    return readError(env, "tenant_requerido", 403);
+  }
+  const cuerpo = await jsonBody(request, 4_096);
+  if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
+  const valor = cuerpo.valor;
+  const nombre = texto(valor.nombre, 200);
+  const email = texto(valor.email, 160)?.toLowerCase() ?? null;
+  const nombreDueno = texto(valor.nombre_dueno, 160) ?? nombre;
+  const password = typeof valor.password === "string" ? valor.password : "";
+  const plan = valor.plan;
+  const nicho = valor.niche_id === undefined || valor.niche_id === null
+    ? null
+    : texto(valor.niche_id, 80);
+  if (
+    !nombre || !email || !CORREO_OK.test(email) || !nombreDueno
+    || password.length < 8 || password.length > 200
+    || !esPlan(plan) || nicho === undefined
+  ) {
+    return readError(env, "parametros_invalidos", 400);
+  }
+
+  const tenantId = crypto.randomUUID();
+  const slug = nombre
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "negocio";
+  const externalRef = `${slug}-${Date.now()}`;
+
+  try {
+    const fila = await filaPlataforma<{ resultado: Provision }>(
+      db,
+      sql`select crm_provision_tenant(
+        ${tenantId}::uuid, ${externalRef}::text, ${nombre}::text, ${plan}::text,
+        ${nicho}::text, ${trace}::text
+      ) as resultado`,
+    );
+    const tenant = fila?.resultado;
+    if (!tenant) return readError(env, "provision_sin_resultado", 503);
+
+    const passwordHash = await huellaPassword(password);
+    const [usuarioFilas, embudoFilas] = await conTenantVarias<Array<{ id: string }>>(db, tenant.id, [
+      db
+        .insert(users)
+        .values({
+          tenantId: tenant.id,
+          email,
+          nombre: nombreDueno,
+          rol: "dueno",
+          estado: "activo",
+          passwordHash,
+          passwordUpdatedAt: new Date(),
+        })
+        .returning({ id: users.id }),
+      db
+        .insert(embudos)
+        .values({ tenantId: tenant.id, nombre: "Ventas", activo: true })
+        .returning({ id: embudos.id }),
+    ]);
+
+    return read(
+      env,
+      {
+        ok: true,
+        tenant: {
+          id: tenant.id,
+          external_ref: tenant.external_ref,
+          nombre: tenant.nombre,
+          plan: tenant.plan,
+          estado: tenant.estado,
+        },
+        usuario: { id: usuarioFilas?.[0]?.id ?? null, email, rol: "dueno" },
+        embudo_id: embudoFilas?.[0]?.id ?? null,
+      },
+      201,
+    );
+  } catch (error) {
+    return falloDb(env, error);
   }
 }
 

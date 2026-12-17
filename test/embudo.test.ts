@@ -129,7 +129,7 @@ describe("superficie HTTP de la etapa 3", () => {
   const ruta = (method: string, path: string) => ROUTES.find((r) => r.method === method && r.path === path);
 
   it("declara la superficie actual con su puerta RBAC", () => {
-    expect(ROUTES).toHaveLength(80);
+    expect(ROUTES).toHaveLength(81);
     expect(new Set(ROUTES.map((r) => r.path)).size).toBe(64);
     expect(ruta("GET", "/api/v1/embudos")?.scope).toBe("negocios:read");
     expect(ruta("POST", "/api/v1/negocios/{id}/ganar")?.recurso).toBe("negocios");

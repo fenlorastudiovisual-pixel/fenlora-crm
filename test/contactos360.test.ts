@@ -125,7 +125,7 @@ describe("superficie HTTP de contactos 360", () => {
   const ruta = (method: string, path: string) => ROUTES.find((r) => r.method === method && r.path === path);
 
   it("declara las rutas nuevas con su puerta RBAC", () => {
-    expect(ROUTES).toHaveLength(80);
+    expect(ROUTES).toHaveLength(81);
     expect(ruta("GET", "/api/v1/contactos")?.scope).toBe("contactos:read");
     expect(ruta("GET", "/api/v1/contactos")?.recurso).toBe("contactos");
     expect(ruta("PATCH", "/api/v1/contactos/{id}")?.accion).toBe("write");

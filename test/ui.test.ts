@@ -216,6 +216,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('estado.rol === "dueno"');
     expect(html).toContain("function mostrarVista(nombre)");
     expect(html).toContain('id="buscarTenants"');
+    expect(html).toContain('id="altaNombre"');
+    expect(html).toContain('id="altaEmail"');
+    expect(html).toContain('id="altaPassword"');
+    expect(html).toContain('id="guardarTenant"');
+    expect(html).toContain('api("/api/v1/tenants", {');
     expect(html).toContain("function renderTenants(filtro");
     expect(html).toContain('class="badge">Prueba</span>');
     expect(html).toContain('id="tituloVista"');
