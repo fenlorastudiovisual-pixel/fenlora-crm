@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROUTES } from "../src/index";
-import { listarTenants } from "../src/routes/tenancy";
+import { cambiarEstadoTenant, listarTenants } from "../src/routes/tenancy";
 import type { Database } from "../src/lib/db";
 import type { Env } from "../src/lib/env";
 import type { TokenRecord } from "../src/lib/auth";
@@ -65,6 +65,31 @@ describe("consola Super Admin: lista de tenants de solo lectura", () => {
     expect(cuerpo.ok).toBe(true);
     expect(cuerpo.tenants).toHaveLength(1);
     expect(cuerpo.tenants[0].nombre).toBe("FENLORA VISUAL STUDIO");
+    expect(llamadas()).toBe(1);
+  });
+
+  it("la ruta de suspender existe con escritura acotada", () => {
+    const ruta = ROUTES.find((r) => r.method === "PATCH" && r.path === "/api/v1/tenants/{id}");
+    expect(ruta).toBeDefined();
+    expect(ruta?.scope).toBe("tenants:write");
+    expect(ruta?.recurso).toBe("tenants");
+  });
+
+  it("suspende otro tenant pero nunca el de plataforma", async () => {
+    const { db, llamadas } = dbFake([{ resultado: { id: TENANT_PLATAFORMA, antes: "activo", estado: "activo", idempotente: true } }]);
+    const cuerpo = (estado: string) => new Request("https://crm.fenloravisual.com/api/v1/tenants/x", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ estado }),
+    });
+
+    const propio = await cambiarEstadoTenant(env, db, cuerpo("suspendido"), TENANT_PLATAFORMA, "t-1", tokenDe(TENANT_PLATAFORMA));
+    expect(propio.status).toBe(400);
+    expect(llamadas()).toBe(0);
+
+    const otroId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const otro = await cambiarEstadoTenant(env, db, cuerpo("suspendido"), otroId, "t-2", tokenDe(TENANT_PLATAFORMA));
+    expect(otro.status).toBe(200);
     expect(llamadas()).toBe(1);
   });
 

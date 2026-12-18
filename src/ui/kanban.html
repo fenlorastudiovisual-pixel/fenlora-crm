@@ -969,7 +969,18 @@
           t.negocios != null ? `${t.negocios} venta(s)` : "",
         ].filter(Boolean).join(" · ");
         const esPrueba = /ficticio|verificación etapa|piloto fenlora/i.test(String(t.nombre || ""));
-        return `<div class="cliente"><b>${esc(t.nombre || t.external_ref || "Tenant")}${esPrueba ? '<span class="badge">Prueba</span>' : ""}</b><div class="datos">${esc([...partes, conteos].filter(Boolean).join(" · "))}</div></div>`;
+        const accion = t.id && !t.plataforma
+          ? t.estado === "suspendido"
+            ? ` <button type="button" class="pequeno" data-reactivar="${esc(t.id)}">Reactivar</button>`
+            : t.estado === "activo"
+            ? ` <button type="button" class="pequeno peligro" data-suspender="${esc(t.id)}" data-nombre="${esc(t.nombre || t.external_ref || "")}">Suspender</button>`
+            : ""
+          : "";
+        return `<div class="cliente">
+          <span class="datos2"><b>${esc(t.nombre || t.external_ref || "Tenant")}${esPrueba ? '<span class="badge">Prueba</span>' : ""}</b>
+          <div class="datos">${esc([...partes, conteos].filter(Boolean).join(" · "))}</div></span>
+          ${accion}
+        </div>`;
       },
     );
   }
@@ -1638,6 +1649,24 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  $("tenantsLista").addEventListener("click", async (e) => {
+    const suspender = e.target?.closest?.("button[data-suspender]");
+    const reactivar = e.target?.closest?.("button[data-reactivar]");
+    const boton = suspender || reactivar;
+    if (!boton) return;
+    const id = suspender ? suspender.dataset.suspender : reactivar.dataset.reactivar;
+    const nuevoEstado = suspender ? "suspendido" : "activo";
+    const nombre = suspender?.dataset.nombre || "este negocio";
+    if (nuevoEstado === "suspendido" && !confirm(`¿Suspender "${nombre}"? No podrá entrar hasta reactivarlo.`)) return;
+    try {
+      await api(`/api/v1/tenants/${encodeURIComponent(id)}`, { metodo: "PATCH", cuerpo: { estado: nuevoEstado } });
+      await cargarTenants();
+      toast(nuevoEstado === "suspendido" ? "Negocio suspendido." : "Negocio reactivado.", "ok");
+    } catch (error) {
+      toast(`No se pudo cambiar: ${error.message}`, "error");
+    }
+  });
 
   $("clientes").addEventListener("click", (e) => {
     const boton = e.target?.closest?.("button[data-ver-ficha]");

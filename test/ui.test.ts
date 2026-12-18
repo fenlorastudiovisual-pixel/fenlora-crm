@@ -255,6 +255,8 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('id="guardarTenant"');
     expect(html).toContain('api("/api/v1/tenants", {');
     expect(html).toContain('id="altaClienteCrea"');
+    expect(html).toContain("data-suspender");
+    expect(html).toContain("data-reactivar");
     expect(html).toContain("cliente_crea_password: true");
     expect(html).toContain("function renderTenants(filtro");
     expect(html).toContain('class="badge">Prueba</span>');

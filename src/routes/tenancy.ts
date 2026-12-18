@@ -82,7 +82,11 @@ export async function listarTenants(env: Env, db: Database, token: TokenRecord):
       db,
       sql`select crm_platform_businesses() as resultado`,
     );
-    return read(env, { ok: true, tenants: fila?.resultado ?? [] });
+    const tenants = (fila?.resultado ?? []) as Array<Record<string, unknown>>;
+    return read(env, {
+      ok: true,
+      tenants: tenants.map((t) => ({ ...t, plataforma: t.id === env.LOGIN_TENANT_ID })),
+    });
   } catch {
     return readError(env, "base_inaccesible", 503);
   }
@@ -190,6 +194,41 @@ export async function crearTenant(
       },
       201,
     );
+  } catch (error) {
+    return falloDb(env, error);
+  }
+}
+
+// Suspender o reactivar un tenant desde la consola. Solo el dueño del tenant de plataforma y
+// nunca sobre el propio tenant de plataforma, para no bloquear la consola.
+export async function cambiarEstadoTenant(
+  env: Env,
+  db: Database,
+  request: Request,
+  idCrudo: string,
+  trace: string,
+  token: TokenRecord,
+): Promise<Response> {
+  if (!token.tenantId || !env.LOGIN_TENANT_ID || token.tenantId !== env.LOGIN_TENANT_ID) {
+    return readError(env, "tenant_requerido", 403);
+  }
+  const id = texto(idCrudo, 36);
+  if (!id || !UUID.test(id)) return readError(env, "parametros_invalidos", 400);
+  if (id === env.LOGIN_TENANT_ID) return readError(env, "tenant_plataforma", 400);
+  const cuerpo = await jsonBody(request, 1_024);
+  if (!cuerpo.ok) return readError(env, cuerpo.error, 400);
+  const estado = cuerpo.valor.estado === "activo" || cuerpo.valor.estado === "suspendido"
+    ? cuerpo.valor.estado
+    : null;
+  if (!estado) return readError(env, "parametros_invalidos", 400);
+
+  try {
+    const fila = await filaPlataforma<{ resultado: Cambio }>(
+      db,
+      sql`select crm_set_tenant_estado(${id}::uuid, ${estado}::text, ${trace}::text) as resultado`,
+    );
+    if (!fila?.resultado) return readError(env, "cambio_sin_resultado", 503);
+    return read(env, { ok: true, tenant: fila.resultado });
   } catch (error) {
     return falloDb(env, error);
   }

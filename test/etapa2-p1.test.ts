@@ -267,7 +267,7 @@ describe("superficie HTTP y contrato del P1", () => {
     // la Fase 2 de WhatsApp añade 2 rutas de canal y 1 de preflight, sin envíos (78);
     // Meta Ads añade 1 preflight sin gasto (79); el shell añade 1 lista de tenants (80);
     // el alta guiada añade 1 creación de tenant (81), mismo path que la lista.
-    expect(ROUTES).toHaveLength(83);
+    expect(ROUTES).toHaveLength(84);
     const porPath = new Map(ROUTES.map((r) => [r.path, r]));
     expect(porPath.get("/api/v1/webhooks/endpoints")?.scope).toBe("eventos:write");
     expect(porPath.get("/api/v1/webhooks/inbound")?.scope).toBeNull();

@@ -78,7 +78,7 @@ import {
 } from "./routes/mensajeria-whatsapp";
 import { preflightMetaAds } from "./routes/mensajeria-meta-ads";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
-import { cambiarEstado, crearTenant, listarTenants, provision } from "./routes/tenancy";
+import { cambiarEstado, cambiarEstadoTenant, crearTenant, listarTenants, provision } from "./routes/tenancy";
 import { puede } from "./lib/rbac";
 import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
@@ -109,6 +109,10 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "POST", path: "/api/v1/tenants", scope: "tenants:write", manejador: "tenantsCrear",
+    recurso: "tenants", accion: "write",
+  },
+  {
+    method: "PATCH", path: "/api/v1/tenants/{id}", scope: "tenants:write", manejador: "tenantEstado",
     recurso: "tenants", accion: "write",
   },
   {
@@ -471,6 +475,8 @@ async function despachar(
       return listarTenants(env, db, token!);
     case "tenantsCrear":
       return crearTenant(env, db, request, trace, token!);
+    case "tenantEstado":
+      return cambiarEstadoTenant(env, db, request, parametros.id ?? "", trace, token!);
     case "provision":
       return provision(env, db, request, trace);
     case "suspend":

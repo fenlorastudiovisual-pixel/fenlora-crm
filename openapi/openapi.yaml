@@ -209,6 +209,36 @@ paths:
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "409": { description: external_ref_duplicado }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/tenants/{id}:
+    patch:
+      tags: [tenencia]
+      summary: Suspender o reactivar un tenant (solo plataforma)
+      description: |
+        Solo el dueño del tenant de login de la plataforma, con scope `tenants:write`. Nunca
+        permite cambiar el estado del propio tenant de plataforma.
+      security:
+        - bearerAuth: ["tenants:write"]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [activo, suspendido] }
+      responses:
+        "200": { description: Estado cambiado y registrado }
+        "400": { description: parametros_invalidos o tenant_plataforma }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "404": { description: tenant_no_existe }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/provision:
     post:
       tags: [tenencia]
