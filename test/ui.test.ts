@@ -246,6 +246,7 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('api("/api/v1/mensajeria/consentimientos?limite=100")');
     expect(html).toContain('api("/api/v1/tenants")');
     expect(html).toContain('sesion.plataforma === true');
+    expect(html).toContain("[hidden] { display: none !important; }");
     expect(html).toContain("function mostrarVista(nombre)");
     expect(html).toContain('id="buscarTenants"');
     expect(html).toContain('id="altaNombre"');
