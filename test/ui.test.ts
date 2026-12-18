@@ -36,6 +36,11 @@ describe("interfaz visible del tablero", () => {
     expect(acceso).toContain("negocio_requerido");
     expect(acceso).toContain('href="/primer-acceso"');
     expect(primerAcceso).toContain('id="password"');
+    expect(primerAcceso).toContain('id="verPassword"');
+    expect(primerAcceso).toContain('id="verRepetir"');
+    expect(primerAcceso).toContain('id="coinciden"');
+    expect(primerAcceso).toContain("Las contraseñas coinciden.");
+    expect(primerAcceso).toContain("Las contraseñas no coinciden.");
     expect(primerAcceso).toContain('fetch("/api/v1/primer-acceso"');
     expect(primerAcceso).toContain("credentials: \"same-origin\"");
     expect(primerAccesoGenerado).toContain(JSON.stringify(primerAcceso));
