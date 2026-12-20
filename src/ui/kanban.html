@@ -284,6 +284,7 @@
     <div class="logo">FENLORA CRM<small>datos de tu tenant</small></div>
     <button type="button" class="nav-btn activo" data-vista="panel"><span class="ico">▦</span><span class="txt">Panel</span></button>
     <button type="button" class="nav-btn" data-vista="personas"><span class="ico">◉</span><span class="txt">Personas</span></button>
+    <button type="button" class="nav-btn" data-vista="empresas"><span class="ico">▣</span><span class="txt">Empresas</span></button>
     <button type="button" class="nav-btn" data-vista="reportes"><span class="ico">▤</span><span class="txt">Reportes</span></button>
     <button type="button" class="nav-btn" data-vista="calendario"><span class="ico">◷</span><span class="txt">Calendario</span></button>
     <button type="button" class="nav-btn" data-vista="mensajeria"><span class="ico">✉</span><span class="txt">Mensajería</span></button>
@@ -358,6 +359,50 @@
         </div>
       </div>
     </section>
+  </section>
+  <section id="vista-empresas" class="vista bloque" aria-label="Empresas del tenant" hidden>
+    <div class="vista-cabeza">
+      <h2>Empresas</h2>
+      <div class="buscador">
+        <input id="buscarEmpresas" type="search" placeholder="Buscar empresa por nombre…" aria-label="Buscar empresa">
+      </div>
+    </div>
+    <div class="msg-layout">
+      <div class="msg-form">
+        <h3>Nueva empresa</h3>
+        <label class="campo-form"><span>Nombre</span>
+          <input id="empresaNombre" type="text" inputmode="text" aria-label="Nombre de la empresa">
+        </label>
+        <label class="campo-form"><span>NIT (opcional)</span>
+          <input id="empresaNit" type="text" inputmode="text" aria-label="NIT de la empresa">
+        </label>
+        <label class="campo-form"><span>Referencia externa (opcional)</span>
+          <input id="empresaRef" type="text" inputmode="text" aria-label="Referencia externa de la empresa">
+        </label>
+        <button type="button" id="guardarEmpresa" class="primario">Crear empresa</button>
+        <div id="empresaAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista">
+        <h3>Registradas</h3>
+        <div id="empresasLista" class="clientes"></div>
+        <p id="empresasInfo" class="pie"></p>
+      </div>
+    </div>
+    <div id="fichaEmpresa" class="bloque" hidden>
+      <div class="msg-layout">
+        <div class="msg-form">
+          <div id="empresaDatos"></div>
+          <p>
+            <button type="button" id="editarEmpresa" class="pequeno">Editar empresa</button>
+            <button type="button" id="cerrarFichaEmpresa" class="pequeno">Cerrar ficha</button>
+          </p>
+        </div>
+        <div class="msg-lista">
+          <h3>Personas de esta empresa</h3>
+          <div id="empresaContactos" class="lista-tarjetas"></div>
+        </div>
+      </div>
+    </div>
   </section>
   <section id="vista-reportes" class="vista bloque" aria-label="Reportes" hidden>
     <h2>Reportes</h2>
@@ -684,6 +729,11 @@
     tenantsCargados: false,
     tenants: [],
     tenantsOk: false,
+    empresasCargadas: false,
+    empresas: [],
+    empresasOk: false,
+    fichaEmpresaId: null,
+    fichaEmpresaDatos: null,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -1013,6 +1063,7 @@
   const TITULOS_VISTA = {
     panel: "Tablero de ventas",
     personas: "Personas",
+    empresas: "Empresas",
     reportes: "Reportes",
     calendario: "Calendario",
     mensajeria: "Mensajería",
@@ -1021,7 +1072,7 @@
   };
 
   function mostrarVista(nombre) {
-    for (const vista of ["panel", "personas", "reportes", "calendario", "mensajeria", "ajustes", "admin"]) {
+    for (const vista of ["panel", "personas", "empresas", "reportes", "calendario", "mensajeria", "ajustes", "admin"]) {
       const seccion = $(`vista-${vista}`);
       if (seccion) seccion.hidden = vista !== nombre;
     }
@@ -1031,6 +1082,7 @@
     document.querySelectorAll(".nav-btn[data-vista]").forEach((boton) => {
       boton.classList.toggle("activo", boton.dataset.vista === nombre);
     });
+    if (nombre === "empresas" && !estado.empresasCargadas) void cargarEmpresas();
     if (nombre === "mensajeria" && !estado.mensajeriaCargada) void cargarMensajeria();
     if (nombre === "admin" && !estado.tenantsCargados) void cargarTenants();
     if (nombre === "ajustes") pintarAjustes();
@@ -1152,6 +1204,77 @@
     } catch (error) {
       caja.hidden = true;
       aviso(`No se pudo abrir la ficha: ${error.message}`, "error");
+    }
+  }
+
+  async function buscarEmpresas(texto = "") {
+    const consulta = new URLSearchParams({ limite: "100" });
+    const limpio = String(texto || "").trim();
+    if (limpio) consulta.set("q", limpio);
+    const datos = await api(`/api/v1/empresas?${consulta}`).catch(() => null);
+    return { empresas: datos?.empresas || [], ok: Boolean(datos) };
+  }
+
+  function renderEmpresas() {
+    $("empresasLista").innerHTML = estado.empresasOk
+      ? estado.empresas.length
+        ? estado.empresas.map((e) => `
+          <div class="cliente">
+            <span class="avatar">${esc(iniciales(e.nombre))}</span>
+            <span class="datos2"><b>${esc(e.nombre)}</b>
+              <div class="datos">${esc([e.nit, e.external_ref].filter(Boolean).join(" · ") || "Sin NIT ni referencia")}</div>
+              <button type="button" class="pequeno" data-ver-empresa="${esc(e.id)}">Ver ficha</button>
+            </span>
+          </div>`).join("")
+        : '<div class="vacio2">Sin empresas todavía. Crea una con el formulario.</div>'
+      : '<div class="vacio2">No se pudo cargar. Revisa tu sesión.</div>';
+    $("empresasInfo").textContent = estado.empresasOk
+      ? `${estado.empresas.length} empresa(s) mostradas (máximo 100 por búsqueda).`
+      : "";
+  }
+
+  async function cargarEmpresas() {
+    const resultado = await buscarEmpresas($("buscarEmpresas")?.value || "");
+    estado.empresas = resultado.empresas;
+    estado.empresasOk = resultado.ok;
+    renderEmpresas();
+    estado.empresasCargadas = true;
+  }
+
+  async function abrirFichaEmpresa(id) {
+    estado.fichaEmpresaId = id;
+    const caja = $("fichaEmpresa");
+    caja.hidden = false;
+    $("empresaDatos").innerHTML = '<div class="vacio2">Cargando ficha…</div>';
+    $("empresaContactos").innerHTML = "";
+    try {
+      const datos = await api(`/api/v1/empresas/${encodeURIComponent(id)}`);
+      estado.fichaEmpresaDatos = datos;
+      const e = datos.empresa || {};
+      const filaDato = (etiqueta, valor) =>
+        `<div class="ficha-row"><span>${esc(etiqueta)}</span><b>${esc(valor || "—")}</b></div>`;
+      $("empresaDatos").innerHTML = `
+        <div class="cliente" style="border:0;padding:0;background:none">
+          <span class="avatar">${esc(iniciales(e.nombre))}</span>
+          <span class="datos2"><b style="font-size:16px">${esc(e.nombre || "Empresa")}</b></span>
+        </div>
+        ${filaDato("NIT", e.nit)}
+        ${filaDato("Referencia externa", e.external_ref)}
+        ${filaDato("Creada", fechaCorta(e.created_at))}`;
+      const contactosDe = datos.contactos || [];
+      $("empresaContactos").innerHTML = contactosDe.length
+        ? contactosDe.map((c) => filaItem(
+            c.nombre || "Persona",
+            c.email || "",
+            "",
+            iniciales(c.nombre),
+            ` <button type="button" class="pequeno" data-ver-persona="${esc(c.id)}">Ver ficha</button>`,
+          )).join("")
+        : '<div class="vacio2">Todavía no hay personas asociadas a esta empresa.</div>';
+      caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (error) {
+      caja.hidden = true;
+      toast(`No se pudo abrir la ficha: ${error.message}`, "error");
     }
   }
 
@@ -1710,6 +1833,84 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  let temporizadorEmpresas = null;
+  $("buscarEmpresas").addEventListener("input", () => {
+    clearTimeout(temporizadorEmpresas);
+    temporizadorEmpresas = setTimeout(() => void cargarEmpresas(), 300);
+  });
+
+  $("guardarEmpresa").addEventListener("click", async () => {
+    await conBoton($("guardarEmpresa"), "Creando…", async () => {
+      try {
+        const nombre = $("empresaNombre").value.trim();
+        if (!nombre) { avisoLocal("empresaAviso", "Escribe el nombre de la empresa.", "error"); return; }
+        const nit = $("empresaNit").value.trim();
+        const ref = $("empresaRef").value.trim();
+        await api("/api/v1/empresas", {
+          metodo: "POST",
+          cuerpo: { nombre, ...(nit ? { nit } : {}), ...(ref ? { external_ref: ref } : {}) },
+        });
+        $("empresaNombre").value = "";
+        $("empresaNit").value = "";
+        $("empresaRef").value = "";
+        estado.empresasCargadas = false;
+        await cargarEmpresas();
+        toast("Empresa creada.", "ok");
+      } catch (error) {
+        avisoLocal("empresaAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("empresasLista").addEventListener("click", (e) => {
+    const boton = e.target?.closest?.("button[data-ver-empresa]");
+    if (boton) void abrirFichaEmpresa(boton.dataset.verEmpresa);
+  });
+
+  $("empresaContactos").addEventListener("click", (e) => {
+    const boton = e.target?.closest?.("button[data-ver-persona]");
+    if (!boton) return;
+    mostrarVista("personas");
+    void abrirFicha(boton.dataset.verPersona);
+  });
+
+  $("cerrarFichaEmpresa").addEventListener("click", () => {
+    estado.fichaEmpresaId = null;
+    $("fichaEmpresa").hidden = true;
+  });
+
+  $("editarEmpresa").addEventListener("click", async () => {
+    const actual = estado.fichaEmpresaDatos?.empresa;
+    if (!actual) return;
+    const datos = await modal({
+      titulo: "Editar empresa",
+      campos: [
+        { nombre: "nombre", etiqueta: "Nombre", tipo: "text", valor: actual.nombre || "", requerido: true },
+        { nombre: "nit", etiqueta: "NIT (opcional)", tipo: "text", inputmode: "text", valor: actual.nit || "" },
+        { nombre: "external_ref", etiqueta: "Referencia externa (opcional)", tipo: "text", inputmode: "text", valor: actual.external_ref || "" },
+      ],
+      aceptar: "Guardar",
+    });
+    if (!datos) return;
+    const nombre = String(datos.nombre || "").trim();
+    if (!nombre) { toast("Escribe el nombre.", "error"); return; }
+    try {
+      await api(`/api/v1/empresas/${encodeURIComponent(actual.id)}`, {
+        metodo: "PATCH",
+        cuerpo: {
+          nombre,
+          nit: String(datos.nit || "").trim(),
+          external_ref: String(datos.external_ref || "").trim(),
+        },
+      });
+      await cargarEmpresas();
+      await abrirFichaEmpresa(actual.id);
+      toast("Empresa actualizada.", "ok");
+    } catch (error) {
+      toast(`No se pudo guardar: ${error.message}`, "error");
+    }
+  });
 
   $("tenantsLista").addEventListener("click", async (e) => {
     const suspender = e.target?.closest?.("button[data-suspender]");
