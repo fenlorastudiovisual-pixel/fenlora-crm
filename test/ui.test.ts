@@ -256,6 +256,11 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('api("/api/v1/tenants", {');
     expect(html).toContain('id="altaClienteCrea"');
     expect(html).toContain("data-suspender");
+    expect(html).toContain('data-vista="reportes"');
+    expect(html).toContain('id="vista-reportes"');
+    expect(html).toContain("function renderReportes()");
+    expect(html).toContain("Ticket promedio ganado");
+    expect(html).toContain('id="reportesMotivos"');
     expect(html).toContain("data-reactivar");
     expect(html).toContain("cliente_crea_password: true");
     expect(html).toContain("function renderTenants(filtro");

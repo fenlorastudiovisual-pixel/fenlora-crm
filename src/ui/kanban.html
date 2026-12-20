@@ -284,6 +284,7 @@
     <div class="logo">FENLORA CRM<small>datos de tu tenant</small></div>
     <button type="button" class="nav-btn activo" data-vista="panel"><span class="ico">▦</span><span class="txt">Panel</span></button>
     <button type="button" class="nav-btn" data-vista="personas"><span class="ico">◉</span><span class="txt">Personas</span></button>
+    <button type="button" class="nav-btn" data-vista="reportes"><span class="ico">▤</span><span class="txt">Reportes</span></button>
     <button type="button" class="nav-btn" data-vista="calendario"><span class="ico">◷</span><span class="txt">Calendario</span></button>
     <button type="button" class="nav-btn" data-vista="mensajeria"><span class="ico">✉</span><span class="txt">Mensajería</span></button>
     <button type="button" class="nav-btn" data-vista="ajustes"><span class="ico">⚙</span><span class="txt">Ajustes</span></button>
@@ -357,6 +358,15 @@
         </div>
       </div>
     </section>
+  </section>
+  <section id="vista-reportes" class="vista bloque" aria-label="Reportes" hidden>
+    <h2>Reportes</h2>
+    <p class="pie">Calculado sobre el embudo cargado (máximo 500 ventas). No se convierten monedas ni se inventan cifras.</p>
+    <div id="reportesCards" class="cards-grid"></div>
+    <h3>Por paso</h3>
+    <div id="reportesPasos" class="lista-tarjetas"></div>
+    <h3>Motivos de pérdida</h3>
+    <div id="reportesMotivos" class="lista-tarjetas"></div>
   </section>
   <section id="vista-personas" class="vista bloque" aria-label="Personas del tenant" hidden>
     <div class="vista-cabeza">
@@ -841,7 +851,7 @@
       <span class="avatar">${esc(inicial || "?")}</span>
       <span class="datos2"><b>${esc(titulo)}</b>${subtitulo ? `<small>${esc(subtitulo)}</small>` : ""}</span>
       ${accionHtml}
-      ${pillEstado(estadoValor, textoPill)}
+      ${estadoValor ? pillEstado(estadoValor, textoPill) : ""}
     </div>`;
   }
 
@@ -1003,6 +1013,7 @@
   const TITULOS_VISTA = {
     panel: "Tablero de ventas",
     personas: "Personas",
+    reportes: "Reportes",
     calendario: "Calendario",
     mensajeria: "Mensajería",
     ajustes: "Ajustes",
@@ -1010,7 +1021,7 @@
   };
 
   function mostrarVista(nombre) {
-    for (const vista of ["panel", "personas", "calendario", "mensajeria", "ajustes", "admin"]) {
+    for (const vista of ["panel", "personas", "reportes", "calendario", "mensajeria", "ajustes", "admin"]) {
       const seccion = $(`vista-${vista}`);
       if (seccion) seccion.hidden = vista !== nombre;
     }
@@ -1203,6 +1214,7 @@
       contactoTelefono: String(fila.contacto_telefono ?? fila.contactoTelefono ?? ""),
       ganado: Boolean(fila.ganado),
       perdido: Boolean(fila.perdido),
+      motivoPerdida: String(fila.motivo_perdida ?? fila.motivoPerdida ?? ""),
     };
   }
 
@@ -1253,6 +1265,8 @@
       <div class="chip"><small>Valor ponderado</small><b>${dinero(ponderado, moneda)}</b></div>
       <div class="chip"><small>Pasos del proceso</small><b>${estado.etapas.length}</b></div>`;
 
+    renderReportes();
+
     $("clientes").innerHTML = estado.sinPermisoClientes
       ? '<div class="vacio">Tu sesión no permite ver personas. Cierra sesión y vuelve a entrar.</div>'
       : estado.contactos.length
@@ -1298,6 +1312,53 @@
         <div class="contenido">${tarjetas}</div>
       </article>`;
     }).join("");
+  }
+
+  // Reportes del tenant sobre el embudo cargado: conteos y sumas reales, sin promedios que no
+  // salgan de los datos.
+  function renderReportes() {
+    const todas = estado.negocios;
+    const abiertas = todas.filter((n) => !n.ganado && !n.perdido);
+    const ganadas = todas.filter((n) => n.ganado);
+    const perdidas = todas.filter((n) => n.perdido);
+    const suma = (filas) => filas.reduce((a, n) => a + Number(n.valorCents || 0), 0);
+    const moneda = todas[0]?.moneda || "";
+    const tarjetas = [
+      ["Ventas abiertas", String(abiertas.length)],
+      ["Ganadas", String(ganadas.length)],
+      ["Perdidas", String(perdidas.length)],
+      ["Valor abierto", dinero(suma(abiertas), moneda)],
+      ["Valor ganado", dinero(suma(ganadas), moneda)],
+      ["Ticket promedio ganado", dinero(ganadas.length ? suma(ganadas) / ganadas.length : 0, moneda)],
+    ];
+    $("reportesCards").innerHTML = tarjetas
+      .map(([etiqueta, valor]) => `<div class="resumen-card"><small>${esc(etiqueta)}</small><b>${esc(valor)}</b></div>`)
+      .join("");
+
+    $("reportesPasos").innerHTML = estado.etapas.length
+      ? estado.etapas.map((e) => {
+          const filas = todas.filter((n) => n.etapaId === e.id);
+          const res = estado.resumen.find((r) => r.etapa === e.nombre);
+          return filaItem(
+            e.nombre,
+            `${filas.length} venta(s) · ${dinero(suma(filas), moneda)}${res ? ` · ponderado ${dinero(res.valor_ponderado_cents, moneda)}` : ""}`,
+            "",
+            "◷",
+          );
+        }).join("")
+      : '<div class="vacio2">Sin pasos en este embudo.</div>';
+
+    const motivos = new Map();
+    for (const n of perdidas) {
+      const clave = String(n.motivoPerdida || "").trim() || "Sin motivo";
+      motivos.set(clave, (motivos.get(clave) || 0) + 1);
+    }
+    $("reportesMotivos").innerHTML = motivos.size
+      ? [...motivos.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([motivo, cantidad]) => filaItem(motivo, `${cantidad} venta(s) perdida(s)`, "", "✕"))
+          .join("")
+      : '<div class="vacio2">Sin ventas perdidas.</div>';
   }
 
   function tarjeta(n, columnas) {
