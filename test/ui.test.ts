@@ -259,6 +259,12 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('data-vista="empresas"');
     expect(html).toContain('id="vista-empresas"');
     expect(html).toContain('id="guardarEmpresa"');
+    expect(html).toContain('id="importArchivo"');
+    expect(html).toContain('id="importarPersonas"');
+    expect(html).toContain('id="exportarPersonas"');
+    expect(html).toContain('api("/api/v1/contactos/importar", { metodo: "POST", cuerpo: { contactos: lote } })');
+    expect(html).toContain('api("/api/v1/contactos/exportar")');
+    expect(html).toContain("function filasDesdeCsv(texto)");
     expect(html).toContain('api(`/api/v1/empresas?${consulta}`)');
     expect(html).toContain('id="fichaEmpresa"');
     expect(html).toContain("function abrirFichaEmpresa(id)");

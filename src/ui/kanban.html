@@ -422,6 +422,22 @@
     </div>
     <div id="clientes" class="clientes"></div>
     <p id="personasInfo" class="pie"></p>
+    <div class="msg-layout">
+      <div class="msg-form">
+        <h3>Importar personas</h3>
+        <p class="pie">Archivo JSON o CSV con columnas <b>nombre</b>, <b>email</b>, <b>telefono</b>, <b>origen</b>, <b>external_ref</b>. Se envía en lotes de 500.</p>
+        <input id="importArchivo" type="file" accept=".json,.csv" aria-label="Archivo de personas">
+        <p id="importPreview" class="pie"></p>
+        <button type="button" id="importarPersonas" class="primario" disabled>Importar</button>
+        <div id="importAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-form">
+        <h3>Exportar personas</h3>
+        <p class="pie">Descarga todas las personas del tenant en JSON (hasta 5.000), listo para reimportar.</p>
+        <button type="button" id="exportarPersonas" class="primario">Exportar JSON</button>
+        <div id="exportAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+    </div>
     <div id="fichaPersona" class="bloque" hidden>
       <div class="msg-layout">
         <div class="msg-form">
@@ -1833,6 +1849,116 @@
     }, 300);
   });
   $("buscarTenants").addEventListener("input", (e) => renderTenants(e.target.value));
+
+  // Importar/exportar personas: JSON o CSV, por lotes de 500 (límite de la API).
+  let filasImportar = [];
+  const COLUMNAS_IMPORT = ["nombre", "email", "telefono", "origen", "external_ref"];
+
+  function filasDesdeJson(texto) {
+    const datos = JSON.parse(texto);
+    const filas = Array.isArray(datos) ? datos : Array.isArray(datos?.contactos) ? datos.contactos : null;
+    if (!filas) throw new Error("El JSON debe ser una lista o tener la clave contactos.");
+    return filas;
+  }
+
+  function filasDesdeCsv(texto) {
+    const lineas = texto.split(/\r?\n/).filter((linea) => linea.trim());
+    if (lineas.length < 2) throw new Error("El CSV necesita encabezado y al menos una fila.");
+    const separar = (linea) => {
+      const celdas = [];
+      let actual = "";
+      let comillas = false;
+      for (let i = 0; i < linea.length; i += 1) {
+        const c = linea[i];
+        if (comillas) {
+          if (c === '"' && linea[i + 1] === '"') { actual += '"'; i += 1; }
+          else if (c === '"') comillas = false;
+          else actual += c;
+        } else if (c === '"') comillas = true;
+        else if (c === ",") { celdas.push(actual); actual = ""; }
+        else actual += c;
+      }
+      celdas.push(actual);
+      return celdas.map((x) => x.trim());
+    };
+    const cabecera = separar(lineas[0]).map((h) => h.toLowerCase());
+    const indices = {};
+    cabecera.forEach((h, i) => { if (COLUMNAS_IMPORT.includes(h)) indices[h] = i; });
+    if (indices.nombre === undefined) throw new Error("El CSV debe tener una columna nombre.");
+    return lineas.slice(1).map((linea) => {
+      const celdas = separar(linea);
+      const fila = {};
+      for (const [clave, i] of Object.entries(indices)) if (celdas[i]) fila[clave] = celdas[i];
+      return fila;
+    });
+  }
+
+  function prepararImportacion(filas) {
+    filasImportar = filas.filter((f) => f && typeof f === "object" && String(f.nombre || "").trim());
+    $("importarPersonas").disabled = filasImportar.length === 0;
+    $("importPreview").textContent = filasImportar.length
+      ? `${filasImportar.length} persona(s) listas. Primeras: ${filasImportar.slice(0, 3).map((f) => f.nombre).join(", ")}.`
+      : "Ninguna fila válida: hace falta al menos el nombre.";
+  }
+
+  $("importArchivo").addEventListener("change", async (e) => {
+    const archivo = e.target.files?.[0];
+    if (!archivo) return;
+    try {
+      const contenido = await archivo.text();
+      const filas = /\.csv$/i.test(archivo.name) ? filasDesdeCsv(contenido) : filasDesdeJson(contenido);
+      prepararImportacion(filas);
+    } catch (error) {
+      filasImportar = [];
+      $("importarPersonas").disabled = true;
+      $("importPreview").textContent = "";
+      avisoLocal("importAviso", `No se pudo leer el archivo: ${error.message}`, "error");
+    }
+  });
+
+  $("importarPersonas").addEventListener("click", async () => {
+    await conBoton($("importarPersonas"), "Importando…", async () => {
+      try {
+        let insertadas = 0;
+        let omitidas = 0;
+        for (let i = 0; i < filasImportar.length; i += 500) {
+          const lote = filasImportar.slice(i, i + 500);
+          const datos = await api("/api/v1/contactos/importar", { metodo: "POST", cuerpo: { contactos: lote } });
+          insertadas += Number(datos?.importacion?.insertadas || 0);
+          omitidas += Number(datos?.importacion?.omitidas || 0);
+        }
+        filasImportar = [];
+        $("importArchivo").value = "";
+        $("importPreview").textContent = "";
+        $("importarPersonas").disabled = true;
+        await cargar();
+        avisoLocal("importAviso", `Importación terminada: ${insertadas} insertada(s), ${omitidas} omitida(s).`, "ok");
+      } catch (error) {
+        avisoLocal("importAviso", `No se pudo importar: ${error.message}`, "error");
+      }
+    });
+  });
+
+  $("exportarPersonas").addEventListener("click", async () => {
+    await conBoton($("exportarPersonas"), "Exportando…", async () => {
+      try {
+        const datos = await api("/api/v1/contactos/exportar");
+        const contactos = datos?.contactos || [];
+        const blob = new Blob([JSON.stringify({ contactos }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = `personas-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL(url);
+        avisoLocal("exportAviso", `Exportadas ${contactos.length} persona(s).`, "ok");
+      } catch (error) {
+        avisoLocal("exportAviso", `No se pudo exportar: ${error.message}`, "error");
+      }
+    });
+  });
 
   let temporizadorEmpresas = null;
   $("buscarEmpresas").addEventListener("input", () => {
