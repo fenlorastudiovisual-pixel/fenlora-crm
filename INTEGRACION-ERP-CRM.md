@@ -126,10 +126,53 @@ contenido de conversaciones.
 - Registro de entregas sin datos personales.
 - Rotación de secretos por `wrangler secret put`.
 
+## 7 bis. Formato exacto del evento ERP → CRM
+
+**verificado en el CRM (2026-12-21)**: el receptor ya existe (`POST /api/v1/webhooks/inbound`) y
+es idempotente. No hace falta construir otro.
+
+- Endpoint: `POST https://crm.fenloravisual.com/api/v1/webhooks/inbound`
+- Cabeceras obligatorias:
+  - `content-type: application/json`
+  - `x-fenlora-timestamp: <segundos unix, 10 dígitos>`
+  - `x-fenlora-kid: v1`
+  - `x-fenlora-signature: v1=<hex HMAC-SHA256>`
+- Firma: `HMAC-SHA256(secreto, "${timestamp}.${cuerpoCrudo}")` con el secreto
+  `WEBHOOK_INBOUND_SECRET`. El timestamp va dentro del material firmado.
+- Cuerpo:
+
+```json
+{
+  "tenant_id": "<uuid del tenant del CRM>",
+  "event_id": "<uuid único del evento>",
+  "tipo": "invoice.issued",
+  "payload": { "documento_ref": "FAC-001", "total_cents": 123400, "moneda": "COP" },
+  "trace_id": "opcional"
+}
+```
+
+- Tipos aceptados y payload mínimo (JSON Schema público en
+  `/schemas/events/v1/<tipo>.json`):
+
+| tipo | payload mínimo |
+| --- | --- |
+| `invoice.issued` | `documento_ref` (texto), `total_cents` (entero), `moneda` (texto), `contacto_external_ref` opcional |
+| `order.delivered` | `pedido_ref` (texto), `entregado_at` opcional, `contacto_external_ref` opcional |
+| `payment.received` | `pago_ref` (texto), `total_cents` (entero), `moneda` (texto), `documento_ref` opcional |
+
+- Idempotencia por `event_id`: repetir el mismo evento no duplica nada.
+- Respuestas: `202` nuevo y publicado · `200` duplicado · `400` formato inválido · `401` firma
+  inválida · `403` función desactivada · `503` base inaccesible.
+- Requisitos en el CRM: cargar `WEBHOOK_INBOUND_SECRET` con `wrangler secret put` y poner
+  `FEATURE_WEBHOOKS_ENTRANTES=1`. Hoy el flag está apagado por defecto. **NO VERIFICADO** en
+  producción.
+- El ERP necesita el `tenant_id` del CRM (mapa de la sección 3) y el secreto que le entregue el
+  dueño por su terminal, nunca por el chat.
+
 ## 8. Autenticación entre sistemas
 
-- **ERP → CRM**: token de servicio del CRM con scope `tenant:admin` para provisionar y
-  `eventos:write` para eventos.
+- **ERP → CRM**: webhook entrante firmado con HMAC (sección 7 bis). Los tokens de servicio del
+  CRM son de solo lectura, así que no se usan para escribir eventos.
 - **CRM → ERP**: API key del ERP (`erp_live_…`) con scope mínimo de lectura/escritura según el
   evento, o webhook firmado.
 - Ningún token de usuario se guarda en el otro sistema.

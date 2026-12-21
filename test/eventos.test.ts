@@ -14,10 +14,14 @@ const OTRO = "22222222-2222-4222-8222-222222222222";
 
 describe("catálogo de eventos", () => {
   it("contiene los catorce eventos del contrato y rechaza los inventados", () => {
-    expect(EVENTOS).toHaveLength(14);
+    expect(EVENTOS).toHaveLength(17);
     expect(EVENTOS).toContain("deal.won");
     expect(EVENTOS).toContain("demo.engaged");
     expect(EVENTOS).toContain("alert.raised");
+    for (const tipo of ["invoice.issued", "order.delivered", "payment.received"]) {
+      expect(EVENTOS).toContain(tipo);
+      expect(esEvento(tipo)).toBe(true);
+    }
     expect(esEvento("deal.won")).toBe(true);
     expect(esEvento("deal.win")).toBe(false);
     expect(esEvento(undefined)).toBe(false);

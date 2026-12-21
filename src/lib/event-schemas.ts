@@ -70,6 +70,32 @@ const DEFINICIONES: Readonly<Record<TipoEvento, Definicion>> = {
     required: ["motivo"],
     properties: { motivo: { type: "string" }, severidad: { type: ["string", "null"] } },
   },
+  "invoice.issued": {
+    required: ["documento_ref", "total_cents", "moneda"],
+    properties: {
+      documento_ref: { type: "string" },
+      total_cents: { type: "integer" },
+      moneda: { type: "string" },
+      contacto_external_ref: { type: ["string", "null"] },
+    },
+  },
+  "order.delivered": {
+    required: ["pedido_ref"],
+    properties: {
+      pedido_ref: { type: "string" },
+      entregado_at: { type: ["string", "null"], format: "date-time" },
+      contacto_external_ref: { type: ["string", "null"] },
+    },
+  },
+  "payment.received": {
+    required: ["pago_ref", "total_cents", "moneda"],
+    properties: {
+      pago_ref: { type: "string" },
+      total_cents: { type: "integer" },
+      moneda: { type: "string" },
+      documento_ref: { type: ["string", "null"] },
+    },
+  },
 };
 
 export function esEventoConEsquema(valor: string): valor is TipoEvento {

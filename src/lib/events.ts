@@ -18,6 +18,11 @@ export const EVENTOS = [
   "demo.engaged",
   "demo.expired",
   "alert.raised",
+  // Integración ERP → CRM (INTEGRACION-ERP-CRM.md). El ERP los emite; el CRM los recibe por
+  // POST /api/v1/webhooks/inbound con firma HMAC.
+  "invoice.issued",
+  "order.delivered",
+  "payment.received",
 ] as const;
 export type TipoEvento = (typeof EVENTOS)[number];
 

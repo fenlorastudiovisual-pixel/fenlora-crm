@@ -95,7 +95,7 @@ describe("espejo Drizzle de la etapa 2", () => {
 
 describe("esquemas públicos de eventos", () => {
   it("los 14 tipos declarados tienen esquema y envelope versionado", () => {
-    expect(EVENTOS).toHaveLength(14);
+    expect(EVENTOS).toHaveLength(17);
     for (const tipo of EVENTOS) {
       expect(esEventoConEsquema(tipo)).toBe(true);
       const esquema = esquemaDe(tipo) as {
