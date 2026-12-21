@@ -79,6 +79,7 @@ import {
 import { preflightMetaAds } from "./routes/mensajeria-meta-ads";
 import { correrRelay, metricasOutbox, registrarEndpoint, webhookEntrante } from "./routes/eventos";
 import { cambiarEstado, cambiarEstadoTenant, crearTenant, listarTenants, provision } from "./routes/tenancy";
+import { listarEnvios } from "./routes/mensajeria-envios";
 import { puede } from "./lib/rbac";
 import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
@@ -366,6 +367,10 @@ export const ROUTES: readonly Route[] = [
     recurso: "campanas", accion: "read",
   },
   {
+    method: "GET", path: "/api/v1/mensajeria/envios", scope: "mensajeria:read", manejador: "mensajeriaEnviosListar",
+    recurso: "campanas", accion: "read",
+  },
+  {
     method: "GET", path: "/api/v1/mensajeria/campanas", scope: "mensajeria:read", manejador: "mensajeriaCampanasListar",
     recurso: "campanas", accion: "read",
   },
@@ -613,6 +618,8 @@ async function despachar(
       return crearAudiencia(env, db, request, token!);
     case "mensajeriaAudienciaVistaPrevia":
       return vistaPreviaAudiencia(env, db, parametros.id ?? "", token!);
+    case "mensajeriaEnviosListar":
+      return listarEnvios(env, db, token!);
     case "mensajeriaCampanasListar":
       return listarCampanas(env, db, token!);
     case "mensajeriaCampanaCrear":

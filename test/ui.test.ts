@@ -199,6 +199,10 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('data-tab="resumen"');
     expect(html).toContain('data-tab="canales"');
     expect(html).toContain('data-tab="consentimientos"');
+    expect(html).toContain('data-tab="envios"');
+    expect(html).toContain('id="tab-envios"');
+    expect(html).toContain('id="enviosLista"');
+    expect(html).toContain('api("/api/v1/mensajeria/envios")');
     expect(html).toContain('id="tab-resumen"');
     expect(html).toContain('id="resumenCards"');
     expect(html).toContain("function mostrarTabMensajeria(nombre)");

@@ -68,8 +68,8 @@ function dbConFilas(filas: unknown[]): Database {
 }
 
 describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
-  it("las catorce rutas de mensajería existen y ninguna lleva `mensajeria:send`", () => {
-    expect(RUTAS_MENSAJERIA).toHaveLength(14);
+  it("las quince rutas de mensajería existen y ninguna lleva `mensajeria:send`", () => {
+    expect(RUTAS_MENSAJERIA).toHaveLength(15);
     for (const ruta of RUTAS_MENSAJERIA) {
       expect(ruta.scope).toMatch(/^mensajeria:(read|write)$/);
       expect(ruta.scope).not.toBe("mensajeria:send");
@@ -101,6 +101,13 @@ describe("Fase 1 de mensajería: ninguna ruta de envío", () => {
       // La auditoría solo guarda referencias: ningún body de mensaje sale del CRM.
       expect(codigo).not.toMatch(/cuerpo_del_mensaje|message_body/i);
     }
+  });
+
+  it("el módulo de envíos es solo lectura: ninguna escritura sobre la tabla", () => {
+    const codigo = leer("src/routes/mensajeria-envios.ts");
+    expect(codigo).not.toMatch(/\binsert\s*\(|\bupdate\s*\(|\bdelete\s*\(/);
+    expect(codigo).not.toContain("mensajeria:send");
+    expect(codigo).not.toContain("graph.facebook.com");
   });
 
   it("el contrato OpenAPI no publica envío ni scope de envío", () => {

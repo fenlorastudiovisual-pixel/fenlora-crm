@@ -513,6 +513,7 @@
       <button type="button" class="tab-btn" data-tab="canales" role="tab">Canales</button>
       <button type="button" class="tab-btn" data-tab="plantillas" role="tab">Plantillas</button>
       <button type="button" class="tab-btn" data-tab="campanas" role="tab">Campañas</button>
+      <button type="button" class="tab-btn" data-tab="envios" role="tab">Envíos</button>
       <button type="button" class="tab-btn" data-tab="consentimientos" role="tab">Consentimientos</button>
     </div>
     <div id="tab-resumen" class="tab-panel" role="tabpanel">
@@ -618,6 +619,11 @@
       <div id="campanasLista" class="lista-tarjetas"></div>
       </div>
       </div>
+    </div>
+    <div id="tab-envios" class="tab-panel" role="tabpanel" hidden>
+      <h3>Envíos registrados</h3>
+      <p class="pie">Solo lectura. La bandeja de conversaciones llegará con el webhook de WhatsApp; aquí se ve lo que la base tenga registrado.</p>
+      <div id="enviosLista" class="lista-tarjetas"></div>
     </div>
     <div id="tab-consentimientos" class="tab-panel" role="tabpanel" hidden>
       <div class="msg-layout">
@@ -963,6 +969,7 @@
       { tab: "canales", etiqueta: "Canales", lista: datos.canales },
       { tab: "plantillas", etiqueta: "Plantillas", lista: datos.plantillas },
       { tab: "campanas", etiqueta: "Campañas", lista: datos.campanas },
+      { tab: "envios", etiqueta: "Envíos", lista: datos.envios },
       { tab: "consentimientos", etiqueta: "Consentimientos", lista: datos.consentimientos },
     ];
     $("resumenCards").innerHTML = tarjetas.map((t) => `
@@ -991,11 +998,15 @@
       + aprobadas.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre || "Plantilla")} · ${esc(textoCanal(p.canal))}</option>`).join("");
     $("campanaAudiencia").innerHTML = '<option value="">Sin audiencia</option>'
       + (datos.audiencias || []).map((a) => `<option value="${esc(a.id)}">${esc(a.nombre || "Audiencia")}</option>`).join("");
+    const porEstado = (datos.enviosPorEstado || []).map((e) => `${textoEstado(e.estado)}: ${e.total}`).join(" · ");
+    $("enviosLista").innerHTML = (porEstado ? `<p class="pie">${esc(porEstado)}</p>` : "")
+      + filasHtml(datos.envios, "Todavía no hay envíos registrados.", (e) =>
+        filaItem(`Envío ${String(e.id || "").slice(0, 8)}`, fechaCorta(e.created_at), e.estado, "✉"));
     $("consentimientosLista").innerHTML = filasHtml(datos.consentimientos, "Todavía no hay consentimientos registrados.", (c) =>
       filaItem(textoCanal(c.canal), fechaCorta(c.at), c.estado, (c.canal || "?")[0].toUpperCase()));
   }
 
-  const TABS_MENSAJERIA = ["resumen", "canales", "plantillas", "campanas", "consentimientos"];
+  const TABS_MENSAJERIA = ["resumen", "canales", "plantillas", "campanas", "envios", "consentimientos"];
   function mostrarTabMensajeria(nombre) {
     estado.tabMensajeria = TABS_MENSAJERIA.includes(nombre) ? nombre : "resumen";
     for (const tab of TABS_MENSAJERIA) {
@@ -1008,10 +1019,11 @@
   }
 
   async function cargarMensajeria() {
-    const [canales, plantillas, campanas, consentimientos, audiencias] = await Promise.all([
+    const [canales, plantillas, campanas, envios, consentimientos, audiencias] = await Promise.all([
       api("/api/v1/mensajeria/canales").catch(() => null),
       api("/api/v1/mensajeria/plantillas?limite=100").catch(() => null),
       api("/api/v1/mensajeria/campanas").catch(() => null),
+      api("/api/v1/mensajeria/envios").catch(() => null),
       api("/api/v1/mensajeria/consentimientos?limite=100").catch(() => null),
       api("/api/v1/mensajeria/audiencias").catch(() => null),
     ]);
@@ -1019,6 +1031,8 @@
       canales: canales?.canales ?? null,
       plantillas: plantillas?.plantillas ?? null,
       campanas: campanas?.campanas ?? null,
+      envios: envios?.envios ?? null,
+      enviosPorEstado: envios?.por_estado ?? [],
       consentimientos: consentimientos?.consentimientos ?? null,
       audiencias: audiencias?.audiencias ?? [],
     };

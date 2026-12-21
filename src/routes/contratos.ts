@@ -82,6 +82,7 @@ export type Manejador =
   | "mensajeriaAudienciaCrear"
   | "mensajeriaAudienciaVistaPrevia"
   | "mensajeriaCampanasListar"
+  | "mensajeriaEnviosListar"
   | "mensajeriaCampanaCrear"
   | "mensajeriaCanalesListar"
   | "mensajeriaCanalRegistrar"

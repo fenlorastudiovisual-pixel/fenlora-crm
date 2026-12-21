@@ -177,7 +177,7 @@ describe("puerta HTTP de las rutas nuevas", () => {
     });
   }
 
-  it("no existe una ruta local de envío", async () => {
+  it("no existe una ruta local de envío: /envios solo se lee", async () => {
     const res = await app.fetch(
       new Request("https://crm.fenloravisual.com/api/v1/mensajeria/envios", {
         method: "POST",
@@ -186,8 +186,8 @@ describe("puerta HTTP de las rutas nuevas", () => {
       }),
       env,
     );
-    expect(res.status).toBe(404);
-    expect(await res.json()).toMatchObject({ ok: false, error: "ruta_no_encontrada" });
+    expect(res.status).toBe(405);
+    expect(ROUTES.some((r) => r.path === "/api/v1/mensajeria/envios" && r.method === "POST")).toBe(false);
   });
 });
 

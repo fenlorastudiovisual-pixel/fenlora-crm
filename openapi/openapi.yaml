@@ -1637,6 +1637,20 @@ paths:
         "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
         "404": { description: "audiencia_inexistente" }
         "503": { $ref: "#/components/responses/BaseInaccesible" }
+  /api/v1/mensajeria/envios:
+    get:
+      tags: [mensajeria]
+      summary: Listar envíos registrados del tenant (solo lectura, sin disparar)
+      description: |
+        Lee `mensajeria_envios` con RLS y devuelve los conteos por estado. No crea ni envía nada:
+        `envios_habilitados` siempre es false mientras no exista la Fase 3.
+      security:
+        - bearerAuth: ["mensajeria:read"]
+      responses:
+        "200": { description: "Envíos y conteos por estado; envios_habilitados=false" }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/mensajeria/campanas:
     get:
       tags: [mensajeria]
