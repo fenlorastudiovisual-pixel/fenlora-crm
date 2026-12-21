@@ -88,6 +88,7 @@ import { paginaKanban } from "./ui/pagina.generada";
 import { paginaAcceso } from "./ui/acceso.generada";
 import { paginaPrimerAcceso } from "./ui/primer-acceso.generada";
 import { fijarPasswordInicial, primerAccesoInfo } from "./routes/primerAcceso";
+import { crearUsuario, listarUsuarios } from "./routes/usuarios";
 import { sesionDesdeRequest } from "./lib/sessions";
 
 export type { Route } from "./routes/contratos";
@@ -396,6 +397,14 @@ export const ROUTES: readonly Route[] = [
     recurso: "campanas", accion: "read",
   },
   {
+    method: "GET", path: "/api/v1/usuarios", scope: "users:read", manejador: "usuarioListar",
+    recurso: "users", accion: "read",
+  },
+  {
+    method: "POST", path: "/api/v1/usuarios", scope: "users:write", manejador: "usuarioCrear",
+    recurso: "users", accion: "write",
+  },
+  {
     method: "POST", path: "/api/v1/tokens/rotate", scope: "tenant:admin", manejador: "tokenRotar",
     recurso: "users", accion: "admin",
   },
@@ -590,6 +599,10 @@ async function despachar(
       return listarInscripciones(env, db, parametros.id ?? "", token!);
     case "inscripcionDetener":
       return detenerInscripcion(env, db, request, parametros.id ?? "", token!);
+    case "usuarioListar":
+      return listarUsuarios(env, db, token!);
+    case "usuarioCrear":
+      return crearUsuario(env, db, request, token!);
     case "tokenRotar":
       return rotar(env, db, request, token!, trace);
     case "tokenRevocar":

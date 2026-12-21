@@ -816,6 +816,47 @@ paths:
       responses:
         "200": { description: Esquema JSON Schema 2020-12 }
         "404": { description: "`esquema_no_existe`" }
+  /api/v1/usuarios:
+    get:
+      tags: [tenencia]
+      summary: Listar usuarios del tenant
+      description: Solo dueño y admin (RBAC sobre `users`). Nunca devuelve la huella de contraseña.
+      security:
+        - bearerAuth: ["users:read"]
+      responses:
+        "200": { description: Usuarios del tenant sin datos de contraseña }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
+    post:
+      tags: [tenencia]
+      summary: Crear un usuario del tenant (admin, vendedor, agente o lector)
+      description: |
+        Solo dueño y admin. No se puede crear otro `dueno`. Si `cliente_crea_password` es true,
+        se crea sin contraseña y la persona la define en `/primer-acceso` tras validar su correo
+        con Cloudflare Access; si no, se exige una contraseña inicial de 8 a 200 caracteres.
+      security:
+        - bearerAuth: ["users:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, email, rol]
+              properties:
+                nombre: { type: string, maxLength: 160 }
+                email: { type: string, format: email, maxLength: 160 }
+                rol: { type: string, enum: [admin, vendedor, agente, lector] }
+                password: { type: string, minLength: 8, maxLength: 200 }
+                cliente_crea_password: { type: boolean }
+      responses:
+        "201": { description: Usuario creado sin devolver contraseña }
+        "400": { description: parametros_invalidos o rol_invalido }
+        "401": { $ref: "#/components/responses/TokenInvalido" }
+        "403": { $ref: "#/components/responses/AlcanceInsuficiente" }
+        "409": { description: usuario_duplicado }
+        "503": { $ref: "#/components/responses/BaseInaccesible" }
   /api/v1/tokens/rotate:
     post:
       tags: [seguridad]

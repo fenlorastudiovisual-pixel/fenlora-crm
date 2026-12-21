@@ -668,6 +668,39 @@
   <section id="vista-ajustes" class="vista bloque" aria-label="Ajustes" hidden>
     <h2>Ajustes</h2>
     <div id="ajustesInfo"></div>
+    <h3>Usuarios del negocio</h3>
+    <p class="pie" id="usuariosNota"></p>
+    <div class="msg-layout" id="usuariosBloque" hidden>
+      <div class="msg-form">
+        <h3>Invitar usuario</h3>
+        <label class="campo-form"><span>Nombre</span>
+          <input id="usuarioNombre" type="text" inputmode="text" aria-label="Nombre del usuario">
+        </label>
+        <label class="campo-form"><span>Correo</span>
+          <input id="usuarioEmail" type="email" inputmode="email" aria-label="Correo del usuario">
+        </label>
+        <label class="campo-form"><span>Rol</span>
+          <select id="usuarioRol">
+            <option value="">Elige rol</option>
+            <option value="admin">Administrador</option>
+            <option value="vendedor">Vendedor</option>
+            <option value="agente">Agente</option>
+            <option value="lector">Lector</option>
+          </select>
+        </label>
+        <label class="campo-form"><span>Contraseña inicial</span>
+          <input id="usuarioPassword" type="password" autocomplete="new-password" aria-label="Contraseña inicial del usuario">
+        </label>
+        <label class="check"><input id="usuarioVerClave" type="checkbox"> Mostrar contraseña</label>
+        <label class="check"><input id="usuarioClienteCrea" type="checkbox"> La persona creará su contraseña en su primer acceso</label>
+        <button type="button" id="guardarUsuario" class="primario">Crear usuario</button>
+        <div id="usuarioAviso" class="aviso" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="msg-lista">
+        <h3>Equipo</h3>
+        <div id="usuariosLista" class="lista-tarjetas"></div>
+      </div>
+    </div>
   </section>
   <section id="vista-admin" class="vista bloque" aria-label="Super Admin" hidden>
     <h2>Super Admin</h2>
@@ -756,6 +789,9 @@
     empresasOk: false,
     fichaEmpresaId: null,
     fichaEmpresaDatos: null,
+    usuariosCargados: false,
+    usuarios: [],
+    usuariosOk: false,
     embudos: [],
     etapas: [],
     negocios: [],
@@ -847,6 +883,7 @@
     suspendido: "Suspendido", baja: "Baja",
     completada: "Completada", vencida: "Vencida", pendiente: "Pendiente",
     abierta: "Paso", cierre: "Cierre", ganada: "Ganada", perdida: "Perdida",
+    dueno: "Dueño", vendedor: "Vendedor", agente: "Agente", lector: "Lector",
   };
   const textoEstado = (valor) => TEXTO_ESTADO[String(valor || "").toLowerCase()] || valor || "—";
   const textoCanal = (valor) => (valor === "whatsapp" ? "WhatsApp" : valor === "meta_ads" ? "Meta Ads" : valor || "Canal");
@@ -1088,6 +1125,35 @@
     $("ajustesInfo").innerHTML = `
       <div class="cliente"><b>${esc(estado.usuario || "Sesión activa")}</b>
       <div class="datos">Rol: ${esc(rol)} · Sesión web con Cloudflare Access</div></div>`;
+    const puedeEquipo = estado.rol === "dueno" || estado.rol === "admin";
+    $("usuariosBloque").hidden = !puedeEquipo;
+    $("usuariosNota").textContent = puedeEquipo
+      ? "Invita a tu equipo. Para que entren, su correo debe estar permitido en Cloudflare Access."
+      : "Solo el dueño o un administrador pueden ver y gestionar el equipo.";
+    if (puedeEquipo && !estado.usuariosCargados) void cargarUsuarios();
+  }
+
+  function renderUsuarios() {
+    $("usuariosLista").innerHTML = estado.usuariosOk
+      ? estado.usuarios.length
+        ? estado.usuarios.map((u) => filaItem(
+            u.nombre || u.email,
+            u.email,
+            u.estado,
+            iniciales(u.nombre || u.email),
+            "",
+            textoEstado(u.rol),
+          )).join("")
+        : '<div class="vacio2">Todavía no hay más usuarios que tú.</div>'
+      : '<div class="vacio2">No se pudo cargar. Revisa tu sesión.</div>';
+  }
+
+  async function cargarUsuarios() {
+    const datos = await api("/api/v1/usuarios").catch(() => null);
+    estado.usuarios = datos?.usuarios || [];
+    estado.usuariosOk = Boolean(datos);
+    estado.usuariosCargados = true;
+    renderUsuarios();
   }
 
   const TITULOS_VISTA = {
@@ -2112,6 +2178,54 @@
     } catch (error) {
       aviso(`No se pudo guardar: ${error.message}`, "error");
     }
+  });
+
+  $("usuarioVerClave").addEventListener("change", (e) => {
+    $("usuarioPassword").type = e.target.checked ? "text" : "password";
+  });
+
+  $("usuarioClienteCrea").addEventListener("change", (e) => {
+    $("usuarioPassword").disabled = e.target.checked;
+    if (e.target.checked) {
+      $("usuarioPassword").value = "";
+      $("usuarioVerClave").checked = false;
+      $("usuarioPassword").type = "password";
+    }
+  });
+
+  $("guardarUsuario").addEventListener("click", async () => {
+    await conBoton($("guardarUsuario"), "Creando…", async () => {
+      try {
+        const nombre = $("usuarioNombre").value.trim();
+        if (!nombre) { avisoLocal("usuarioAviso", "Escribe el nombre.", "error"); return; }
+        const email = $("usuarioEmail").value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { avisoLocal("usuarioAviso", "Escribe un correo válido.", "error"); return; }
+        const rol = $("usuarioRol").value;
+        if (!rol) { avisoLocal("usuarioAviso", "Elige el rol.", "error"); return; }
+        const clienteCrea = $("usuarioClienteCrea").checked;
+        const password = $("usuarioPassword").value;
+        if (!clienteCrea && password.length < 8) { avisoLocal("usuarioAviso", "La contraseña inicial debe tener al menos 8 caracteres.", "error"); return; }
+        await api("/api/v1/usuarios", {
+          metodo: "POST",
+          cuerpo: {
+            nombre, email, rol,
+            ...(clienteCrea ? { cliente_crea_password: true } : { password }),
+          },
+        });
+        $("usuarioNombre").value = "";
+        $("usuarioEmail").value = "";
+        $("usuarioRol").value = "";
+        $("usuarioPassword").value = "";
+        $("usuarioPassword").disabled = false;
+        $("usuarioVerClave").checked = false;
+        $("usuarioClienteCrea").checked = false;
+        estado.usuariosCargados = false;
+        await cargarUsuarios();
+        toast("Usuario creado.", "ok");
+      } catch (error) {
+        avisoLocal("usuarioAviso", `No se pudo crear: ${error.message}`, "error");
+      }
+    });
   });
 
   $("altaVerClave").addEventListener("change", (e) => {

@@ -14,6 +14,8 @@ export type Manejador =
   | "tenantEstado"
   | "primerAccesoInfo"
   | "primerAccesoFijar"
+  | "usuarioListar"
+  | "usuarioCrear"
   | "suspend"
   | "resume"
   | "deprovision"

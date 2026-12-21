@@ -22,6 +22,9 @@ export const SCOPES_SESION = [
   // del tenant de login de la plataforma; el handler lo verifica además. Nunca `tenant:admin`.
   "tenants:read",
   "tenants:write",
+  // Equipo del tenant. El RBAC limita a dueño y admin; los demás roles reciben 403.
+  "users:read",
+  "users:write",
 ];
 
 const DIAS = 7;

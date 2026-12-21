@@ -260,6 +260,9 @@ describe("interfaz visible del tablero", () => {
     expect(html).toContain('api("/api/v1/tenants", {');
     expect(html).toContain('id="altaClienteCrea"');
     expect(html).toContain("data-suspender");
+    expect(html).toContain('id="usuariosBloque"');
+    expect(html).toContain('id="guardarUsuario"');
+    expect(html).toContain('api("/api/v1/usuarios", {');
     expect(html).toContain('data-vista="empresas"');
     expect(html).toContain('id="vista-empresas"');
     expect(html).toContain('id="guardarEmpresa"');
