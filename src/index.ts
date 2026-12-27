@@ -84,9 +84,10 @@ import { puede } from "./lib/rbac";
 import { flagActivo } from "./lib/flags";
 import { claveValida, completar, reservar } from "./lib/idempotencia";
 import { limiteDe, medir, type ResultadoLimite } from "./lib/rate-limit";
-import { paginaKanban } from "./ui/pagina.generada";
 import { paginaAcceso } from "./ui/acceso.generada";
 import { paginaPrimerAcceso } from "./ui/primer-acceso.generada";
+import { paginaTenant } from "./ui/panel-tenant.generada";
+import { paginaAdmin } from "./ui/panel-admin.generada";
 import { fijarPasswordInicial, primerAccesoInfo } from "./routes/primerAcceso";
 import { crearUsuario, listarUsuarios } from "./routes/usuarios";
 import { sesionDesdeRequest } from "./lib/sessions";
@@ -674,10 +675,39 @@ export default {
     const db = createDatabase(env);
 
     // La interfaz se sirve antes del router de API. Sin sesión válida se entrega la pantalla de
-    // acceso; con sesión se entrega el tablero. Ninguna de las dos lleva claves escritas.
+    // acceso; con sesión se entrega el panel del tenant (Fase A visual: replica del archivo 4,
+    // con datos demo temporales por decision expresa del dueno). El tablero anterior
+    // (paginaKanban) queda en el repo para reconectar sus funciones por fases.
     if (request.method === "GET" && (url.pathname === "/app" || url.pathname === "/app/")) {
       const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
-      return send(new Response(sesion ? paginaKanban : paginaAcceso, {
+      return send(new Response(sesion ? paginaTenant : paginaAcceso, {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      }));
+    }
+
+    // Super Admin independiente (Fase A visual: replica del archivo 3). Solo la sesion del tenant
+    // de plataforma; otra sesion vuelve a /app y sin sesion se entrega el acceso real.
+    if (request.method === "GET" && (url.pathname === "/admin" || url.pathname === "/admin/")) {
+      const sesion = await sesionDesdeRequest(request, env, db).catch(() => null);
+      if (!sesion) {
+        return send(new Response(paginaAcceso, {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+          },
+        }));
+      }
+      if (!env.LOGIN_TENANT_ID || sesion.tenantId !== env.LOGIN_TENANT_ID) {
+        return send(new Response(null, { status: 302, headers: { location: "/app" } }));
+      }
+      return send(new Response(paginaAdmin, {
         status: 200,
         headers: {
           "content-type": "text/html; charset=utf-8",

@@ -18,3 +18,8 @@ function generar(origen, destino, nombre) {
 generar("src/ui/kanban.html", "src/ui/pagina.generada.ts", "paginaKanban");
 generar("src/ui/acceso.html", "src/ui/acceso.generada.ts", "paginaAcceso");
 generar("src/ui/primer-acceso.html", "src/ui/primer-acceso.generada.ts", "paginaPrimerAcceso");
+// Fase A visual (2026-12-27): paneles recreados desde los archivos entregados por el dueno.
+// El tenant replica el archivo 4 y el Super Admin el archivo 3, con datos demo temporales por
+// decision expresa del dueno; se van reemplazando por datos reales en fases siguientes.
+generar("src/ui/panel-tenant.html", "src/ui/panel-tenant.generada.ts", "paginaTenant");
+generar("src/ui/panel-admin.html", "src/ui/panel-admin.generada.ts", "paginaAdmin");

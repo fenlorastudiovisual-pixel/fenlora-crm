@@ -9,6 +9,10 @@ const acceso = leer("src/ui/acceso.html");
 const accesoGenerado = leer("src/ui/acceso.generada.ts");
 const primerAcceso = leer("src/ui/primer-acceso.html");
 const primerAccesoGenerado = leer("src/ui/primer-acceso.generada.ts");
+const panelTenant = leer("src/ui/panel-tenant.html");
+const panelTenantGenerado = leer("src/ui/panel-tenant.generada.ts");
+const panelAdmin = leer("src/ui/panel-admin.html");
+const panelAdminGenerado = leer("src/ui/panel-admin.generada.ts");
 const indice = leer("src/index.ts");
 
 describe("interfaz visible del tablero", () => {
@@ -92,9 +96,19 @@ describe("interfaz visible del tablero", () => {
     expect(generado).toContain("Generado por scripts/generar-ui.mjs");
     expect(generado).toContain(JSON.stringify(html));
     expect(accesoGenerado).toContain(JSON.stringify(acceso));
-    expect(indice).toContain('import { paginaKanban } from "./ui/pagina.generada"');
+    expect(indice).toContain('import { paginaTenant } from "./ui/panel-tenant.generada"');
+    expect(indice).toContain('import { paginaAdmin } from "./ui/panel-admin.generada"');
     expect(indice).toContain('import { paginaAcceso } from "./ui/acceso.generada"');
-    expect(indice).toContain("sesion ? paginaKanban : paginaAcceso");
+    expect(indice).toContain("sesion ? paginaTenant : paginaAcceso");
+    expect(indice).toContain('url.pathname === "/admin" || url.pathname === "/admin/"');
+    expect(panelTenantGenerado).toContain(JSON.stringify(panelTenant));
+    expect(panelAdminGenerado).toContain(JSON.stringify(panelAdmin));
+    expect(panelTenant).toContain("Centro de Comando");
+    expect(panelTenant).toContain("Customer 360");
+    expect(panelTenant).toContain("cdn.tailwindcss.com");
+    expect(panelAdmin).toContain("Resumen Global");
+    expect(panelAdmin).toContain("FinOps IA");
+    expect(panelAdmin).not.toContain("gemini.google.com");
     expect(indice).toContain('url.pathname === "/app" || url.pathname === "/app/"');
     expect(indice).toContain('"content-type": "text/html; charset=utf-8"');
     expect(indice).toContain('request.method === "GET"');

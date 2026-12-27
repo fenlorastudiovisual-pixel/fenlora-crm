@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FENLORA Super Admin Multitenant — Plano de Control Global</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Estilos base 2026 sin dependencias externas obligatorias */
+    :root {
+      --bg-dark: #070B14;
+      --surface-dark: #0F172A;
+      --surface-dark-2: #162033;
+      --border-dark: rgba(148, 163, 184, 0.14);
+    }
+    html.dark body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(139, 92, 246, 0.10), transparent 34%),
+        var(--bg-dark);
+      color: #F1F5F9;
+    }
+    html:not(.dark) body {
+      background:
+        radial-gradient(circle at 10% 0%, rgba(37, 99, 235, 0.08), transparent 35%),
+        radial-gradient(circle at 90% 4%, rgba(16, 185, 129, 0.08), transparent 34%),
+        #F8FAFC;
+      color: #0F172A;
+    }
+    .glass-card {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .nav-btn-active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(139, 92, 246, 0.18));
+      border-color: rgba(59, 130, 246, 0.65) !important;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.28), 0 10px 26px -10px rgba(37, 99, 235, 0.55);
+    }
+    html:not(.dark) .nav-btn-active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(139, 92, 246, 0.10));
+      border-color: rgba(37, 99, 235, 0.55) !important;
+    }
+    /* Scrollbar refinado */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.55); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Switch moderno */
+    .toggle-switch {
+      position: relative;
+      display: inline-flex;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: rgba(100, 116, 139, 0.4);
+      transition: 0.22s ease;
+    }
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: linear-gradient(135deg, #2563EB, #10B981);
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-anim { animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30 transition-colors duration-200">
+
+  <!-- ========================================================= -->
+  <!-- CABECERA GLOBAL & NAVEGACIÓN SUPERIOR SIN SIDEBAR         -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-700/45 bg-white/85 dark:bg-[#070B14]/85 glass-card">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Identidad Plano de Control -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-violet-500 to-emerald-500 p-[1.5px] shrink-0 shadow-lg shadow-blue-500/20">
+          <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center">
+            <svg class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-base sm:text-lg truncate">
+              FENLORA <span class="text-blue-600 dark:text-blue-400">Super Admin</span>
+            </span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30 uppercase tracking-wider">
+              Control Plane
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden md:block">
+            Plano de Control Comercial Global · <span class="font-medium text-slate-700 dark:text-slate-300">ERP-MULTITENANT ↔ FENLORA CRM 2.0</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones de Cabecera -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Neon RLS &amp; HMAC OK
+        </div>
+
+        <!-- Kill-Switch rápido -->
+        <button onclick="openKillSwitchModal()" id="headerKillBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+          <span class="hidden sm:inline" id="headerKillLabel">Kill-Switch IA</span>
+        </button>
+
+        <!-- Toggle Modo Oscuro / Claro -->
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#0F172A] hover:border-blue-500/50 transition" title="Cambiar modo oscuro / claro">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          <svg class="w-4 h-4 block dark:hidden text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+
+        <!-- Descargar HTML -->
+        <button onclick="downloadSelfHTML()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/25 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span class="hidden md:inline">Descargar HTML</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación Principal por Botones Grandes con Íconos -->
+    <nav class="border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/90 dark:bg-[#0B1120]/90">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-tab="overview" onclick="switchTab('overview')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-blue-500/40 transition shrink-0 nav-btn-active">
+          <span class="p-1.5 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-xs font-bold">Resumen Global</span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Control Plane</span>
+          </span>
+        </button>
+
+        <button data-tab="tenants" onclick="switchTab('tenants')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-emerald-500/40 transition shrink-0">
+          <span class="p-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-xs font-bold">Empresas / Tenants</span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400" id="navTenantCount">6 registrados</span>
+          </span>
+        </button>
+
+        <button data-tab="plans" onclick="switchTab('plans')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-violet-500/40 transition shrink-0">
+          <span class="p-1.5 rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path><path d="M12 12l8-4.5"></path><path d="M12 12v9"></path><path d="M12 12L4 7.5"></path></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-xs font-bold">Planes &amp; Módulos</span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Feature Flags</span>
+          </span>
+        </button>
+
+        <button data-tab="finops" onclick="switchTab('finops')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-amber-500/40 transition shrink-0">
+          <span class="p-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"></path><path d="M12 6v12"></path></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-xs font-bold">FinOps IA &amp; Límites</span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Topes &amp; Kill-Switch</span>
+          </span>
+        </button>
+
+        <button data-tab="integration" onclick="switchTab('integration')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-cyan-500/40 transition shrink-0">
+          <span class="p-1.5 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="flex items-center gap-1.5 text-xs font-bold">ERP ↔ CRM <span id="navDlqBadge" class="px-1.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold">2</span></span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">HMAC &amp; Outbox</span>
+          </span>
+        </button>
+
+        <button data-tab="security" onclick="switchTab('security')" class="nav-btn flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/45 bg-white dark:bg-[#0F172A] hover:border-rose-500/40 transition shrink-0">
+          <span class="p-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-xs font-bold">Seguridad &amp; RLS</span>
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Auditoría Global</span>
+          </span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Banner de Kill-Switch Global -->
+  <div id="killBanner" class="hidden bg-rose-600 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 shadow-xl">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-center gap-3 text-center">
+      <span><strong>KILL-SWITCH GLOBAL ACTIVO:</strong> Ejecución autónoma de agentes IA detenida en todos los tenants.</span>
+      <button onclick="toggleKillSwitch()" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition">Reactivar Plataforma IA</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CONTENIDO PRINCIPAL                                       -->
+  <!-- ========================================================= -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 1. RESUMEN GLOBAL (CONTROL PLANE) -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Resumen Global del Plano de Control</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gobierno multi-tenant sobre <span class="font-semibold text-blue-500">ERP-MULTITENANT</span> + <span class="font-semibold text-violet-500">FENLORA CRM 2.0</span> · Cloudflare Workers &amp; Neon PostgreSQL</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="showToast('Telemetría global refrescada (demo).', 'info')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#0F172A] hover:border-blue-500/50 transition">Actualizar KPIs</button>
+          <button onclick="switchTab('tenants'); openTenantModal();" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">+ Alta de Tenant</button>
+        </div>
+      </div>
+
+      <!-- KPIs Globales -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Tenants Activos</p>
+          <p class="text-3xl font-extrabold mt-2" id="kpiActiveTenants">4</p>
+          <p class="text-[11px] text-emerald-500 font-semibold mt-1" id="kpiTotalTenantsSub">de 6 totales</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">MRR Total (USD / COP)</p>
+          <p class="text-2xl font-extrabold mt-2">$1,690 USD</p>
+          <p class="text-[11px] text-blue-500 font-semibold mt-1">≈ $7.10M COP / mes</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Consumo FinOps IA Global</p>
+          <p class="text-2xl font-extrabold mt-2">$284.60</p>
+          <p class="text-[11px] text-amber-500 font-semibold mt-1">56.9% del tope global ($500)</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Salud Outbox HMAC</p>
+          <p class="text-2xl font-extrabold mt-2 text-emerald-500">99.4%</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" id="kpiDlqSub">2 eventos en DLQ</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Uptime Workers &amp; Neon</p>
+          <p class="text-2xl font-extrabold mt-2 text-blue-500">99.98%</p>
+          <p class="text-[11px] text-emerald-500 font-semibold mt-1">p95 API: 84 ms</p>
+        </div>
+      </div>
+
+      <!-- Distribución por Producto y por Nicho -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base">Distribución por Producto Contratado</h2>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Mix comercial</span>
+          </div>
+          <div id="productDistBars" class="space-y-4">
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="font-semibold">CRM + ERP</span><span class="text-slate-500">3 tenants (50%)</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-blue-500 rounded-full transition-all" style="width:50%"></div></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="font-semibold">Solo CRM</span><span class="text-slate-500">2 tenants (33%)</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-violet-500 rounded-full transition-all" style="width:33%"></div></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="font-semibold">Solo ERP</span><span class="text-slate-500">1 tenants (17%)</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full transition-all" style="width:17%"></div></div>
+          </div></div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base">Distribución por Industria / Nicho</h2>
+            <span class="text-[11px] text-violet-500 font-semibold">Multi-industria</span>
+          </div>
+          <div id="nicheDistBars" class="space-y-3">
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Inmobiliaria</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Audiovisual</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Salud</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Restaurante</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Belleza</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">Retail</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:17%"></div></div>
+            <span class="w-12 text-right text-slate-500">1</span>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- Alertas Críticas Operativas -->
+      <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base">Alertas Críticas Operativas</h2>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-500">3 requieren atención</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2">
+            <p class="font-bold text-amber-600 dark:text-amber-400">Cuota de Tokens al 88%</p>
+            <p class="text-slate-600 dark:text-slate-300"><strong>Constructora Altavista</strong> está cerca de su tope blando mensual de IA.</p>
+            <button onclick="switchTab('finops')" class="font-bold text-amber-600 dark:text-amber-400 hover:underline">Ajustar límite →</button>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-2">
+            <p class="font-bold text-rose-600 dark:text-rose-400">Eventos en Dead-Letter Queue</p>
+            <p class="text-slate-600 dark:text-slate-300">2 webhooks <code class="font-mono">invoice.paid.v1</code> fallaron por timeout de destino.</p>
+            <button onclick="switchTab('integration')" class="font-bold text-rose-600 dark:text-rose-400 hover:underline">Reintentar DLQ →</button>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs space-y-2">
+            <p class="font-bold text-blue-600 dark:text-blue-400">Renovaciones Próximas (7 días)</p>
+            <p class="text-slate-600 dark:text-slate-300"><strong>Estudio Creativo Flux</strong> y <strong>Clínica San Rafael</strong> renuevan plan anual.</p>
+            <button onclick="switchTab('tenants')" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">Ver tenants →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. EMPRESAS / TENANTS -->
+    <section id="tab-tenants" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Empresas / Tenants</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Administración central de suscripciones, productos contratados, consumo de IA y estado HMAC.</p>
+        </div>
+        <button onclick="openTenantModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/25 transition shrink-0">+ Crear Nuevo Tenant</button>
+      </div>
+
+      <!-- Filtros -->
+      <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <input id="tenantSearch" oninput="renderTenantsTable()" type="text" placeholder="Buscar empresa o nicho..." class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60 focus:outline-none focus:border-blue-500">
+        <select id="filterStatus" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
+          <option value="Todos">Estado: Todos</option>
+          <option value="Activo">Activo</option>
+          <option value="En Prueba">En Prueba</option>
+          <option value="Suspendido">Suspendido</option>
+        </select>
+        <select id="filterPlan" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
+          <option value="Todos">Plan: Todos</option>
+          <option value="Starter">Starter</option>
+          <option value="Pro">Pro</option>
+          <option value="Enterprise">Enterprise</option>
+        </select>
+        <select id="filterProduct" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
+          <option value="Todos">Producto: Todos</option>
+          <option value="CRM + ERP">CRM + ERP</option>
+          <option value="Solo CRM">Solo CRM</option>
+          <option value="Solo ERP">Solo ERP</option>
+        </select>
+      </div>
+
+      <!-- Tabla -->
+      <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[920px]">
+            <thead class="bg-slate-50 dark:bg-[#162033] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3.5">Empresa</th>
+                <th class="px-4 py-3.5">Nicho</th>
+                <th class="px-4 py-3.5">Plan / Producto</th>
+                <th class="px-4 py-3.5">Uso IA / Tokens</th>
+                <th class="px-4 py-3.5">Estado Outbox HMAC</th>
+                <th class="px-4 py-3.5">Estado</th>
+                <th class="px-4 py-3.5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tenantsTableBody" class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Constructora Altavista</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Inmobiliaria</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Enterprise</span> · <span class="text-blue-500">CRM + ERP</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$88 / $100</span><span class="text-amber-500 font-bold">88%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-amber-500" style="width:88%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-emerald-500">Verificado</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Activo</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(1)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(1)" class="text-amber-500 hover:underline font-semibold">Suspender</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Constructora Altavista.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Estudio Creativo Flux</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Audiovisual</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Pro</span> · <span class="text-blue-500">Solo CRM</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$34 / $60</span><span class="">57%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:57%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-slate-400">N/A</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Activo</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(2)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(2)" class="text-amber-500 hover:underline font-semibold">Suspender</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Estudio Creativo Flux.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Clínica San Rafael</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Salud</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Enterprise</span> · <span class="text-blue-500">CRM + ERP</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$52 / $90</span><span class="">58%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:58%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-emerald-500">Verificado</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Activo</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(3)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(3)" class="text-amber-500 hover:underline font-semibold">Suspender</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Clínica San Rafael.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Restaurante Brasa Viva</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Restaurante</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Starter</span> · <span class="text-blue-500">Solo ERP</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$12 / $30</span><span class="">40%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:40%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-slate-400">N/A</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-500">En Prueba</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(4)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(4)" class="text-amber-500 hover:underline font-semibold">Suspender</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Restaurante Brasa Viva.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Glam Studio Belleza</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Belleza</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Pro</span> · <span class="text-blue-500">CRM + ERP</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$41 / $60</span><span class="">68%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:68%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-emerald-500">Verificado</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Activo</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(5)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(5)" class="text-amber-500 hover:underline font-semibold">Suspender</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Glam Studio Belleza.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">Moda Urbana Retail</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">Retail</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">Starter</span> · <span class="text-blue-500">Solo CRM</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$0 / $25</span><span class="">0%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:0%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold text-slate-400">Pausado</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500">Suspendido</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(6)" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(6)" class="text-amber-500 hover:underline font-semibold">Activar</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de Moda Urbana Retail.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PLANES, LICENCIAS Y MÓDULOS POR NICHO -->
+    <section id="tab-plans" class="tab-panel hidden space-y-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Planes, Licencias y Módulos por Nicho</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Cada empresa puede contratar solo CRM, solo ERP o la suite integrada, activando módulos sin recompilar.</p>
+      </div>
+
+      <!-- Tarjetas de Planes Comerciales -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-lg">Solo CRM</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-500">Comercial</span>
+          </div>
+          <p class="text-3xl font-extrabold">$149 <span class="text-xs font-medium text-slate-500">USD/mes</span></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">FENLORA CRM 2.0 independiente: Customer 360, pipeline, bandeja omnicanal y agentes base.</p>
+          <button onclick="showToast('Plantilla comercial Solo CRM seleccionada.', 'info')" class="w-full py-2.5 rounded-xl text-xs font-bold border border-violet-500/40 text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 transition">Configurar Límites</button>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-lg">Solo ERP</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Operativo</span>
+          </div>
+          <p class="text-3xl font-extrabold">$199 <span class="text-xs font-medium text-slate-500">USD/mes</span></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ERP-MULTITENANT independiente: inventarios, pedidos, compras, facturación y contabilidad.</p>
+          <button onclick="showToast('Plantilla comercial Solo ERP seleccionada.', 'info')" class="w-full py-2.5 rounded-xl text-xs font-bold border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition">Configurar Límites</button>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-gradient-to-br from-blue-600/15 via-violet-600/10 to-emerald-600/10 dark:bg-[#0F172A] border border-blue-500/50 shadow-lg shadow-blue-500/10 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-lg">Suite Integral CRM + ERP</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500 text-white">Recomendado</span>
+          </div>
+          <p class="text-3xl font-extrabold">$390 <span class="text-xs font-medium text-slate-500">USD/mes</span></p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Dos motores independientes sincronizados vía HMAC Outbox/Inbox, AI Core completo y Modo Sombra.</p>
+          <button onclick="showToast('Plantilla Suite Integral CRM + ERP seleccionada.', 'success')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition">Configurar Suite</button>
+        </div>
+      </div>
+
+      <!-- Matriz Interactiva de Feature Flags -->
+      <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base">Matriz de Feature Flags por Tenant / Nicho</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Enciende o apaga módulos en tiempo real para el tenant seleccionado.</p>
+          </div>
+          <select id="flagTenantSelect" onchange="renderFeatureFlags()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700"><option value="1" selected="">Constructora Altavista (Inmobiliaria)</option><option value="2">Estudio Creativo Flux (Audiovisual)</option><option value="3">Clínica San Rafael (Salud)</option><option value="4">Restaurante Brasa Viva (Restaurante)</option><option value="5">Glam Studio Belleza (Belleza)</option><option value="6">Moda Urbana Retail (Retail)</option></select>
+        </div>
+        <div id="featureFlagsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">Customer 360</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Expediente universal e identidades</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'customer360', 'Customer 360')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">CPQ / CLM</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Cotizaciones, márgenes y contratos</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'cpq', 'CPQ / CLM')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">WhatsApp Meta</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Cloud API, plantillas y opt-in</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'whatsapp', 'WhatsApp Meta')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">Telefonía / Voz</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Twilio/SIP, IVR y transcripción</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'voice', 'Telefonía / Voz')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">FENLORA AI Core</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Orquestación multiagente y RAG</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'aicore', 'FENLORA AI Core')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">Modo Sombra</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Simulación previa sin efectos</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'shadow', 'Modo Sombra')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">n8n Workflows</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Automatización externa e interna</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'n8n', 'n8n Workflows')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">Field Service Offline</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Órdenes móviles sin conexión</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" checked="" onchange="toggleFlag(1, 'field', 'Field Service Offline')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">Marketplace</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Conectores y plantillas externas</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" onchange="toggleFlag(1, 'marketplace', 'Marketplace')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 4. FINOPS IA & LÍMITES GLOBALES -->
+    <section id="tab-finops" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">FinOps IA &amp; Límites Globales</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Supervisión multi-proveedor, topes duros/blandos (soft/hard caps) y Kill-Switch de emergencia.</p>
+        </div>
+        <button onclick="openKillSwitchModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 transition">Kill-Switch Global de IA</button>
+      </div>
+
+      <!-- Consumo por Proveedor -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="providerCards">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-bold">OpenAI</span>
+            <span class="text-[11px] font-bold text-slate-400">62%</span>
+          </div>
+          <p class="text-2xl font-extrabold">$112.40</p>
+          <p class="text-[11px] text-slate-500">18.2M tokens</p>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:62%"></div></div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-bold">Google Gemini</span>
+            <span class="text-[11px] font-bold text-slate-400">48%</span>
+          </div>
+          <p class="text-2xl font-extrabold">$89.20</p>
+          <p class="text-[11px] text-slate-500">34.5M tokens</p>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-blue-500" style="width:48%"></div></div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-bold">Anthropic</span>
+            <span class="text-[11px] font-bold text-slate-400">54%</span>
+          </div>
+          <p class="text-2xl font-extrabold">$64.00</p>
+          <p class="text-[11px] text-slate-500">9.1M tokens</p>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-violet-500" style="width:54%"></div></div>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-bold">Open Source / Embeddings</span>
+            <span class="text-[11px] font-bold text-slate-400">24%</span>
+          </div>
+          <p class="text-2xl font-extrabold">$19.00</p>
+          <p class="text-[11px] text-slate-500">42.0M tokens</p>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-amber-500" style="width:24%"></div></div>
+        </div></div>
+
+      <!-- Controles de Topes Duros / Blandos -->
+      <div class="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base">Topes Blandos / Duros Globales (Soft &amp; Hard Caps)</h2>
+          <button onclick="showToast('Límites FinOps globales guardados (demo).', 'success')" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition">Guardar Límites</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs" id="capsControls">
+        <div class="space-y-2">
+          <div class="flex justify-between"><span class="font-bold">Tokens IA Globales / mes</span><span class="text-slate-500">Blando: 400M · Duro: 500M</span></div>
+          <input type="range" min="10" max="100" value="56" onchange="showToast('Tope Tokens IA Globales / mes ajustado a '+this.value+'% (demo).','info')" class="w-full accent-blue-500">
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between"><span class="font-bold">Mensajes WhatsApp Meta / mes</span><span class="text-slate-500">Blando: 150K · Duro: 200K</span></div>
+          <input type="range" min="10" max="100" value="64" onchange="showToast('Tope Mensajes WhatsApp Meta / mes ajustado a '+this.value+'% (demo).','info')" class="w-full accent-blue-500">
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between"><span class="font-bold">Minutos de Voz / Telefonía</span><span class="text-slate-500">Blando: 8,000 · Duro: 10,000</span></div>
+          <input type="range" min="10" max="100" value="42" onchange="showToast('Tope Minutos de Voz / Telefonía ajustado a '+this.value+'% (demo).','info')" class="w-full accent-blue-500">
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between"><span class="font-bold">Almacenamiento RAG (GB)</span><span class="text-slate-500">Blando: 80 GB · Duro: 100 GB</span></div>
+          <input type="range" min="10" max="100" value="38" onchange="showToast('Tope Almacenamiento RAG (GB) ajustado a '+this.value+'% (demo).','info')" class="w-full accent-blue-500">
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 5. INTEGRACIÓN ERP ↔ CRM (HMAC & OUTBOX/INBOX) -->
+    <section id="tab-integration" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Integración ERP ↔ CRM (HMAC &amp; Outbox/Inbox)</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Monitor del contrato <code class="font-mono text-cyan-500">INTEGRACION-ERP-CRM.md</code> · sin exponer secretos HMAC.</p>
+        </div>
+        <button onclick="retryAllDLQ()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">Reintentar Todos en DLQ</button>
+      </div>
+
+      <!-- Resumen de Colas -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45">
+          <p class="text-xs text-slate-500">Eventos Procesados (24h)</p>
+          <p class="text-2xl font-extrabold text-emerald-500 mt-1">18,492</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45">
+          <p class="text-xs text-slate-500">Tasa de Idempotencia</p>
+          <p class="text-2xl font-extrabold text-blue-500 mt-1">99.97%</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45">
+          <p class="text-xs text-slate-500">Latencia p95 Webhook</p>
+          <p class="text-2xl font-extrabold text-violet-500 mt-1">118 ms</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45">
+          <p class="text-xs text-slate-500">Eventos en DLQ</p>
+          <p class="text-2xl font-extrabold text-amber-500 mt-1" id="dlqCountCard">2</p>
+        </div>
+      </div>
+
+      <!-- Tabla de Webhooks / Firmas HMAC -->
+      <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 overflow-hidden">
+        <div class="p-4 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+          <h2 class="font-bold text-base">Webhooks Recientes &amp; Verificación de Firmas</h2>
+          <span class="text-[11px] font-semibold text-emerald-500">HMAC-SHA256 Activo</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[820px]">
+            <thead class="bg-slate-50 dark:bg-[#162033] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3">ID Evento</th>
+                <th class="px-4 py-3">Tenant</th>
+                <th class="px-4 py-3">Tipo de Evento</th>
+                <th class="px-4 py-3">Estado</th>
+                <th class="px-4 py-3">Latencia p95</th>
+                <th class="px-4 py-3">Firma</th>
+                <th class="px-4 py-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="webhooksTableBody" class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">evt_8821</td>
+          <td class="px-4 py-3 font-semibold">Constructora Altavista</td>
+          <td class="px-4 py-3 font-mono text-[11px]">quote.approved.v1</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">200 OK</span></td>
+          <td class="px-4 py-3 text-slate-500">92 ms</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">HMAC-SHA256 Verificado</td>
+          <td class="px-4 py-3 text-right">
+            <span class="text-slate-400">—</span>
+          </td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">evt_8822</td>
+          <td class="px-4 py-3 font-semibold">Clínica San Rafael</td>
+          <td class="px-4 py-3 font-mono text-[11px]">invoice.paid.v1</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500">DLQ Reintento</span></td>
+          <td class="px-4 py-3 text-slate-500">Timeout</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">HMAC-SHA256 Verificado</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="retryWebhook('evt_8822')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">Reintentar</button>
+          </td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">evt_8823</td>
+          <td class="px-4 py-3 font-semibold">Glam Studio Belleza</td>
+          <td class="px-4 py-3 font-mono text-[11px]">order.created.v1</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">200 OK</span></td>
+          <td class="px-4 py-3 text-slate-500">114 ms</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">HMAC-SHA256 Verificado</td>
+          <td class="px-4 py-3 text-right">
+            <span class="text-slate-400">—</span>
+          </td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">evt_8824</td>
+          <td class="px-4 py-3 font-semibold">Constructora Altavista</td>
+          <td class="px-4 py-3 font-mono text-[11px]">invoice.paid.v1</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500">DLQ Reintento</span></td>
+          <td class="px-4 py-3 text-slate-500">Timeout</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">HMAC-SHA256 Verificado</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="retryWebhook('evt_8824')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">Reintentar</button>
+          </td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">evt_8825</td>
+          <td class="px-4 py-3 font-semibold">Glam Studio Belleza</td>
+          <td class="px-4 py-3 font-mono text-[11px]">contact.consent.v1</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">200 OK</span></td>
+          <td class="px-4 py-3 text-slate-500">78 ms</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">HMAC-SHA256 Verificado</td>
+          <td class="px-4 py-3 text-right">
+            <span class="text-slate-400">—</span>
+          </td>
+        </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SEGURIDAD, RLS & AUDITORÍA -->
+    <section id="tab-security" class="tab-panel hidden space-y-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Seguridad, RLS &amp; Auditoría Global</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Verificación continua de aislamiento multi-tenant en Neon PostgreSQL y bitácora inmutable de Super Admin.</p>
+      </div>
+
+      <!-- Pruebas RLS / Cross-Tenant -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-emerald-500/35 space-y-1.5">
+          <p class="text-xs font-bold text-emerald-500 uppercase tracking-wider">Pruebas Negativas Cross-Tenant</p>
+          <p class="text-2xl font-extrabold">42 / 42 Aprobadas</p>
+          <p class="text-[11px] text-slate-500">0 fugas detectadas en APIs, caché y RAG.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-blue-500/35 space-y-1.5">
+          <p class="text-xs font-bold text-blue-500 uppercase tracking-wider">Contexto RLS Neon PostgreSQL</p>
+          <p class="text-2xl font-extrabold">Verificado</p>
+          <p class="text-[11px] text-slate-500">Reseteo por transacción en pooling activo.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-violet-500/35 space-y-1.5">
+          <p class="text-xs font-bold text-violet-500 uppercase tracking-wider">Escaneo de Secretos</p>
+          <p class="text-2xl font-extrabold">Limpio</p>
+          <p class="text-[11px] text-slate-500">Credenciales aisladas por tenant en Workers.</p>
+        </div>
+      </div>
+
+      <!-- Bitácora Inmutable -->
+      <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 overflow-hidden">
+        <div class="p-4 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+          <h2 class="font-bold text-base">Bitácora Inmutable de Acciones Super Admin</h2>
+          <button onclick="exportAuditJSON()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-blue-600 transition">Exportar JSON</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[780px]">
+            <thead class="bg-slate-50 dark:bg-[#162033] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Fecha / Hora</th>
+                <th class="px-4 py-3">Operador</th>
+                <th class="px-4 py-3">Tenant Afectado</th>
+                <th class="px-4 py-3">Acción</th>
+                <th class="px-4 py-3">Origen</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px] text-slate-400">2026-12-27 14:22</td>
+          <td class="px-4 py-3 font-semibold">superadmin@fenlora.io</td>
+          <td class="px-4 py-3 text-blue-500 font-semibold">Constructora Altavista</td>
+          <td class="px-4 py-3">Ajuste tope IA a $100 USD</td>
+          <td class="px-4 py-3 text-slate-500">Control Plane Web</td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px] text-slate-400">2026-12-27 11:05</td>
+          <td class="px-4 py-3 font-semibold">superadmin@fenlora.io</td>
+          <td class="px-4 py-3 text-blue-500 font-semibold">Moda Urbana Retail</td>
+          <td class="px-4 py-3">Suspensión preventiva por mora</td>
+          <td class="px-4 py-3 text-slate-500">Control Plane Web</td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px] text-slate-400">2026-12-26 19:40</td>
+          <td class="px-4 py-3 font-semibold">system-bot</td>
+          <td class="px-4 py-3 text-blue-500 font-semibold">Global</td>
+          <td class="px-4 py-3">Pruebas negativas cross-tenant RLS (42/42 OK)</td>
+          <td class="px-4 py-3 text-slate-500">CI/CD Pipeline</td>
+        </tr>
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px] text-slate-400">2026-12-26 16:12</td>
+          <td class="px-4 py-3 font-semibold">superadmin@fenlora.io</td>
+          <td class="px-4 py-3 text-blue-500 font-semibold">Glam Studio Belleza</td>
+          <td class="px-4 py-3">Activación módulo Marketplace</td>
+          <td class="px-4 py-3 text-slate-500">Control Plane Web</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL CREAR / EDITAR TENANT                               -->
+  <!-- ========================================================= -->
+  <div id="tenantModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 glass-card">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg" id="tenantModalTitle">Crear Nuevo Tenant</h3>
+        <button onclick="closeTenantModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-semibold mb-1">Nombre de la Empresa</label>
+          <input id="tmName" type="text" placeholder="Ej. Boutique Aura SAS" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Nicho / Industria</label>
+          <select id="tmNiche" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+            <option>Belleza</option><option>Retail</option><option>Restaurante</option><option>Salud</option><option>Inmobiliaria</option><option>Audiovisual</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Plan Comercial</label>
+          <select id="tmPlan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+            <option>Starter</option><option selected="">Pro</option><option>Enterprise</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Producto Contratado</label>
+          <select id="tmProduct" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+            <option>CRM + ERP</option><option>Solo CRM</option><option>Solo ERP</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Tope Mensual IA (USD)</label>
+          <input id="tmCap" type="number" value="80" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeTenantModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700">Cancelar</button>
+        <button onclick="saveTenant()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white">Guardar Tenant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN KILL-SWITCH -->
+  <div id="killModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 glass-card">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-rose-500/40 p-6 shadow-2xl space-y-4">
+      <h3 class="font-extrabold text-lg text-rose-500" id="killModalTitle">¿Activar Kill-Switch Global de IA?</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-300" id="killModalDesc">Esta acción pausará inmediatamente todos los agentes automatizados y flujos autónomos de IA en todos los tenants conectados.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeKillSwitchModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700">Cancelar</button>
+        <button onclick="toggleKillSwitch(); closeKillSwitchModal();" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white" id="killModalConfirmBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR TOASTS -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ========================================================= -->
+  <!-- ESTADO REACTIVO Y LÓGICA EN JAVASCRIPT PURO               -->
+  <!-- ========================================================= -->
+  <script>
+    const ALL_MODULES = [
+      { key: 'customer360', label: 'Customer 360', desc: 'Expediente universal e identidades' },
+      { key: 'cpq', label: 'CPQ / CLM', desc: 'Cotizaciones, márgenes y contratos' },
+      { key: 'whatsapp', label: 'WhatsApp Meta', desc: 'Cloud API, plantillas y opt-in' },
+      { key: 'voice', label: 'Telefonía / Voz', desc: 'Twilio/SIP, IVR y transcripción' },
+      { key: 'aicore', label: 'FENLORA AI Core', desc: 'Orquestación multiagente y RAG' },
+      { key: 'shadow', label: 'Modo Sombra', desc: 'Simulación previa sin efectos' },
+      { key: 'n8n', label: 'n8n Workflows', desc: 'Automatización externa e interna' },
+      { key: 'field', label: 'Field Service Offline', desc: 'Órdenes móviles sin conexión' },
+      { key: 'marketplace', label: 'Marketplace', desc: 'Conectores y plantillas externas' }
+    ];
+
+    const state = {
+      activeTab: 'overview',
+      killSwitch: false,
+      editingTenantId: null,
+      selectedFlagTenantId: 1,
+      tenants: [
+        { id: 1, name: 'Constructora Altavista', niche: 'Inmobiliaria', plan: 'Enterprise', product: 'CRM + ERP', status: 'Activo', aiUsed: 88, aiCap: 100, hmac: 'Verificado', flags: { customer360: true, cpq: true, whatsapp: true, voice: true, aicore: true, shadow: true, n8n: true, field: true, marketplace: false } },
+        { id: 2, name: 'Estudio Creativo Flux', niche: 'Audiovisual', plan: 'Pro', product: 'Solo CRM', status: 'Activo', aiUsed: 34, aiCap: 60, hmac: 'N/A', flags: { customer360: true, cpq: true, whatsapp: true, voice: false, aicore: true, shadow: true, n8n: true, field: false, marketplace: false } },
+        { id: 3, name: 'Clínica San Rafael', niche: 'Salud', plan: 'Enterprise', product: 'CRM + ERP', status: 'Activo', aiUsed: 52, aiCap: 90, hmac: 'Verificado', flags: { customer360: true, cpq: false, whatsapp: true, voice: true, aicore: true, shadow: false, n8n: false, field: false, marketplace: false } },
+        { id: 4, name: 'Restaurante Brasa Viva', niche: 'Restaurante', plan: 'Starter', product: 'Solo ERP', status: 'En Prueba', aiUsed: 12, aiCap: 30, hmac: 'N/A', flags: { customer360: false, cpq: false, whatsapp: true, voice: false, aicore: false, shadow: false, n8n: false, field: false, marketplace: false } },
+        { id: 5, name: 'Glam Studio Belleza', niche: 'Belleza', plan: 'Pro', product: 'CRM + ERP', status: 'Activo', aiUsed: 41, aiCap: 60, hmac: 'Verificado', flags: { customer360: true, cpq: false, whatsapp: true, voice: false, aicore: true, shadow: true, n8n: true, field: false, marketplace: true } },
+        { id: 6, name: 'Moda Urbana Retail', niche: 'Retail', plan: 'Starter', product: 'Solo CRM', status: 'Suspendido', aiUsed: 0, aiCap: 25, hmac: 'Pausado', flags: { customer360: true, cpq: false, whatsapp: false, voice: false, aicore: false, shadow: false, n8n: false, field: false, marketplace: false } }
+      ],
+      providers: [
+        { name: 'OpenAI', usage: '$112.40', tokens: '18.2M tokens', pct: 62, color: 'bg-emerald-500' },
+        { name: 'Google Gemini', usage: '$89.20', tokens: '34.5M tokens', pct: 48, color: 'bg-blue-500' },
+        { name: 'Anthropic', usage: '$64.00', tokens: '9.1M tokens', pct: 54, color: 'bg-violet-500' },
+        { name: 'Open Source / Embeddings', usage: '$19.00', tokens: '42.0M tokens', pct: 24, color: 'bg-amber-500' }
+      ],
+      caps: [
+        { label: 'Tokens IA Globales / mes', soft: '400M', hard: '500M', val: 56 },
+        { label: 'Mensajes WhatsApp Meta / mes', soft: '150K', hard: '200K', val: 64 },
+        { label: 'Minutos de Voz / Telefonía', soft: '8,000', hard: '10,000', val: 42 },
+        { label: 'Almacenamiento RAG (GB)', soft: '80 GB', hard: '100 GB', val: 38 }
+      ],
+      webhooks: [
+        { id: 'evt_8821', tenant: 'Constructora Altavista', type: 'quote.approved.v1', status: '200 OK', latency: '92 ms', sig: 'HMAC-SHA256 Verificado', dlq: false },
+        { id: 'evt_8822', tenant: 'Clínica San Rafael', type: 'invoice.paid.v1', status: 'DLQ Reintento', latency: 'Timeout', sig: 'HMAC-SHA256 Verificado', dlq: true },
+        { id: 'evt_8823', tenant: 'Glam Studio Belleza', type: 'order.created.v1', status: '200 OK', latency: '114 ms', sig: 'HMAC-SHA256 Verificado', dlq: false },
+        { id: 'evt_8824', tenant: 'Constructora Altavista', type: 'invoice.paid.v1', status: 'DLQ Reintento', latency: 'Timeout', sig: 'HMAC-SHA256 Verificado', dlq: true },
+        { id: 'evt_8825', tenant: 'Glam Studio Belleza', type: 'contact.consent.v1', status: '200 OK', latency: '78 ms', sig: 'HMAC-SHA256 Verificado', dlq: false }
+      ],
+      audit: [
+        { time: '2026-12-27 14:22', operator: 'superadmin@fenlora.io', tenant: 'Constructora Altavista', action: 'Ajuste tope IA a $100 USD', origin: 'Control Plane Web' },
+        { time: '2026-12-27 11:05', operator: 'superadmin@fenlora.io', tenant: 'Moda Urbana Retail', action: 'Suspensión preventiva por mora', origin: 'Control Plane Web' },
+        { time: '2026-12-26 19:40', operator: 'system-bot', tenant: 'Global', action: 'Pruebas negativas cross-tenant RLS (42/42 OK)', origin: 'CI/CD Pipeline' },
+        { time: '2026-12-26 16:12', operator: 'superadmin@fenlora.io', tenant: 'Glam Studio Belleza', action: 'Activación módulo Marketplace', origin: 'Control Plane Web' }
+      ]
+    };
+
+    function addAudit(tenant, action) {
+      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      state.audit.unshift({ time: now, operator: 'superadmin@fenlora.io', tenant, action, origin: 'Control Plane Web' });
+      renderAudit();
+    }
+
+    function showToast(msg, type = 'info') {
+      const map = {
+        success: 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200',
+        error: 'border-rose-500/40 bg-rose-950/95 text-rose-200',
+        info: 'border-blue-500/40 bg-slate-900/95 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl ${map[type] || map.info}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      showToast(isDark ? 'Modo oscuro activado.' : 'Modo claro activado.', 'info');
+    }
+
+    function downloadSelfHTML() {
+      const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'fenlora-superadmin-multitenant.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Descargando fenlora-superadmin-multitenant.html', 'success');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-btn-active', b.dataset.tab === tab));
+    }
+
+    function openKillSwitchModal() {
+      document.getElementById('killModalTitle').textContent = state.killSwitch ? '¿Reactivar Plataforma IA?' : '¿Activar Kill-Switch Global de IA?';
+      document.getElementById('killModalDesc').textContent = state.killSwitch
+        ? 'Los agentes automatizados volverán a operar según los límites y consentimientos de cada tenant.'
+        : 'Esta acción pausará inmediatamente todos los agentes automatizados y flujos autónomos de IA en todos los tenants conectados.';
+      document.getElementById('killModal').classList.remove('hidden');
+    }
+    function closeKillSwitchModal() { document.getElementById('killModal').classList.add('hidden'); }
+    function toggleKillSwitch() {
+      state.killSwitch = !state.killSwitch;
+      document.getElementById('killBanner').classList.toggle('hidden', !state.killSwitch);
+      document.getElementById('headerKillLabel').textContent = state.killSwitch ? 'IA DETENIDA' : 'Kill-Switch IA';
+      addAudit('Global', state.killSwitch ? 'Activación Kill-Switch Global de IA' : 'Reactivación Plataforma IA');
+      showToast(state.killSwitch ? 'Kill-Switch Global activado.' : 'Plataforma IA reactivada.', state.killSwitch ? 'error' : 'success');
+    }
+
+    // ---------- RENDER OVERVIEW ----------
+    function renderOverview() {
+      const activeCount = state.tenants.filter(t => t.status === 'Activo').length;
+      document.getElementById('kpiActiveTenants').textContent = activeCount;
+      document.getElementById('kpiTotalTenantsSub').textContent = `de ${state.tenants.length} totales`;
+      document.getElementById('navTenantCount').textContent = `${state.tenants.length} registrados`;
+
+      const prods = ['CRM + ERP', 'Solo CRM', 'Solo ERP'];
+      const prodColors = { 'CRM + ERP': 'bg-blue-500', 'Solo CRM': 'bg-violet-500', 'Solo ERP': 'bg-emerald-500' };
+      document.getElementById('productDistBars').innerHTML = prods.map(p => {
+        const count = state.tenants.filter(t => t.product === p).length;
+        const pct = Math.round((count / Math.max(1, state.tenants.length)) * 100);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="font-semibold">${p}</span><span class="text-slate-500">${count} tenants (${pct}%)</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${prodColors[p]} rounded-full transition-all" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('');
+
+      const niches = [...new Set(state.tenants.map(t => t.niche))];
+      document.getElementById('nicheDistBars').innerHTML = niches.map(n => {
+        const count = state.tenants.filter(t => t.niche === n).length;
+        const pct = Math.round((count / Math.max(1, state.tenants.length)) * 100);
+        return `
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-28 font-semibold truncate">${n}</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:${pct}%"></div></div>
+            <span class="w-12 text-right text-slate-500">${count}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // ---------- RENDER TENANTS ----------
+    function renderTenantsTable() {
+      const q = (document.getElementById('tenantSearch').value || '').toLowerCase();
+      const st = document.getElementById('filterStatus').value;
+      const pl = document.getElementById('filterPlan').value;
+      const pr = document.getElementById('filterProduct').value;
+
+      const list = state.tenants.filter(t =>
+        (t.name.toLowerCase().includes(q) || t.niche.toLowerCase().includes(q)) &&
+        (st === 'Todos' || t.status === st) &&
+        (pl === 'Todos' || t.plan === pl) &&
+        (pr === 'Todos' || t.product === pr)
+      );
+
+      document.getElementById('tenantsTableBody').innerHTML = list.map(t => {
+        const stBadge = t.status === 'Activo' ? 'bg-emerald-500/15 text-emerald-500' : t.status === 'En Prueba' ? 'bg-blue-500/15 text-blue-500' : 'bg-rose-500/15 text-rose-500';
+        const pct = Math.round((t.aiUsed / Math.max(1, t.aiCap)) * 100);
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
+            <td class="px-4 py-3.5 font-bold">${t.name}</td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">${t.niche}</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">${t.plan}</span> · <span class="text-blue-500">${t.product}</span></td>
+            <td class="px-4 py-3.5 w-44">
+              <div class="flex justify-between text-[10px] mb-1"><span>$${t.aiUsed} / $${t.aiCap}</span><span class="${pct > 80 ? 'text-amber-500 font-bold' : ''}">${pct}%</span></div>
+              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${Math.min(100, pct)}%"></div></div>
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold ${t.hmac === 'Verificado' ? 'text-emerald-500' : 'text-slate-400'}">${t.hmac}</span></td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stBadge}">${t.status}</span></td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+              <button onclick="goToFlags(${t.id})" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus(${t.id})" class="text-amber-500 hover:underline font-semibold">${t.status === 'Suspendido' ? 'Activar' : 'Suspender'}</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de ${t.name}.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openTenantModal() {
+      state.editingTenantId = null;
+      document.getElementById('tenantModalTitle').textContent = 'Crear Nuevo Tenant';
+      document.getElementById('tmName').value = '';
+      document.getElementById('tenantModal').classList.remove('hidden');
+    }
+    function closeTenantModal() { document.getElementById('tenantModal').classList.add('hidden'); }
+    function saveTenant() {
+      const name = document.getElementById('tmName').value.trim();
+      if (!name) { showToast('Ingresa el nombre de la empresa.', 'error'); return; }
+      const t = {
+        id: Date.now(),
+        name,
+        niche: document.getElementById('tmNiche').value,
+        plan: document.getElementById('tmPlan').value,
+        product: document.getElementById('tmProduct').value,
+        status: 'Activo',
+        aiUsed: 0,
+        aiCap: Number(document.getElementById('tmCap').value) || 50,
+        hmac: document.getElementById('tmProduct').value === 'CRM + ERP' ? 'Verificado' : 'N/A',
+        flags: { customer360: true, cpq: false, whatsapp: true, voice: false, aicore: true, shadow: false, n8n: false, field: false, marketplace: false }
+      };
+      state.tenants.unshift(t);
+      closeTenantModal();
+      renderAll();
+      addAudit(t.name, `Alta de nuevo tenant (${t.plan} · ${t.product})`);
+      showToast(`Tenant "${t.name}" creado correctamente.`, 'success');
+    }
+    function toggleTenantStatus(id) {
+      const t = state.tenants.find(x => x.id === id);
+      t.status = t.status === 'Suspendido' ? 'Activo' : 'Suspendido';
+      renderAll();
+      addAudit(t.name, `Estado cambiado a ${t.status}`);
+      showToast(`${t.name} ahora está ${t.status}.`, t.status === 'Activo' ? 'success' : 'error');
+    }
+    function goToFlags(id) {
+      state.selectedFlagTenantId = id;
+      switchTab('plans');
+      renderFeatureFlags();
+    }
+
+    // ---------- FEATURE FLAGS ----------
+    function renderFeatureFlags() {
+      const sel = document.getElementById('flagTenantSelect');
+      sel.innerHTML = state.tenants.map(t => `<option value="${t.id}" ${t.id === state.selectedFlagTenantId ? 'selected' : ''}>${t.name} (${t.niche})</option>`).join('');
+      const current = state.tenants.find(t => t.id === Number(sel.value)) || state.tenants[0];
+      state.selectedFlagTenantId = current.id;
+
+      document.getElementById('featureFlagsGrid').innerHTML = ALL_MODULES.map(m => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#162033]/70 border border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold">${m.label}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${m.desc}</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" ${current.flags[m.key] ? 'checked' : ''} onchange="toggleFlag(${current.id}, '${m.key}', '${m.label}')" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>`).join('');
+    }
+    function toggleFlag(tenantId, key, label) {
+      const t = state.tenants.find(x => x.id === tenantId);
+      t.flags[key] = !t.flags[key];
+      addAudit(t.name, `Módulo ${label} ${t.flags[key] ? 'activado' : 'desactivado'}`);
+      showToast(`${label} ${t.flags[key] ? 'habilitado' : 'deshabilitado'} para ${t.name}.`, 'success');
+    }
+
+    // ---------- FINOPS ----------
+    function renderFinOps() {
+      document.getElementById('providerCards').innerHTML = state.providers.map(p => `
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-3">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-bold">${p.name}</span>
+            <span class="text-[11px] font-bold text-slate-400">${p.pct}%</span>
+          </div>
+          <p class="text-2xl font-extrabold">${p.usage}</p>
+          <p class="text-[11px] text-slate-500">${p.tokens}</p>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${p.color}" style="width:${p.pct}%"></div></div>
+        </div>`).join('');
+
+      document.getElementById('capsControls').innerHTML = state.caps.map(c => `
+        <div class="space-y-2">
+          <div class="flex justify-between"><span class="font-bold">${c.label}</span><span class="text-slate-500">Blando: ${c.soft} · Duro: ${c.hard}</span></div>
+          <input type="range" min="10" max="100" value="${c.val}" onchange="showToast('Tope ${c.label} ajustado a '+this.value+'% (demo).','info')" class="w-full accent-blue-500" />
+        </div>`).join('');
+    }
+
+    // ---------- INTEGRACIÓN HMAC & DLQ ----------
+    function renderIntegration() {
+      const dlqCount = state.webhooks.filter(w => w.dlq).length;
+      document.getElementById('dlqCountCard').textContent = dlqCount;
+      document.getElementById('navDlqBadge').textContent = dlqCount;
+      document.getElementById('kpiDlqSub').textContent = `${dlqCount} eventos en DLQ`;
+
+      document.getElementById('webhooksTableBody').innerHTML = state.webhooks.map(w => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px]">${w.id}</td>
+          <td class="px-4 py-3 font-semibold">${w.tenant}</td>
+          <td class="px-4 py-3 font-mono text-[11px]">${w.type}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${w.dlq ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'}">${w.status}</span></td>
+          <td class="px-4 py-3 text-slate-500">${w.latency}</td>
+          <td class="px-4 py-3 text-emerald-500 font-semibold">${w.sig}</td>
+          <td class="px-4 py-3 text-right">
+            ${w.dlq ? `<button onclick="retryWebhook('${w.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">Reintentar</button>` : '<span class="text-slate-400">—</span>'}
+          </td>
+        </tr>`).join('');
+    }
+    function retryWebhook(id) {
+      const w = state.webhooks.find(x => x.id === id);
+      w.dlq = false; w.status = '200 OK'; w.latency = '96 ms';
+      renderIntegration();
+      addAudit(w.tenant, `Reintento manual DLQ exitoso (${w.id})`);
+      showToast(`Evento ${w.id} reintentado y entregado (200 OK).`, 'success');
+    }
+    function retryAllDLQ() {
+      let n = 0;
+      state.webhooks.forEach(w => { if (w.dlq) { w.dlq = false; w.status = '200 OK'; w.latency = '104 ms'; n++; } });
+      renderIntegration();
+      if (n > 0) addAudit('Global', `Reintento masivo DLQ (${n} eventos entregados)`);
+      showToast(n ? `${n} eventos DLQ reintentados con éxito.` : 'No hay eventos pendientes en DLQ.', n ? 'success' : 'info');
+    }
+
+    // ---------- AUDITORÍA ----------
+    function renderAudit() {
+      document.getElementById('auditTableBody').innerHTML = state.audit.map(a => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50">
+          <td class="px-4 py-3 font-mono text-[11px] text-slate-400">${a.time}</td>
+          <td class="px-4 py-3 font-semibold">${a.operator}</td>
+          <td class="px-4 py-3 text-blue-500 font-semibold">${a.tenant}</td>
+          <td class="px-4 py-3">${a.action}</td>
+          <td class="px-4 py-3 text-slate-500">${a.origin}</td>
+        </tr>`).join('');
+    }
+    function exportAuditJSON() {
+      const blob = new Blob([JSON.stringify(state.audit, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'fenlora-superadmin-auditoria.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Bitácora de auditoría exportada en JSON.', 'success');
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderTenantsTable();
+      renderFeatureFlags();
+      renderFinOps();
+      renderIntegration();
+      renderAudit();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      switchTab('overview');
+    });
+  </script>
+
+</body></html>
