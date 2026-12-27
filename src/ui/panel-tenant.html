@@ -879,6 +879,17 @@
           <h2 class="font-display font-bold text-base">1. Catálogo de Plantillas Meta</h2>
           <span class="text-xs text-slate-500 dark:text-slate-400" id="metaTemplateCount">6 plantilla(s)</span>
         </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/50 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <input id="tplNombre" type="text" placeholder="Nombre de la plantilla (ej. aviso_renovacion)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700">
+          <input id="tplTexto" type="text" placeholder="Hola {{nombre_cliente}}, tu negocio {{nombre_negocio}}…" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 md:col-span-2">
+          <div class="flex gap-2">
+            <select id="tplCanal" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="meta_ads">Meta Ads</option>
+            </select>
+            <button type="button" onclick="crearPlantillaReal()" class="px-3.5 py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Crear plantilla</button>
+          </div>
+        </div>
         <div id="metaTemplatesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <button onclick="selectMetaTemplate('tpl_belleza_1')" class="text-left p-4 rounded-2xl border transition space-y-2 bg-emerald-500/10 border-emerald-500/60 shadow-md">
             <div class="flex items-center justify-between gap-2">
@@ -1009,6 +1020,11 @@
           </div>
         </div>
       </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <label class="font-bold uppercase tracking-wider text-slate-400 text-[10px]">Nombre de la campaña</label>
+            <input id="metaCampaignName" type="text" placeholder="Ej. Recompra WhatsApp diciembre" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700">
           </div>
 
           <!-- Audiencia y Exclusiones -->
@@ -2309,18 +2325,91 @@
     }
 
     // ---------- INICIALIZACIÓN ----------
-    // ---------- CAMPAÑAS META POR NICHO ----------
-    const META_NICHES = [
-      'Todos',
-      'Belleza & Spa',
-      'Restaurantes',
-      'Inmobiliaria',
-      'Salud',
-      'Comercio / Retail',
-      'Productoras Audiovisuales'
-    ];
+    // ---------- CAMPAÑAS META REALES (Fase Campanas) ----------
+    const CANAL_TEXTO = { whatsapp: 'WhatsApp', meta_ads: 'Meta Ads' };
+    const ESTADO_PLANTILLA_TEXTO = { aprobada: 'Aprobada', borrador: 'Borrador', enviada: 'Enviada', rechazada: 'Rechazada', expirada: 'Expirada' };
 
-    const META_TEMPLATES = [
+    function textoPlantilla(t) {
+      const piezas = Array.isArray(t.componentes) ? t.componentes : [];
+      const pieza = piezas.find(p => p && typeof p.text === 'string') || piezas[0] || {};
+      return typeof pieza.text === 'string' ? pieza.text : '';
+    }
+
+    async function cargarCampanasMetaReales() {
+      try {
+        const [plantillasRes, audienciasRes, campanasRes] = await Promise.all([
+          apiReal('/api/v1/mensajeria/plantillas?limite=100'),
+          apiReal('/api/v1/mensajeria/audiencias').catch(() => ({ audiencias: [] })),
+          apiReal('/api/v1/mensajeria/campanas').catch(() => ({ campanas: [] })),
+        ]);
+        META_TEMPLATES = (plantillasRes?.plantillas || []).map(t => ({
+          id: String(t.id),
+          name: t.nombre || 'Plantilla',
+          niche: t.canal === 'meta_ads' ? 'meta_ads' : 'whatsapp',
+          category: CANAL_TEXTO[t.canal] || t.canal || 'Plantilla',
+          status: ESTADO_PLANTILLA_TEXTO[t.estado] || t.estado || 'Borrador',
+          statusKey: t.estado || 'borrador',
+          lang: t.idioma || 'es',
+          canal: t.canal || 'whatsapp',
+          body: textoPlantilla(t),
+          defaults: [],
+          fallbacks: [],
+        }));
+        metaState.selectedTplId = META_TEMPLATES[0]?.id || '';
+        const selAudiencia = document.getElementById('metaAudienceSelect');
+        const audiencias = audienciasRes?.audiencias || [];
+        selAudiencia.innerHTML = audiencias.length
+          ? audiencias.map(a => `<option value="${a.id}">${esc360(a.nombre || 'Audiencia')}</option>`).join('')
+          : '<option value="">Sin audiencias todavia</option>';
+        metaState.campanasReales = campanasRes?.campanas || [];
+        metaState.metaReal = true;
+        renderMetaTemplates();
+        renderMetaConfigurator();
+        updateWhatsAppPreview();
+        renderMetaHistory();
+        lucide.createIcons();
+      } catch (error) {
+        showToast(`No se pudieron cargar tus campañas Meta: ${error.message}`, 'error');
+      }
+    }
+
+    async function crearPlantillaReal() {
+      const nombre = document.getElementById('tplNombre').value.trim();
+      const texto = document.getElementById('tplTexto').value;
+      const canal = document.getElementById('tplCanal').value;
+      if (!nombre) { showToast('Escribe el nombre de la plantilla.', 'error'); return; }
+      if (!texto.trim()) { showToast('Escribe el texto de la plantilla.', 'error'); return; }
+      try {
+        await apiReal('/api/v1/mensajeria/plantillas', {
+          metodo: 'POST',
+          cuerpo: { canal, nombre, componentes: [{ type: 'body', text: texto }] },
+        });
+        document.getElementById('tplNombre').value = '';
+        document.getElementById('tplTexto').value = '';
+        await cargarCampanasMetaReales();
+        showToast('Plantilla creada en borrador.', 'success');
+      } catch (error) {
+        showToast(`No se pudo crear la plantilla: ${error.message}`, 'error');
+      }
+    }
+
+    async function cambiarEstadoPlantillaReal(id, nuevoEstado) {
+      try {
+        await apiReal(`/api/v1/mensajeria/plantillas/${encodeURIComponent(id)}/estado`, {
+          metodo: 'PATCH',
+          cuerpo: { estado: nuevoEstado },
+        });
+        await cargarCampanasMetaReales();
+        showToast(`Estado actualizado: ${ESTADO_PLANTILLA_TEXTO[nuevoEstado] || nuevoEstado}.`, 'success');
+      } catch (error) {
+        showToast(`No se pudo cambiar el estado: ${error.message}`, 'error');
+      }
+    }
+
+    // ---------- CAMPAÑAS META POR NICHO ----------
+    let META_NICHES = ['Todos', 'whatsapp', 'meta_ads'];
+
+    let META_TEMPLATES = [
       {
         id: 'tpl_belleza_1',
         name: 'belleza_recompra_vip_v2',
@@ -2418,7 +2507,7 @@
     function renderMetaNicheBar() {
       document.getElementById('nicheFilterBar').innerHTML = META_NICHES.map(n => `
         <button onclick="setMetaNiche('${n}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 border transition ${metaState.niche === n ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-600/20' : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-slate-700/60 hover:border-emerald-500/40'}">
-          ${n}
+          ${n === 'whatsapp' ? 'WhatsApp' : n === 'meta_ads' ? 'Meta Ads' : n}
         </button>
       `).join('');
     }
@@ -2430,38 +2519,50 @@
     }
 
     function renderMetaTemplates() {
-      const list = META_TEMPLATES.filter(t => metaState.niche === 'Todos' || t.niche === metaState.niche);
+      const list = META_TEMPLATES.filter(t => metaState.niche === 'Todos' || t.niche === metaState.niche || t.canal === metaState.niche);
       document.getElementById('metaTemplateCount').textContent = `${list.length} plantilla(s)`;
-      document.getElementById('metaTemplatesGrid').innerHTML = list.map(t => {
+      const grid = document.getElementById('metaTemplatesGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="md:col-span-2 xl:col-span-3 p-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">Todavia no hay plantillas. Crea una con el formulario de arriba.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(t => {
         const badgeCls = t.status === 'Aprobada'
           ? 'bg-emerald-500/15 text-emerald-500'
-          : t.status === 'En Revisión'
+          : (t.status === 'En Revisión' || t.status === 'Borrador' || t.status === 'Enviada')
             ? 'bg-amber-500/15 text-amber-500'
             : 'bg-rose-500/15 text-rose-500';
-        const isSel = t.id === metaState.selectedTplId;
+        const isSel = String(t.id) === String(metaState.selectedTplId);
+        const botonesEstado = t.statusKey === 'borrador' || t.statusKey === 'rechazada'
+          ? `<button type="button" onclick="event.stopPropagation(); cambiarEstadoPlantillaReal('${t.id}', 'enviada')" class="text-[10px] font-semibold text-blue-500 hover:underline">Marcar enviada</button>`
+          : t.statusKey === 'enviada'
+            ? `<button type="button" onclick="event.stopPropagation(); cambiarEstadoPlantillaReal('${t.id}', 'aprobada')" class="text-[10px] font-semibold text-emerald-500 hover:underline">Registrar aprobada</button> <button type="button" onclick="event.stopPropagation(); cambiarEstadoPlantillaReal('${t.id}', 'rechazada')" class="text-[10px] font-semibold text-rose-500 hover:underline">Registrar rechazada</button>`
+            : t.statusKey === 'aprobada'
+              ? `<button type="button" onclick="event.stopPropagation(); cambiarEstadoPlantillaReal('${t.id}', 'expirada')" class="text-[10px] font-semibold text-slate-400 hover:underline">Marcar expirada</button>`
+              : '';
         return `
-          <button onclick="selectMetaTemplate('${t.id}')" class="text-left p-4 rounded-2xl border transition space-y-2 ${isSel ? 'bg-emerald-500/10 border-emerald-500/60 shadow-md' : 'bg-white dark:bg-[#0F172A] border-slate-200/80 dark:border-slate-700/50 hover:border-emerald-500/40'}">
+          <div onclick="selectMetaTemplate('${t.id}')" class="text-left p-4 rounded-2xl border transition space-y-2 cursor-pointer ${isSel ? 'bg-emerald-500/10 border-emerald-500/60 shadow-md' : 'bg-white dark:bg-[#0F172A] border-slate-200/80 dark:border-slate-700/50 hover:border-emerald-500/40'}">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[11px] font-bold truncate">${t.name}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeCls}">${t.status}</span>
+              <span class="font-mono text-[11px] font-bold truncate">${esc360(t.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeCls}">${esc360(t.status)}</span>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${t.niche}</span>
-              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${t.category}</span>
-              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${t.lang}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${esc360(CANAL_TEXTO[t.canal] || t.canal || '')}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${esc360(t.lang || 'es')}</span>
             </div>
-            <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">${t.body}</p>
-          </button>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">${esc360(t.body || 'Sin texto')}</p>
+            ${botonesEstado ? `<div class="flex flex-wrap gap-2 pt-1">${botonesEstado}</div>` : ''}
+          </div>
         `;
       }).join('');
     }
 
     function selectMetaTemplate(id) {
-      const tpl = META_TEMPLATES.find(t => t.id === id);
+      const tpl = META_TEMPLATES.find(t => String(t.id) === String(id));
       if (!tpl) return;
-      metaState.selectedTplId = id;
-      metaState.vars = [...tpl.defaults];
-      metaState.fallbacks = [...tpl.fallbacks];
+      metaState.selectedTplId = String(id);
+      metaState.vars = {};
+      metaState.fallbacks = {};
       invalidatePreflight();
       renderMetaTemplates();
       renderMetaConfigurator();
@@ -2469,36 +2570,50 @@
     }
 
     function renderMetaConfigurator() {
-      const tpl = META_TEMPLATES.find(t => t.id === metaState.selectedTplId);
-      if (!tpl) return;
-      document.getElementById('selectedTplLabel').textContent = `${tpl.name} (${tpl.category})`;
+      const tpl = META_TEMPLATES.find(t => String(t.id) === String(metaState.selectedTplId));
+      const contenedor = document.getElementById('metaVariablesContainer');
+      if (!tpl) {
+        document.getElementById('selectedTplLabel').textContent = 'Sin plantilla seleccionada';
+        document.getElementById('selectedTplStatusBadge').textContent = '—';
+        if (contenedor) contenedor.innerHTML = '<p class="text-xs text-slate-500">Crea una plantilla para configurar sus variables.</p>';
+        return;
+      }
+      document.getElementById('selectedTplLabel').textContent = `${tpl.name} (${CANAL_TEXTO[tpl.canal] || tpl.canal || ''})`;
       const stBadge = document.getElementById('selectedTplStatusBadge');
       stBadge.textContent = tpl.status;
-      stBadge.className = `px-2.5 py-1 rounded-full text-[10px] font-bold ${tpl.status === 'Aprobada' ? 'bg-emerald-500/15 text-emerald-500' : tpl.status === 'En Revisión' ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}`;
+      stBadge.className = `px-2.5 py-1 rounded-full text-[10px] font-bold ${tpl.status === 'Aprobada' ? 'bg-emerald-500/15 text-emerald-500' : (tpl.status === 'Borrador' || tpl.status === 'Enviada' || tpl.status === 'En Revisión') ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}`;
 
-      document.getElementById('metaVariablesContainer').innerHTML = [0, 1, 2].map(i => `
+      metaState.vars = metaState.vars && typeof metaState.vars === 'object' && !Array.isArray(metaState.vars) ? metaState.vars : {};
+      metaState.fallbacks = metaState.fallbacks && typeof metaState.fallbacks === 'object' && !Array.isArray(metaState.fallbacks) ? metaState.fallbacks : {};
+      const nombresVar = [...new Set([...String(tpl.body || '').matchAll(/\{\{([^{}]+)\}\}/g)].map(m => m[1].trim()))];
+      contenedor.innerHTML = nombresVar.length ? nombresVar.map(nombreVar => `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           <div>
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Variable {{${i + 1}}} (Muestra)</label>
-            <input type="text" value="${metaState.vars[i] || ''}" oninput="metaState.vars[${i}]=this.value; updateWhatsAppPreview();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-emerald-500" />
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Variable {{${nombreVar}}} (Muestra)</label>
+            <input type="text" value="${esc360(metaState.vars[nombreVar] || '')}" oninput="metaState.vars['${nombreVar}']=this.value; updateWhatsAppPreview();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Fallback seguro {{${i + 1}}}</label>
-            <input type="text" value="${metaState.fallbacks[i] || ''}" oninput="metaState.fallbacks[${i}]=this.value; updateWhatsAppPreview();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-amber-500" />
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Fallback seguro {{${nombreVar}}}</label>
+            <input type="text" value="${esc360(metaState.fallbacks[nombreVar] || '')}" oninput="metaState.fallbacks['${nombreVar}']=this.value; updateWhatsAppPreview();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-amber-500" />
           </div>
         </div>
-      `).join('');
+      `).join('') : '<p class="text-xs text-slate-500">Esta plantilla no usa variables.</p>';
     }
 
     function updateWhatsAppPreview() {
-      const tpl = META_TEMPLATES.find(t => t.id === metaState.selectedTplId);
-      if (!tpl) return;
-      let text = tpl.body;
-      [0, 1, 2].forEach(i => {
-        const val = (metaState.vars[i] && metaState.vars[i].trim()) ? metaState.vars[i].trim() : (metaState.fallbacks[i] || `dato_${i + 1}`);
-        text = text.replace(`{{${i + 1}}}`, val);
+      const tpl = META_TEMPLATES.find(t => String(t.id) === String(metaState.selectedTplId));
+      const nodo = document.getElementById('waPreviewBody');
+      if (!nodo) return;
+      if (!tpl) { nodo.textContent = 'Crea una plantilla para ver la vista previa.'; return; }
+      let text = tpl.body || 'Sin texto';
+      const vars = (metaState.vars && typeof metaState.vars === 'object' && !Array.isArray(metaState.vars)) ? metaState.vars : {};
+      const fallbacks = (metaState.fallbacks && typeof metaState.fallbacks === 'object' && !Array.isArray(metaState.fallbacks)) ? metaState.fallbacks : {};
+      text = text.replace(/\{\{([^{}]+)\}\}/g, (completo, nombre) => {
+        const clave = String(nombre).trim();
+        const valor = String(vars[clave] || '').trim();
+        return valor || String(fallbacks[clave] || '').trim() || completo;
       });
-      document.getElementById('waPreviewBody').textContent = text;
+      nodo.textContent = text;
     }
 
     function invalidatePreflight() {
@@ -2513,92 +2628,73 @@
       `;
     }
 
-    function runMetaPreflight() {
-      const tpl = META_TEMPLATES.find(t => t.id === metaState.selectedTplId);
-      const audience = Number(document.getElementById('metaAudienceSelect').value) || 240;
+    async function runMetaPreflight() {
+      const checks = document.getElementById('metaPreflightChecks');
+      const pintarChecks = (items) => {
+        checks.innerHTML = items.map(([ok, texto]) => `
+          <div class="p-2.5 rounded-lg border ${ok === null ? 'bg-slate-200/60 dark:bg-slate-800/70 text-slate-500 border-transparent' : ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500' : 'bg-rose-500/10 border-rose-500/30 text-rose-500'}">${texto}</div>`).join('');
+      };
+      const tpl = META_TEMPLATES.find(t => String(t.id) === String(metaState.selectedTplId));
+      if (!tpl) { pintarChecks([[false, '✗ Elige una plantilla del catálogo.']]); showToast('Elige una plantilla primero.', 'error'); return; }
+      const audienciaId = document.getElementById('metaAudienceSelect').value;
+      if (!audienciaId) { pintarChecks([[false, '✗ Falta audiencia: crea una audiencia y asociala a la campana.']]); showToast('Falta audiencia.', 'error'); return; }
       const exclLey = document.getElementById('exclLey1581').checked;
       const exclOpt = document.getElementById('exclOptOut').checked;
-      const tplOk = tpl.status === 'Aprobada';
-      const consentOk = exclLey && exclOpt;
-      const costUsd = (audience * tpl.costUsd).toFixed(2);
-      const costCop = Math.round(audience * tpl.costUsd * 4200).toLocaleString('es-CO');
-
-      metaState.preflightPassed = tplOk && consentOk;
-      document.getElementById('metaLaunchBtn').disabled = !metaState.preflightPassed;
-      document.getElementById('metaSendStateLabel').textContent = metaState.preflightPassed
-        ? 'Preflight aprobado. Lista para lanzar por lotes.'
-        : 'Bloqueado: corrige plantilla o exclusiones Ley 1581 / Opt-Out.';
-
-      document.getElementById('metaPreflightChecks').innerHTML = `
-        <div class="p-2.5 rounded-lg border ${tplOk ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500' : 'bg-rose-500/10 border-rose-500/30 text-rose-500'}">
-          ${tplOk ? '✓' : '✗'} Plantilla: <strong>${tpl.status}</strong>
-        </div>
-        <div class="p-2.5 rounded-lg border ${consentOk ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500' : 'bg-rose-500/10 border-rose-500/30 text-rose-500'}">
-          ${consentOk ? '✓' : '✗'} Ley 1581 + Opt-Out: <strong>${consentOk ? 'Protegido' : 'Riesgo'}</strong>
-        </div>
-        <div class="p-2.5 rounded-lg border bg-cyan-500/10 border-cyan-500/30 text-cyan-500">
-          ✓ Ventana / Frecuencia: <strong>OK</strong>
-        </div>
-        <div class="p-2.5 rounded-lg border bg-indigo-500/10 border-indigo-500/30 text-indigo-400">
-          Costo est.: <strong>$${costUsd} USD (~$${costCop} COP)</strong>
-        </div>
-      `;
-
-      showToast(
-        metaState.preflightPassed ? 'Preflight Meta aprobado correctamente.' : 'Preflight bloqueó el lanzamiento por políticas.',
-        metaState.preflightPassed ? 'success' : 'error'
-      );
+      if (!exclLey || !exclOpt) {
+        pintarChecks([[false, '✗ Activa Excluir Opt-Out y Sin consentimiento Ley 1581.']]);
+        showToast('Activa las exclusiones de cumplimiento.', 'error');
+        return;
+      }
+      pintarChecks([[null, 'Creando campaña y validando…']]);
+      try {
+        const nombreCamp = document.getElementById('metaCampaignName').value.trim() || `${tpl.name} ${new Date().toISOString().slice(0, 10)}`;
+        const creada = await apiReal('/api/v1/mensajeria/campanas', {
+          metodo: 'POST',
+          cuerpo: {
+            canal: tpl.canal,
+            nombre: nombreCamp,
+            audiencia_id: audienciaId,
+            ...(tpl.statusKey === 'aprobada' ? { plantilla_id: tpl.id } : {}),
+          },
+        });
+        const campanaId = creada?.campana?.id;
+        if (!campanaId) throw new Error('campana_sin_resultado');
+        const ruta = tpl.canal === 'meta_ads' ? '/api/v1/mensajeria/meta-ads/preflight' : '/api/v1/mensajeria/whatsapp/preflight';
+        const datos = await apiReal(ruta, { metodo: 'POST', cuerpo: { campana_id: campanaId } });
+        const pf = datos?.preflight || {};
+        const ex = pf.excluidos || {};
+        const plantillaOk = pf.plantilla_aprobada === true || tpl.statusKey !== 'aprobada';
+        const consentOk = Number(ex.sin_consentimiento || 0) === 0;
+        const hayDestinatarios = Number(pf.destinatarios || 0) > 0;
+        metaState.preflightPassed = hayDestinatarios && consentOk;
+        document.getElementById('metaLaunchBtn').disabled = true;
+        document.getElementById('metaSendStateLabel').textContent = metaState.preflightPassed
+          ? 'Preflight aprobado. El envio real llega en la Fase 3 (aun deshabilitado).'
+          : 'Bloqueado: revisa destinatarios y consentimiento.';
+        pintarChecks([
+          [plantillaOk, `${plantillaOk ? '✓' : '✗'} Plantilla: <strong>${esc360(tpl.status)}</strong>`],
+          [consentOk, `${consentOk ? '✓' : '✗'} Consentimiento: <strong>${ex.sin_consentimiento ?? 0} sin consentimiento</strong>`],
+          [hayDestinatarios, `${hayDestinatarios ? '✓' : '✗'} Destinatarios posibles: <strong>${pf.destinatarios ?? 0}</strong> (opt-out ${ex.opt_out ?? 0}, sin telefono ${ex.sin_telefono ?? 0})`],
+          [null, 'Costo estimado: <strong>sin fuente (tarifa Meta no verificada)</strong>'],
+        ]);
+        metaState.campanaCreadaId = campanaId;
+        await cargarCampanasMetaReales();
+        showToast(metaState.preflightPassed ? 'Preflight real aprobado. Sin envio ni gasto.' : 'Preflight real: revisa los conteos.', metaState.preflightPassed ? 'success' : 'error');
+      } catch (error) {
+        const amable = {
+          plantilla_no_aprobada: 'La plantilla no esta aprobada.',
+          audiencia_requerida: 'Falta audiencia.',
+          audiencia_inexistente: 'La audiencia no existe.',
+          campana_inexistente: 'La campana no existe.',
+          canal_incorrecto: 'El canal no coincide.',
+        };
+        pintarChecks([[false, `✗ ${esc360(amable[error.message] || ('No se pudo validar: ' + error.message))}`]]);
+        showToast(amable[error.message] || `No se pudo validar: ${error.message}`, 'error');
+      }
     }
 
     function startMetaCampaign() {
-      if (!metaState.preflightPassed) return;
-      if (metaState.timer) clearInterval(metaState.timer);
-
-      if (!metaState.paused) {
-        metaState.target = Number(document.getElementById('metaAudienceSelect').value) || 240;
-        metaState.sent = 0;
-        metaState.delivered = 0;
-        metaState.skipped = 0;
-      }
-      metaState.sending = true;
-      metaState.paused = false;
-      document.getElementById('metaPauseBtn').disabled = false;
-      document.getElementById('metaSendStateLabel').textContent = 'Enviando por lotes...';
-
-      const batch = Number(document.getElementById('metaBatchSize').value) || 50;
-      metaState.timer = setInterval(() => {
-        const remaining = metaState.target - metaState.sent;
-        if (remaining <= 0) {
-          clearInterval(metaState.timer);
-          metaState.sending = false;
-          document.getElementById('metaPauseBtn').disabled = true;
-          document.getElementById('metaSendStateLabel').textContent = 'Campaña completada.';
-          const tpl = META_TEMPLATES.find(t => t.id === metaState.selectedTplId);
-          metaState.history.unshift({
-            name: tpl.name,
-            niche: tpl.niche,
-            date: 'Hoy',
-            sent: metaState.sent,
-            delivered: metaState.delivered,
-            skipped: metaState.skipped,
-            status: 'Completada'
-          });
-          renderMetaHistory();
-          showToast(`Campaña "${tpl.name}" finalizada.`, 'success');
-          return;
-        }
-        const step = Math.min(remaining, Math.max(8, Math.round(batch / 3)));
-        const skipStep = Math.floor(Math.random() * 2);
-        metaState.sent += step;
-        metaState.skipped += skipStep;
-        metaState.delivered = Math.max(0, metaState.sent - metaState.skipped);
-        const pct = Math.min(100, Math.round((metaState.sent / metaState.target) * 100));
-        document.getElementById('metaProgressBar').style.width = `${pct}%`;
-        document.getElementById('metaProgressPct').textContent = `${pct}%`;
-        document.getElementById('metaStatSent').textContent = metaState.sent;
-        document.getElementById('metaStatDelivered').textContent = metaState.delivered;
-        document.getElementById('metaStatSkipped').textContent = metaState.skipped;
-      }, 450);
+      showToast('El envio real aun no esta habilitado (Fase 3). El preflight ya valido tu campana.', 'info');
     }
 
     function pauseMetaCampaign() {
@@ -2625,17 +2721,26 @@
     }
 
     function renderMetaHistory() {
-      document.getElementById('metaHistoryTableBody').innerHTML = metaState.history.map(h => `
+      const filas = (metaState.campanasReales || []).map(c => ({
+        name: c.nombre || 'Campaña',
+        niche: CANAL_TEXTO[c.canal] || c.canal || '—',
+        date: fechaHora360(c.created_at),
+        sent: '—',
+        delivered: '—',
+        skipped: '—',
+        status: ESTADO_PLANTILLA_TEXTO[c.estado] || c.estado || 'Borrador',
+      }));
+      document.getElementById('metaHistoryTableBody').innerHTML = filas.length ? filas.map(h => `
         <tr class="hover:bg-slate-50 dark:hover:bg-[#1E293B]/40">
-          <td class="px-4 py-3 font-mono text-[11px] font-semibold">${h.name}</td>
-          <td class="px-4 py-3 text-slate-500 dark:text-slate-400">${h.niche}</td>
-          <td class="px-4 py-3 text-slate-500">${h.date}</td>
+          <td class="px-4 py-3 font-mono text-[11px] font-semibold">${esc360(h.name)}</td>
+          <td class="px-4 py-3 text-slate-500 dark:text-slate-400">${esc360(h.niche)}</td>
+          <td class="px-4 py-3 text-slate-500">${esc360(h.date)}</td>
           <td class="px-4 py-3 font-bold">${h.sent}</td>
           <td class="px-4 py-3 font-bold text-emerald-500">${h.delivered}</td>
           <td class="px-4 py-3 font-bold text-amber-500">${h.skipped}</td>
-          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">${h.status}</span></td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">${esc360(h.status)}</span></td>
         </tr>
-      `).join('');
+      `).join('') : `<tr><td colspan="7" class="px-4 py-4 text-center text-slate-500">Todavia no hay campañas reales. Ejecuta un preflight para crear la primera.</td></tr>`;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -2654,6 +2759,7 @@
       switchTab('dashboard');
       lucide.createIcons();
       void cargarDatosReales().then(() => cargarClientes360());
+      void cargarCampanasMetaReales();
     });
   </script>
 

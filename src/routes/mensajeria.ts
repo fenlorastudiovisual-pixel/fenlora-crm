@@ -131,6 +131,7 @@ export async function listarPlantillas(env: Env, db: Database, url: URL, token: 
             nombre: mensajeriaPlantillas.nombre,
             referencia_meta: mensajeriaPlantillas.referenciaMeta,
             idioma: mensajeriaPlantillas.idioma,
+            componentes: mensajeriaPlantillas.componentes,
             estado: mensajeriaPlantillas.estado,
             aprobada_at: mensajeriaPlantillas.aprobadaAt,
             created_at: mensajeriaPlantillas.createdAt,

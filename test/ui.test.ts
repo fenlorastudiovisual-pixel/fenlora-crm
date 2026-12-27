@@ -111,6 +111,11 @@ describe("interfaz visible del tablero", () => {
     expect(panelTenant).toContain("`/api/v1/negocios/${encodeURIComponent(d.id)}/etapa`");
     expect(panelTenant).toContain('id="kpiConversion"');
     expect(panelTenant).toContain("actualizarGraficaReal");
+    expect(panelTenant).toContain("async function cargarCampanasMetaReales()");
+    expect(panelTenant).toContain("apiReal('/api/v1/mensajeria/plantillas?limite=100')");
+    expect(panelTenant).toContain('id="tplNombre"');
+    expect(panelTenant).toContain('id="metaCampaignName"');
+    expect(panelTenant).toContain("El envio real aun no esta habilitado (Fase 3)");
     expect(panelTenant).toContain("async function cargarClientes360");
     expect(panelTenant).toContain("mensajeria/consentimientos?contacto_id=");
     expect(panelTenant).toContain("Ventas asociadas");
