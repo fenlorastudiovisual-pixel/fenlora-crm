@@ -386,11 +386,11 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Customer 360</h1>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Expediente universal con consentimientos Ley 1581, memoria con contradicciones y referencias ERP</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Expediente de la persona: empresa, consentimiento, ventas e historial reales</p>
         </div>
         <div class="relative w-full sm:w-80">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
-          <input id="c360Search" type="text" oninput="renderCustomerList()" placeholder="Buscar empresa o contacto..." class="w-full pl-10 pr-4 py-2 rounded-xl text-xs bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/60 focus:outline-none focus:border-indigo-500">
+          <input id="c360Search" type="text" oninput="buscarClientes360(this.value)" placeholder="Buscar empresa o contacto..." class="w-full pl-10 pr-4 py-2 rounded-xl text-xs bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/60 focus:outline-none focus:border-indigo-500">
         </div>
       </div>
 
@@ -1684,20 +1684,74 @@
       setTimeout(() => el.remove(), 3500);
     }
 
-    // ---------- CUSTOMER 360 ----------
+    // ---------- CUSTOMER 360 REAL (Fase C) ----------
+    function esc360(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[c]));
+    }
+
+    function fechaHora360(iso) {
+      if (!iso) return '';
+      const fecha = new Date(iso);
+      if (Number.isNaN(fecha.getTime())) return String(iso);
+      return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(fecha);
+    }
+
+    let temporizadorC360 = null;
+    function buscarClientes360(texto) {
+      clearTimeout(temporizadorC360);
+      temporizadorC360 = setTimeout(() => void cargarClientes360(texto), 300);
+    }
+
+    async function cargarClientes360(texto = '') {
+      try {
+        const consulta = new URLSearchParams({ limite: '100' });
+        const limpio = String(texto || '').trim();
+        if (limpio) consulta.set('q', limpio);
+        const [contactosRes, empresasRes] = await Promise.all([
+          apiReal(`/api/v1/contactos?${consulta}`),
+          apiReal('/api/v1/empresas?limite=100').catch(() => ({ empresas: [] })),
+        ]);
+        state.empresasPorId = new Map((empresasRes?.empresas || []).map(e => [String(e.id), e.nombre]));
+        state.customers = (contactosRes?.contactos || []).map(c => ({
+          id: String(c.id),
+          name: c.nombre || 'Sin nombre',
+          company: state.empresasPorId.get(String(c.empresa_id || c.empresaId || '')) || '',
+          contact: c.telefono || c.email || '',
+          email: c.email || '',
+          telefono: c.telefono || '',
+        }));
+        if (!state.customers.some(c => String(c.id) === String(state.selectedCustomerId))) {
+          state.selectedCustomerId = state.customers[0]?.id || null;
+        }
+        state.c360Real = true;
+        renderCustomerList();
+      } catch (error) {
+        showToast(`No se pudieron cargar tus contactos: ${error.message}`, 'error');
+      }
+    }
+
     function renderCustomerList() {
-      const q = (document.getElementById('c360Search')?.value || '').toLowerCase();
       const container = document.getElementById('customerListContainer');
-      const filtered = state.customers.filter(c => c.name.toLowerCase().includes(q) || c.contact.toLowerCase().includes(q));
-      container.innerHTML = filtered.map(c => `
-        <button onclick="selectCustomer(${c.id})" class="w-full text-left p-4 rounded-2xl border transition ${c.id === state.selectedCustomerId ? 'bg-indigo-500/10 border-indigo-500/50' : 'bg-white dark:bg-[#0F172A] border-slate-200/80 dark:border-slate-700/50 hover:border-indigo-500/30'}">
+      if (!container) return;
+      if (!state.customers.length) {
+        container.innerHTML = `<div class="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">Sin personas para mostrar.</div>`;
+        renderCustomerDetail();
+        return;
+      }
+      container.innerHTML = state.customers.map(c => {
+        const ventas = (state.deals || []).filter(d => String(d.contactoId || '') === String(c.id)).length;
+        const activo = String(c.id) === String(state.selectedCustomerId);
+        return `
+        <button onclick="selectCustomer('${c.id}')" class="w-full text-left p-4 rounded-2xl border transition ${activo ? 'bg-indigo-500/10 border-indigo-500/50' : 'bg-white dark:bg-[#0F172A] border-slate-200/80 dark:border-slate-700/50 hover:border-indigo-500/30'}">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm">${c.name}</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.health >= 80 ? 'bg-emerald-500/15 text-emerald-500' : c.health >= 65 ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}">Salud ${c.health}</span>
+            <span class="font-bold text-sm">${esc360(c.name)}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">${ventas} venta(s)</span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${c.contact} · ${c.ltv}</p>
-        </button>
-      `).join('');
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc360([c.company, c.contact].filter(Boolean).join(' · ') || 'Sin empresa ni contacto')}</p>
+        </button>`;
+      }).join('');
       renderCustomerDetail();
     }
 
@@ -1706,70 +1760,102 @@
       renderCustomerList();
     }
 
-    function renderCustomerDetail() {
-      const c = state.customers.find(x => x.id === state.selectedCustomerId) || state.customers[0];
-      document.getElementById('customerDetailContainer').innerHTML = `
+    async function renderCustomerDetail() {
+      const contenedor = document.getElementById('customerDetailContainer');
+      if (!contenedor) return;
+      const c = state.customers.find(x => String(x.id) === String(state.selectedCustomerId)) || state.customers[0];
+      if (!c) {
+        contenedor.innerHTML = `<div class="p-5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">Sin personas todavia. Crea una desde tu panel anterior.</div>`;
+        return;
+      }
+      const ventas = (state.deals || []).filter(d => String(d.contactoId || '') === String(c.id));
+      const filasVentas = ventas.length
+        ? ventas.map(d => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/40 text-xs">
+                  <div><strong>${esc360(d.title)}</strong> <span class="text-slate-500">· ${esc360(d.stage)}</span></div>
+                  <div class="text-right"><strong>$${Number(d.value || 0).toFixed(1)}M</strong> <span class="block text-[10px] ${d.ganado ? 'text-emerald-500' : d.perdido ? 'text-rose-500' : 'text-slate-400'}">${d.ganado ? 'Ganada' : d.perdido ? 'Perdida' : 'Abierta'}</span></div>
+                </div>`).join('')
+        : `<div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/40 text-xs text-slate-500">Todavia no hay ventas de esta persona.</div>`;
+
+      const verHistorial = (historial, etiquetas, campos, estadoWa, tieneOptIn) => {
+        const filasEtiquetas = [
+          ...(etiquetas || []).map(e => `Etiqueta: ${e.nombre}`),
+          ...(campos || []).map(campo => {
+            const valor = campo.valor_texto ?? campo.valor_numero ?? campo.valor_booleano ?? campo.valor_fecha ?? '—';
+            return `${campo.etiqueta || campo.clave}: ${valor}`;
+          }),
+        ];
+        contenedor.innerHTML = `
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/50 space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/70 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold font-display">${c.name}</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${c.contact} · ${c.role} · ${c.email}</p>
+              <h2 class="text-xl font-extrabold font-display">${esc360(c.name)}</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc360([c.company, c.telefono, c.email].filter(Boolean).join(' · '))}</p>
             </div>
             <div class="flex gap-2 flex-wrap">
-              <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${c.consent.ley1581 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">Ley 1581: ${c.consent.ley1581 ? 'Vigente' : 'Pendiente'}</span>
-              <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${c.consent.optOut ? 'bg-rose-500/15 text-rose-500' : 'bg-cyan-500/15 text-cyan-500'}">${c.consent.optOut ? 'Opt-Out WhatsApp' : 'Opt-In WhatsApp'}</span>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${tieneOptIn ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">Consentimiento: ${tieneOptIn ? 'Vigente' : 'Pendiente'}</span>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${estadoWa === 'Acepta' ? 'bg-cyan-500/15 text-cyan-500' : estadoWa === 'No acepta' ? 'bg-rose-500/15 text-rose-500' : 'bg-slate-500/15 text-slate-400'}">WhatsApp: ${estadoWa}</span>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/50">
-              <span class="text-slate-500 dark:text-slate-400 block">LTV Estimado</span>
-              <strong class="text-base font-display">${c.ltv}</strong>
+              <span class="text-slate-500 dark:text-slate-400 block">Ventas asociadas</span>
+              <strong class="text-base font-display">${ventas.length}</strong>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/50">
-              <span class="text-slate-500 dark:text-slate-400 block">Riesgo de Churn</span>
-              <strong class="text-base font-display">${c.churn}</strong>
+              <span class="text-slate-500 dark:text-slate-400 block">Valor ganado</span>
+              <strong class="text-base font-display">${esc360('$' + ventas.filter(d => d.ganado).reduce((s, d) => s + Number(d.value || 0), 0).toFixed(1) + 'M COP')}</strong>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/50">
-              <span class="text-slate-500 dark:text-slate-400 block">Frescura ERP (synced_at)</span>
-              <strong class="text-base font-display text-emerald-500">${c.erpSyncedAt}</strong>
+              <span class="text-slate-500 dark:text-slate-400 block">Consentimiento WhatsApp</span>
+              <strong class="text-base font-display ${estadoWa === 'Acepta' ? 'text-emerald-500' : estadoWa === 'No acepta' ? 'text-rose-500' : ''}">${esc360(estadoWa)}</strong>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Referencias ERP</h3>
-              ${c.erpRefs.map(r => `
-                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/40 text-xs">
-                  <div><strong>${r.doc}</strong> · <span class="text-slate-500">${r.type}</span></div>
-                  <div class="text-right"><strong>${r.amount}</strong> <span class="block text-[10px] ${r.status.includes('Mora') ? 'text-rose-500' : 'text-emerald-500'}">${r.status}</span></div>
-                </div>
-              `).join('')}
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ventas asociadas</h3>
+              ${filasVentas}
             </div>
-
             <div class="space-y-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Memoria del Cliente (IA)</h3>
-              ${c.memory.map(m => `
-                <div class="p-3 rounded-xl text-xs border ${m.conflict ? 'bg-amber-500/10 border-amber-500/35 text-amber-600 dark:text-amber-300' : 'bg-slate-50 dark:bg-[#1E293B]/40 border-transparent'}">
-                  ${m.conflict ? '⚠️ ' : '✓ '}${m.fact}
-                </div>
-              `).join('')}
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Etiquetas y campos</h3>
+              ${filasEtiquetas.length ? filasEtiquetas.map(f => `
+                <div class="p-3 rounded-xl text-xs bg-slate-50 dark:bg-[#1E293B]/40 border-transparent">✓ ${esc360(f)}</div>`).join('') : `<div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/40 text-xs text-slate-500">Sin etiquetas ni campos adicionales.</div>`}
             </div>
           </div>
 
           <div class="space-y-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Línea de Tiempo Omnicanal</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial</h3>
             <div class="space-y-2">
-              ${c.timeline.map(t => `
+              ${(historial || []).length ? historial.map(h => `
                 <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/30 text-xs">
-                  <span><strong class="text-indigo-500">${t.ch}:</strong> ${t.text}</span>
-                  <span class="text-[10px] text-slate-400 shrink-0">${t.time}</span>
-                </div>
-              `).join('')}
+                  <span><strong class="text-indigo-500">CRM:</strong> ${esc360(h.accion || 'Evento')}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">${esc360(fechaHora360(h.at))}</span>
+                </div>`).join('') : `<div class="p-3 rounded-xl bg-slate-50 dark:bg-[#1E293B]/30 text-xs text-slate-500">Todavia no hay historial.</div>`}
             </div>
           </div>
         </div>
-      `;
+        `;
+      };
+
+      verHistorial([], [], [], 'Cargando…', false);
+
+      try {
+        const [ficha, consentimientos] = await Promise.all([
+          apiReal(`/api/v1/contactos/${encodeURIComponent(c.id)}`).catch(() => null),
+          apiReal(`/api/v1/mensajeria/consentimientos?contacto_id=${encodeURIComponent(c.id)}&limite=100`).catch(() => null),
+        ]);
+        if (String(state.selectedCustomerId) !== String(c.id)) return;
+        const lista = consentimientos?.consentimientos || [];
+        const wa = lista.find(x => x.canal === 'whatsapp');
+        const estadoWa = wa
+          ? (wa.estado === 'opt_in' ? 'Acepta' : wa.estado === 'opt_out' ? 'No acepta' : 'Sin confirmar')
+          : 'Sin registrar';
+        verHistorial(ficha?.historial || [], ficha?.etiquetas || [], ficha?.campos || [], estadoWa, lista.some(x => x.estado === 'opt_in'));
+      } catch (error) {
+        showToast(`No se pudo abrir el expediente: ${error.message}`, 'error');
+      }
     }
 
     // ---------- DATOS REALES: Centro de Comando + Pipeline (Fase B) ----------
@@ -1845,6 +1931,7 @@
             id: String(n.id),
             title: n.titulo || 'Sin titulo',
             company: n.contacto_nombre || n.contactoNombre || 'Sin empresa',
+            contactoId: String(n.contacto_id || n.contactoId || ''),
             stage: etapa ? etapa.nombre : (n.etapa || state.stages[0] || ''),
             value: millonesDesdeCents(n.valor_cents ?? n.valorCents ?? 0),
             prob: Number(n.probabilidad ?? etapa?.probabilidad ?? 0),
@@ -2566,7 +2653,7 @@
       initCharts();
       switchTab('dashboard');
       lucide.createIcons();
-      void cargarDatosReales();
+      void cargarDatosReales().then(() => cargarClientes360());
     });
   </script>
 

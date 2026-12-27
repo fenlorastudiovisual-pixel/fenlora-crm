@@ -111,6 +111,10 @@ describe("interfaz visible del tablero", () => {
     expect(panelTenant).toContain("`/api/v1/negocios/${encodeURIComponent(d.id)}/etapa`");
     expect(panelTenant).toContain('id="kpiConversion"');
     expect(panelTenant).toContain("actualizarGraficaReal");
+    expect(panelTenant).toContain("async function cargarClientes360");
+    expect(panelTenant).toContain("mensajeria/consentimientos?contacto_id=");
+    expect(panelTenant).toContain("Ventas asociadas");
+    expect(panelTenant).toContain("oninput=\"buscarClientes360(this.value)\"");
     expect(panelAdmin).toContain("Resumen Global");
     expect(panelAdmin).toContain("FinOps IA");
     expect(panelAdmin).not.toContain("gemini.google.com");
