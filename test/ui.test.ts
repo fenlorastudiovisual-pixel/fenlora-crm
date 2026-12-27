@@ -117,6 +117,11 @@ describe("interfaz visible del tablero", () => {
     expect(panelTenant).toContain("oninput=\"buscarClientes360(this.value)\"");
     expect(panelAdmin).toContain("Resumen Global");
     expect(panelAdmin).toContain("FinOps IA");
+    expect(panelAdmin).toContain("async function cargarTenantsReales()");
+    expect(panelAdmin).toContain("apiAdmin('/api/v1/tenants')");
+    expect(panelAdmin).toContain('id="tmEmail"');
+    expect(panelAdmin).toContain("cliente_crea_password: true");
+    expect(panelAdmin).toContain('id="kpiPersonas"');
     expect(panelAdmin).not.toContain("gemini.google.com");
     expect(indice).toContain('url.pathname === "/app" || url.pathname === "/app/"');
     expect(indice).toContain('"content-type": "text/html; charset=utf-8"');

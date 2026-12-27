@@ -262,27 +262,27 @@
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">MRR Total (USD / COP)</p>
-          <p class="text-2xl font-extrabold mt-2">$1,690 USD</p>
-          <p class="text-[11px] text-blue-500 font-semibold mt-1">≈ $7.10M COP / mes</p>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Personas totales</p>
+          <p class="text-2xl font-extrabold mt-2" id="kpiPersonas">—</p>
+          <p class="text-[11px] text-blue-500 font-semibold mt-1">suma de contactos</p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Consumo FinOps IA Global</p>
-          <p class="text-2xl font-extrabold mt-2">$284.60</p>
-          <p class="text-[11px] text-amber-500 font-semibold mt-1">56.9% del tope global ($500)</p>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Ventas totales</p>
+          <p class="text-2xl font-extrabold mt-2" id="kpiVentas">—</p>
+          <p class="text-[11px] text-amber-500 font-semibold mt-1" id="kpiVentasSub">suma en todos los tenants</p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Salud Outbox HMAC</p>
-          <p class="text-2xl font-extrabold mt-2 text-emerald-500">99.4%</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" id="kpiDlqSub">2 eventos en DLQ</p>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Salud del Worker</p>
+          <p class="text-2xl font-extrabold mt-2 text-emerald-500" id="kpiSalud">—</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" id="kpiDlqSub">comprobando…</p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Uptime Workers &amp; Neon</p>
-          <p class="text-2xl font-extrabold mt-2 text-blue-500">99.98%</p>
-          <p class="text-[11px] text-emerald-500 font-semibold mt-1">p95 API: 84 ms</p>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Tenants suspendidos</p>
+          <p class="text-2xl font-extrabold mt-2 text-blue-500" id="kpiSuspendidos">—</p>
+          <p class="text-[11px] text-emerald-500 font-semibold mt-1">pueden reactivarse</p>
         </div>
       </div>
 
@@ -290,7 +290,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base">Distribución por Producto Contratado</h2>
+            <h2 class="font-bold text-base">Distribución por estado</h2>
             <span class="text-[11px] text-slate-500 dark:text-slate-400">Mix comercial</span>
           </div>
           <div id="productDistBars" class="space-y-4">
@@ -310,7 +310,7 @@
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/45 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base">Distribución por Industria / Nicho</h2>
+            <h2 class="font-bold text-base">Distribución por plan</h2>
             <span class="text-[11px] text-violet-500 font-semibold">Multi-industria</span>
           </div>
           <div id="nicheDistBars" class="space-y-3">
@@ -389,14 +389,14 @@
         <select id="filterStatus" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
           <option value="Todos">Estado: Todos</option>
           <option value="Activo">Activo</option>
-          <option value="En Prueba">En Prueba</option>
+          <option value="Baja">Baja</option>
           <option value="Suspendido">Suspendido</option>
         </select>
         <select id="filterPlan" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
           <option value="Todos">Plan: Todos</option>
-          <option value="Starter">Starter</option>
-          <option value="Pro">Pro</option>
-          <option value="Enterprise">Enterprise</option>
+          <option value="inicio">Inicio</option>
+          <option value="pro">Pro</option>
+          <option value="equipo">Equipo</option>
         </select>
         <select id="filterProduct" onchange="renderTenantsTable()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700/60">
           <option value="Todos">Producto: Todos</option>
@@ -415,8 +415,7 @@
                 <th class="px-4 py-3.5">Empresa</th>
                 <th class="px-4 py-3.5">Nicho</th>
                 <th class="px-4 py-3.5">Plan / Producto</th>
-                <th class="px-4 py-3.5">Uso IA / Tokens</th>
-                <th class="px-4 py-3.5">Estado Outbox HMAC</th>
+                <th class="px-4 py-3.5">Personas / Ventas</th>
                 <th class="px-4 py-3.5">Estado</th>
                 <th class="px-4 py-3.5 text-right">Acciones</th>
               </tr>
@@ -944,26 +943,32 @@
           <input id="tmName" type="text" placeholder="Ej. Boutique Aura SAS" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
         </div>
         <div>
-          <label class="block font-semibold mb-1">Nicho / Industria</label>
-          <select id="tmNiche" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
-            <option>Belleza</option><option>Retail</option><option>Restaurante</option><option>Salud</option><option>Inmobiliaria</option><option>Audiovisual</option>
-          </select>
+          <label class="block font-semibold mb-1">Nicho / Industria (opcional)</label>
+          <input id="tmNiche" type="text" placeholder="Ej. estudios-productoras-visuales" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
         </div>
         <div>
           <label class="block font-semibold mb-1">Plan Comercial</label>
           <select id="tmPlan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
-            <option>Starter</option><option selected="">Pro</option><option>Enterprise</option>
+            <option value="inicio">Inicio</option><option value="pro" selected="">Pro</option><option value="equipo">Equipo</option>
           </select>
         </div>
         <div>
           <label class="block font-semibold mb-1">Producto Contratado</label>
           <select id="tmProduct" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
-            <option>CRM + ERP</option><option>Solo CRM</option><option>Solo ERP</option>
+            <option value="CRM + ERP">CRM + ERP</option><option value="Solo CRM" selected="">Solo CRM</option><option value="Solo ERP">Solo ERP</option>
           </select>
         </div>
         <div>
-          <label class="block font-semibold mb-1">Tope Mensual IA (USD)</label>
-          <input id="tmCap" type="number" value="80" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+          <label class="block font-semibold mb-1">Correo del dueño</label>
+          <input id="tmEmail" type="email" placeholder="dueno@empresa.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Contraseña inicial</label>
+          <input id="tmPassword" type="password" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-slate-700">
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-2 text-xs">
+          <input id="tmClienteCrea" type="checkbox" class="rounded">
+          <label for="tmClienteCrea">El cliente creará su contraseña en su primer acceso</label>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -1101,6 +1106,71 @@
       showToast(state.killSwitch ? 'Kill-Switch Global activado.' : 'Plataforma IA reactivada.', state.killSwitch ? 'error' : 'success');
     }
 
+    // ---------- DATOS REALES: Super Admin (Fase B admin) ----------
+    async function apiAdmin(ruta, opciones = {}) {
+      const cabeceras = {};
+      if (opciones.cuerpo) cabeceras['content-type'] = 'application/json';
+      const respuesta = await fetch(ruta, {
+        method: opciones.metodo || 'GET',
+        credentials: 'same-origin',
+        headers: cabeceras,
+        body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+      });
+      let datos = null;
+      try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
+      if (!respuesta.ok) throw new Error(datos?.error || `HTTP ${respuesta.status}`);
+      return datos;
+    }
+
+    function escAdmin(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[c]));
+    }
+
+    const PLAN_TEXTO = { inicio: 'Inicio', pro: 'Pro', equipo: 'Equipo' };
+
+    async function cargarSaludWorker() {
+      try {
+        const respuesta = await fetch('/api/health');
+        const datos = await respuesta.json().catch(() => ({}));
+        const nodo = document.getElementById('kpiSalud');
+        if (nodo) nodo.textContent = datos?.ok ? 'Operativo' : 'Sin respuesta';
+        const sub = document.getElementById('kpiDlqSub');
+        if (sub) sub.textContent = datos?.version ? `Worker ${datos.version}` : 'sin version';
+      } catch {
+        const nodo = document.getElementById('kpiSalud');
+        if (nodo) nodo.textContent = 'Sin respuesta';
+      }
+    }
+
+    async function cargarTenantsReales() {
+      try {
+        const datos = await apiAdmin('/api/v1/tenants');
+        state.tenants = (datos?.tenants || []).map(t => ({
+          id: String(t.id),
+          name: t.nombre || t.external_ref || 'Tenant',
+          niche: t.niche_id || 'Sin nicho',
+          plan: t.plan || 'inicio',
+          planLabel: PLAN_TEXTO[t.plan] || t.plan || 'Inicio',
+          product: 'Solo CRM',
+          status: t.estado === 'suspendido' ? 'Suspendido' : t.estado === 'baja' ? 'Baja' : 'Activo',
+          contactos: Number(t.contactos || 0),
+          negocios: Number(t.negocios || 0),
+          plataforma: Boolean(t.plataforma),
+          externalRef: t.external_ref || '',
+          flags: { customer360: true, cpq: false, whatsapp: true, voice: false, aicore: true, shadow: false, n8n: false, field: false, marketplace: false },
+        }));
+        state.tenantsReales = true;
+        renderOverview();
+        renderTenantsTable();
+        renderFeatureFlags();
+        void cargarSaludWorker();
+      } catch (error) {
+        showToast(`No se pudieron cargar tus tenants: ${error.message}`, 'error');
+      }
+    }
+
     // ---------- RENDER OVERVIEW ----------
     function renderOverview() {
       const activeCount = state.tenants.filter(t => t.status === 'Activo').length;
@@ -1108,25 +1178,40 @@
       document.getElementById('kpiTotalTenantsSub').textContent = `de ${state.tenants.length} totales`;
       document.getElementById('navTenantCount').textContent = `${state.tenants.length} registrados`;
 
-      const prods = ['CRM + ERP', 'Solo CRM', 'Solo ERP'];
-      const prodColors = { 'CRM + ERP': 'bg-blue-500', 'Solo CRM': 'bg-violet-500', 'Solo ERP': 'bg-emerald-500' };
-      document.getElementById('productDistBars').innerHTML = prods.map(p => {
-        const count = state.tenants.filter(t => t.product === p).length;
+      const personas = state.tenants.reduce((s, t) => s + Number(t.contactos || 0), 0);
+      const ventas = state.tenants.reduce((s, t) => s + Number(t.negocios || 0), 0);
+      const suspendidos = state.tenants.filter(t => t.status === 'Suspendido').length;
+      const setTxt = (id, valor) => { const n = document.getElementById(id); if (n) n.textContent = valor; };
+      setTxt('kpiPersonas', personas.toLocaleString('es-CO'));
+      setTxt('kpiVentas', ventas.toLocaleString('es-CO'));
+      setTxt('kpiSuspendidos', suspendidos);
+
+      const estados = [
+        { label: 'Activo', color: 'bg-emerald-500' },
+        { label: 'Suspendido', color: 'bg-rose-500' },
+        { label: 'Baja', color: 'bg-slate-400' },
+      ];
+      document.getElementById('productDistBars').innerHTML = estados.map(e => {
+        const count = state.tenants.filter(t => t.status === e.label).length;
         const pct = Math.round((count / Math.max(1, state.tenants.length)) * 100);
         return `
           <div class="space-y-1.5">
-            <div class="flex justify-between text-xs"><span class="font-semibold">${p}</span><span class="text-slate-500">${count} tenants (${pct}%)</span></div>
-            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${prodColors[p]} rounded-full transition-all" style="width:${pct}%"></div></div>
+            <div class="flex justify-between text-xs"><span class="font-semibold">${e.label}</span><span class="text-slate-500">${count} tenants (${pct}%)</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${e.color} rounded-full transition-all" style="width:${pct}%"></div></div>
           </div>`;
       }).join('');
 
-      const niches = [...new Set(state.tenants.map(t => t.niche))];
-      document.getElementById('nicheDistBars').innerHTML = niches.map(n => {
-        const count = state.tenants.filter(t => t.niche === n).length;
+      const planes = [
+        { key: 'inicio', label: 'Inicio' },
+        { key: 'pro', label: 'Pro' },
+        { key: 'equipo', label: 'Equipo' },
+      ];
+      document.getElementById('nicheDistBars').innerHTML = planes.map(p => {
+        const count = state.tenants.filter(t => t.plan === p.key).length;
         const pct = Math.round((count / Math.max(1, state.tenants.length)) * 100);
         return `
           <div class="flex items-center gap-3 text-xs">
-            <span class="w-28 font-semibold truncate">${n}</span>
+            <span class="w-28 font-semibold truncate">${p.label}</span>
             <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full" style="width:${pct}%"></div></div>
             <span class="w-12 text-right text-slate-500">${count}</span>
           </div>`;
@@ -1141,72 +1226,102 @@
       const pr = document.getElementById('filterProduct').value;
 
       const list = state.tenants.filter(t =>
-        (t.name.toLowerCase().includes(q) || t.niche.toLowerCase().includes(q)) &&
+        `${t.name} ${t.niche} ${t.externalRef || ''}`.toLowerCase().includes(q) &&
         (st === 'Todos' || t.status === st) &&
         (pl === 'Todos' || t.plan === pl) &&
         (pr === 'Todos' || t.product === pr)
       );
 
-      document.getElementById('tenantsTableBody').innerHTML = list.map(t => {
-        const stBadge = t.status === 'Activo' ? 'bg-emerald-500/15 text-emerald-500' : t.status === 'En Prueba' ? 'bg-blue-500/15 text-blue-500' : 'bg-rose-500/15 text-rose-500';
-        const pct = Math.round((t.aiUsed / Math.max(1, t.aiCap)) * 100);
+      document.getElementById('tenantsTableBody').innerHTML = list.length ? list.map(t => {
+        const stBadge = t.status === 'Activo' ? 'bg-emerald-500/15 text-emerald-500' : t.status === 'Suspendido' ? 'bg-rose-500/15 text-rose-500' : 'bg-slate-500/15 text-slate-400';
+        const acciones = t.plataforma
+          ? `<span class="text-slate-400 font-semibold">Plataforma</span>`
+          : `
+              <button onclick="goToFlags('${t.id}')" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
+              <button onclick="toggleTenantStatus('${t.id}')" class="text-amber-500 hover:underline font-semibold">${t.status === 'Suspendido' ? 'Activar' : 'Suspender'}</button>
+              <button onclick="switchTab('security'); showToast('Mostrando auditoría de ${escAdmin(t.name)}.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>`;
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-[#162033]/50 transition">
-            <td class="px-4 py-3.5 font-bold">${t.name}</td>
-            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">${t.niche}</td>
-            <td class="px-4 py-3.5"><span class="font-semibold">${t.plan}</span> · <span class="text-blue-500">${t.product}</span></td>
-            <td class="px-4 py-3.5 w-44">
-              <div class="flex justify-between text-[10px] mb-1"><span>$${t.aiUsed} / $${t.aiCap}</span><span class="${pct > 80 ? 'text-amber-500 font-bold' : ''}">${pct}%</span></div>
-              <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${Math.min(100, pct)}%"></div></div>
-            </td>
-            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold ${t.hmac === 'Verificado' ? 'text-emerald-500' : 'text-slate-400'}">${t.hmac}</span></td>
+            <td class="px-4 py-3.5 font-bold">${escAdmin(t.name)}<div class="text-[10px] font-normal text-slate-400">${escAdmin(t.externalRef || '')}</div></td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">${escAdmin(t.niche)}</td>
+            <td class="px-4 py-3.5"><span class="font-semibold">${escAdmin(t.planLabel || t.plan)}</span> · <span class="text-blue-500">Solo CRM</span></td>
+            <td class="px-4 py-3.5 text-slate-500 dark:text-slate-400">${t.contactos} pers · ${t.negocios} ventas</td>
             <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stBadge}">${t.status}</span></td>
-            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-              <button onclick="goToFlags(${t.id})" class="text-blue-500 hover:underline font-semibold">Gestionar Módulos</button>
-              <button onclick="toggleTenantStatus(${t.id})" class="text-amber-500 hover:underline font-semibold">${t.status === 'Suspendido' ? 'Activar' : 'Suspender'}</button>
-              <button onclick="switchTab('security'); showToast('Mostrando auditoría de ${t.name}.', 'info')" class="text-slate-400 hover:text-white font-semibold">Auditoría</button>
-            </td>
+            <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">${acciones}</td>
           </tr>`;
-      }).join('');
+      }).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Sin tenants para estos filtros.</td></tr>`;
     }
 
     function openTenantModal() {
       state.editingTenantId = null;
       document.getElementById('tenantModalTitle').textContent = 'Crear Nuevo Tenant';
       document.getElementById('tmName').value = '';
+      document.getElementById('tmNiche').value = '';
+      document.getElementById('tmPlan').value = 'pro';
+      document.getElementById('tmProduct').value = 'Solo CRM';
+      document.getElementById('tmEmail').value = '';
+      document.getElementById('tmPassword').value = '';
+      document.getElementById('tmPassword').disabled = false;
+      document.getElementById('tmClienteCrea').checked = false;
       document.getElementById('tenantModal').classList.remove('hidden');
     }
     function closeTenantModal() { document.getElementById('tenantModal').classList.add('hidden'); }
-    function saveTenant() {
+
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'tmClienteCrea') {
+        document.getElementById('tmPassword').disabled = e.target.checked;
+        if (e.target.checked) document.getElementById('tmPassword').value = '';
+      }
+    });
+
+    async function saveTenant() {
       const name = document.getElementById('tmName').value.trim();
       if (!name) { showToast('Ingresa el nombre de la empresa.', 'error'); return; }
-      const t = {
-        id: Date.now(),
-        name,
-        niche: document.getElementById('tmNiche').value,
-        plan: document.getElementById('tmPlan').value,
-        product: document.getElementById('tmProduct').value,
-        status: 'Activo',
-        aiUsed: 0,
-        aiCap: Number(document.getElementById('tmCap').value) || 50,
-        hmac: document.getElementById('tmProduct').value === 'CRM + ERP' ? 'Verificado' : 'N/A',
-        flags: { customer360: true, cpq: false, whatsapp: true, voice: false, aicore: true, shadow: false, n8n: false, field: false, marketplace: false }
-      };
-      state.tenants.unshift(t);
-      closeTenantModal();
-      renderAll();
-      addAudit(t.name, `Alta de nuevo tenant (${t.plan} · ${t.product})`);
-      showToast(`Tenant "${t.name}" creado correctamente.`, 'success');
+      const email = document.getElementById('tmEmail').value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast('Escribe un correo válido del dueño.', 'error'); return; }
+      const clienteCrea = document.getElementById('tmClienteCrea').checked;
+      const password = document.getElementById('tmPassword').value;
+      if (!clienteCrea && password.length < 8) { showToast('La contraseña inicial debe tener al menos 8 caracteres.', 'error'); return; }
+      const plan = document.getElementById('tmPlan').value;
+      const niche = document.getElementById('tmNiche').value.trim();
+      try {
+        await apiAdmin('/api/v1/tenants', {
+          metodo: 'POST',
+          cuerpo: {
+            nombre: name,
+            email,
+            plan,
+            ...(niche ? { niche_id: niche } : {}),
+            ...(clienteCrea ? { cliente_crea_password: true } : { password }),
+          },
+        });
+        closeTenantModal();
+        await cargarTenantsReales();
+        addAudit(name, `Alta de nuevo tenant (${plan})`);
+        showToast(`Tenant "${name}" creado correctamente.`, 'success');
+      } catch (error) {
+        showToast(`No se pudo crear: ${error.message}`, 'error');
+      }
     }
-    function toggleTenantStatus(id) {
-      const t = state.tenants.find(x => x.id === id);
-      t.status = t.status === 'Suspendido' ? 'Activo' : 'Suspendido';
-      renderAll();
-      addAudit(t.name, `Estado cambiado a ${t.status}`);
-      showToast(`${t.name} ahora está ${t.status}.`, t.status === 'Activo' ? 'success' : 'error');
+
+    async function toggleTenantStatus(id) {
+      const t = state.tenants.find(x => String(x.id) === String(id));
+      if (!t || t.plataforma) return;
+      const nuevo = t.status === 'Suspendido' ? 'activo' : 'suspendido';
+      if (nuevo === 'suspendido' && !confirm(`¿Suspender "${t.name}"? No podrá entrar hasta reactivarlo.`)) return;
+      try {
+        await apiAdmin(`/api/v1/tenants/${encodeURIComponent(t.id)}`, { metodo: 'PATCH', cuerpo: { estado: nuevo } });
+        await cargarTenantsReales();
+        const etiqueta = nuevo === 'activo' ? 'Activo' : 'Suspendido';
+        addAudit(t.name, `Estado cambiado a ${etiqueta}`);
+        showToast(`${t.name} ahora está ${etiqueta}.`, nuevo === 'activo' ? 'success' : 'error');
+      } catch (error) {
+        showToast(`No se pudo cambiar el estado: ${error.message}`, 'error');
+      }
     }
+
     function goToFlags(id) {
-      state.selectedFlagTenantId = id;
+      state.selectedFlagTenantId = String(id);
       switchTab('plans');
       renderFeatureFlags();
     }
@@ -1214,8 +1329,9 @@
     // ---------- FEATURE FLAGS ----------
     function renderFeatureFlags() {
       const sel = document.getElementById('flagTenantSelect');
-      sel.innerHTML = state.tenants.map(t => `<option value="${t.id}" ${t.id === state.selectedFlagTenantId ? 'selected' : ''}>${t.name} (${t.niche})</option>`).join('');
-      const current = state.tenants.find(t => t.id === Number(sel.value)) || state.tenants[0];
+      sel.innerHTML = state.tenants.map(t => `<option value="${t.id}" ${String(t.id) === String(state.selectedFlagTenantId) ? 'selected' : ''}>${escAdmin(t.name)} (${escAdmin(t.niche)})</option>`).join('');
+      const current = state.tenants.find(t => String(t.id) === String(sel.value)) || state.tenants[0];
+      current.flags = current.flags || { customer360: true, cpq: false, whatsapp: true, voice: false, aicore: true, shadow: false, n8n: false, field: false, marketplace: false };
       state.selectedFlagTenantId = current.id;
 
       document.getElementById('featureFlagsGrid').innerHTML = ALL_MODULES.map(m => `
@@ -1225,13 +1341,15 @@
             <p class="text-[11px] text-slate-500 dark:text-slate-400">${m.desc}</p>
           </div>
           <label class="toggle-switch">
-            <input type="checkbox" ${current.flags[m.key] ? 'checked' : ''} onchange="toggleFlag(${current.id}, '${m.key}', '${m.label}')" />
+            <input type="checkbox" ${current.flags[m.key] ? 'checked' : ''} onchange="toggleFlag('${current.id}', '${m.key}', '${m.label}')" />
             <span class="toggle-slider"></span>
           </label>
         </div>`).join('');
     }
     function toggleFlag(tenantId, key, label) {
-      const t = state.tenants.find(x => x.id === tenantId);
+      const t = state.tenants.find(x => String(x.id) === String(tenantId));
+      if (!t) return;
+      t.flags = t.flags || {};
       t.flags[key] = !t.flags[key];
       addAudit(t.name, `Módulo ${label} ${t.flags[key] ? 'activado' : 'desactivado'}`);
       showToast(`${label} ${t.flags[key] ? 'habilitado' : 'deshabilitado'} para ${t.name}.`, 'success');
@@ -1325,6 +1443,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       renderAll();
       switchTab('overview');
+      void cargarTenantsReales();
     });
   </script>
 
