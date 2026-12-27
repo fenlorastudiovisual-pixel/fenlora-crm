@@ -106,6 +106,11 @@ describe("interfaz visible del tablero", () => {
     expect(panelTenant).toContain("Centro de Comando");
     expect(panelTenant).toContain("Customer 360");
     expect(panelTenant).toContain("cdn.tailwindcss.com");
+    expect(panelTenant).toContain("async function cargarDatosReales()");
+    expect(panelTenant).toContain("apiReal('/api/v1/embudos')");
+    expect(panelTenant).toContain("`/api/v1/negocios/${encodeURIComponent(d.id)}/etapa`");
+    expect(panelTenant).toContain('id="kpiConversion"');
+    expect(panelTenant).toContain("actualizarGraficaReal");
     expect(panelAdmin).toContain("Resumen Global");
     expect(panelAdmin).toContain("FinOps IA");
     expect(panelAdmin).not.toContain("gemini.google.com");

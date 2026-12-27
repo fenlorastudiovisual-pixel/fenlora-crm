@@ -247,8 +247,8 @@
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Tasa Conversión</span>
             <span class="p-2 rounded-xl bg-cyan-500/10 text-cyan-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="target" aria-hidden="true" class="lucide lucide-target w-4 h-4"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></span>
           </div>
-          <p class="text-2xl font-extrabold font-display mt-3">31.8%</p>
-          <p class="text-[11px] text-emerald-500 font-medium mt-1">+4.2 pts con Lead Scoring</p>
+          <p id="kpiConversion" class="text-2xl font-extrabold font-display mt-3">31.8%</p>
+          <p id="kpiConversionSub" class="text-[11px] text-emerald-500 font-medium mt-1">+4.2 pts con Lead Scoring</p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/50 hover:border-violet-500/40 transition shadow-sm">
@@ -256,8 +256,8 @@
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Conversaciones</span>
             <span class="p-2 rounded-xl bg-violet-500/10 text-violet-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="message-circle" aria-hidden="true" class="lucide lucide-message-circle w-4 h-4"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path></svg></span>
           </div>
-          <p class="text-2xl font-extrabold font-display mt-3">148</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">64% resueltas por IA</p>
+          <p id="kpiConversaciones" class="text-2xl font-extrabold font-display mt-3">148</p>
+          <p id="kpiConversacionesSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">64% resueltas por IA</p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/50 hover:border-emerald-500/40 transition shadow-sm">
@@ -285,7 +285,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 class="font-display font-bold text-base">Rendimiento Comercial y Conversión</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Últimos 6 meses · Ingresos proyectados (millones COP) vs. tasa de cierre</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pipeline abierto y ponderado por paso (millones COP)</p>
             </div>
             <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">RevOps Analytics</span>
           </div>
@@ -1571,6 +1571,10 @@
         }
       ],
       stages: ['Prospecto', 'Calificación', 'Propuesta CPQ', 'Negociación', 'Cerrado Ganado'],
+      stageIds: [],
+      embudoId: '',
+      resumen: [],
+      datosReales: false,
       deals: [
         { id: 1, title: 'Suite Enterprise Omnicanal', company: 'Constructora Altavista', stage: 'Negociación', value: 85, prob: 78 },
         { id: 2, title: 'Módulo WhatsApp + IA Voz', company: 'Hotel Brisas del Tolima', stage: 'Propuesta CPQ', value: 42, prob: 60 },
@@ -1768,6 +1772,103 @@
       `;
     }
 
+    // ---------- DATOS REALES: Centro de Comando + Pipeline (Fase B) ----------
+    // La API del CRM usa sesion por cookie; fetch same-origin la envia solo.
+    async function apiReal(ruta, opciones = {}) {
+      const cabeceras = {};
+      if (opciones.cuerpo) cabeceras['content-type'] = 'application/json';
+      const respuesta = await fetch(ruta, {
+        method: opciones.metodo || 'GET',
+        credentials: 'same-origin',
+        headers: cabeceras,
+        body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+      });
+      let datos = null;
+      try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
+      if (!respuesta.ok) throw new Error(datos?.error || `HTTP ${respuesta.status}`);
+      return datos;
+    }
+
+    const millonesDesdeCents = (cents) => Number(cents || 0) / 100 / 1000000;
+
+    function actualizarKPIsReales() {
+      const ganadas = state.deals.filter(d => d.ganado);
+      const perdidas = state.deals.filter(d => d.perdido);
+      const cerradas = ganadas.length + perdidas.length;
+      const conv = document.getElementById('kpiConversion');
+      if (conv) conv.textContent = cerradas ? `${Math.round(ganadas.length / cerradas * 100)}%` : '0%';
+      const convSub = document.getElementById('kpiConversionSub');
+      if (convSub) convSub.textContent = cerradas ? `${ganadas.length} ganada(s) de ${cerradas} cerrada(s)` : 'Sin ventas cerradas aun';
+      apiReal('/api/v1/mensajeria/envios').then(datos => {
+        const total = (datos?.envios || []).length;
+        const nodo = document.getElementById('kpiConversaciones');
+        if (nodo) nodo.textContent = String(total);
+        const sub = document.getElementById('kpiConversacionesSub');
+        if (sub) sub.textContent = 'registros en el panel Envios';
+      }).catch(() => {});
+    }
+
+    function actualizarGraficaReal() {
+      if (!window.revChart) return;
+      const pipeline = [];
+      const ponderado = [];
+      for (const nombre of state.stages) {
+        const res = (state.resumen || []).find(r => r.etapa === nombre);
+        pipeline.push(res ? millonesDesdeCents(res.valor_cents) : 0);
+        ponderado.push(res ? millonesDesdeCents(res.valor_ponderado_cents) : 0);
+      }
+      window.revChart.data.labels = state.stages.length ? state.stages : ['Sin pasos'];
+      window.revChart.data.datasets[0].label = 'Pipeline abierto (M COP)';
+      window.revChart.data.datasets[0].data = pipeline;
+      window.revChart.data.datasets[1].label = 'Ponderado (M COP)';
+      window.revChart.data.datasets[1].data = ponderado;
+      window.revChart.update();
+    }
+
+    async function cargarDatosReales() {
+      try {
+        const embudosRes = await apiReal('/api/v1/embudos');
+        const embudos = embudosRes?.embudos || [];
+        const activo = embudos[0];
+        if (!activo) return;
+        state.embudoId = activo.id;
+        const etapas = (activo.etapas || []).slice().sort((a, b) => Number(a.orden || 0) - Number(b.orden || 0));
+        state.stages = etapas.map(e => e.nombre);
+        state.stageIds = etapas.map(e => e.id);
+        const consulta = new URLSearchParams({ limite: '500', embudo_id: activo.id });
+        const neg = await apiReal(`/api/v1/negocios?${consulta}`);
+        state.resumen = neg?.resumen || [];
+        state.deals = (neg?.negocios || []).map(n => {
+          const etapaId = n.etapa_id || n.etapaId || '';
+          const etapa = etapas.find(e => e.id === etapaId);
+          return {
+            id: String(n.id),
+            title: n.titulo || 'Sin titulo',
+            company: n.contacto_nombre || n.contactoNombre || 'Sin empresa',
+            stage: etapa ? etapa.nombre : (n.etapa || state.stages[0] || ''),
+            value: millonesDesdeCents(n.valor_cents ?? n.valorCents ?? 0),
+            prob: Number(n.probabilidad ?? etapa?.probabilidad ?? 0),
+            moneda: n.moneda || 'COP',
+            ganado: Boolean(n.ganado),
+            perdido: Boolean(n.perdido),
+          };
+        });
+        state.datosReales = true;
+        const modalEtapas = document.getElementById('dealStage');
+        if (modalEtapas) {
+          modalEtapas.innerHTML = etapas
+            .filter(e => !(e.es_cierre ?? e.esCierre))
+            .map(e => `<option value="${e.nombre}">${e.nombre}</option>`)
+            .join('');
+        }
+        renderPipeline();
+        actualizarKPIsReales();
+        actualizarGraficaReal();
+      } catch (error) {
+        showToast(`No se pudieron cargar tus datos reales: ${error.message}`, 'error');
+      }
+    }
+
     // ---------- PIPELINE KANBAN / TABLA / CPQ ----------
     function setPipelineView(v) {
       state.pipelineView = v;
@@ -1779,7 +1880,9 @@
     }
 
     function renderPipeline() {
-      const total = state.deals.reduce((s, d) => s + d.value, 0);
+      const total = state.deals
+        .filter(d => !d.ganado && !d.perdido && (d.moneda || 'COP') === 'COP')
+        .reduce((s, d) => s + Number(d.value || 0), 0);
       const kpi = document.getElementById('kpiPipeline');
       if (kpi) kpi.textContent = `$${total.toFixed(1)}M`;
 
@@ -1800,8 +1903,8 @@
                   <div class="flex items-center justify-between pt-1">
                     <span class="text-xs font-extrabold text-emerald-500">$${d.value}M</span>
                     <div class="flex gap-1">
-                      ${stageIdx > 0 ? `<button onclick="moveDeal(${d.id}, -1)" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]" title="Retroceder">←</button>` : ''}
-                      ${stageIdx < state.stages.length - 1 ? `<button onclick="moveDeal(${d.id}, 1)" class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-500 dark:text-indigo-300 text-[10px] font-bold" title="Avanzar etapa">→</button>` : ''}
+                      ${stageIdx > 0 ? `<button onclick="moveDeal('${d.id}', -1)" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]" title="Retroceder">←</button>` : ''}
+                      ${stageIdx < state.stages.length - 1 ? `<button onclick="moveDeal('${d.id}', 1)" class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-500 dark:text-indigo-300 text-[10px] font-bold" title="Avanzar etapa">→</button>` : ''}
                     </div>
                   </div>
                 </div>
@@ -1819,34 +1922,76 @@
           <td class="px-4 py-3 font-bold text-emerald-500">$${d.value}M</td>
           <td class="px-4 py-3">${d.prob}%</td>
           <td class="px-4 py-3 text-right">
-            <button onclick="moveDeal(${d.id}, 1)" class="text-indigo-500 hover:underline font-semibold">Avanzar</button>
+            <button onclick="moveDeal('${d.id}', 1)" class="text-indigo-500 hover:underline font-semibold">Avanzar</button>
           </td>
         </tr>
       `).join('');
     }
 
-    function moveDeal(id, dir) {
-      const d = state.deals.find(x => x.id === id);
+    async function moveDeal(id, dir) {
+      const d = state.deals.find(x => String(x.id) === String(id));
       if (!d) return;
       const idx = state.stages.indexOf(d.stage) + dir;
       if (idx < 0 || idx >= state.stages.length) return;
-      d.stage = state.stages[idx];
-      d.prob = Math.min(100, (idx + 1) * 20);
-      renderPipeline();
-      showToast(`"${d.title}" movida a ${d.stage}.`, 'success');
+      const destinoId = (state.stageIds || [])[idx];
+      if (!state.datosReales || !destinoId) {
+        d.stage = state.stages[idx];
+        d.prob = Math.min(100, (idx + 1) * 20);
+        renderPipeline();
+        showToast(`"${d.title}" movida a ${d.stage}.`, 'success');
+        return;
+      }
+      try {
+        await apiReal(`/api/v1/negocios/${encodeURIComponent(d.id)}/etapa`, {
+          metodo: 'PATCH',
+          cuerpo: { etapa_id: destinoId },
+        });
+        await cargarDatosReales();
+        showToast(`"${d.title}" movida a ${state.stages[idx]}.`, 'success');
+      } catch (error) {
+        showToast(`No se pudo mover: ${error.message}`, 'error');
+      }
     }
 
     function openNewDealModal() { document.getElementById('newDealModal').classList.remove('hidden'); }
     function closeNewDealModal() { document.getElementById('newDealModal').classList.add('hidden'); }
-    function createNewDeal() {
-      const title = document.getElementById('dealTitle').value.trim() || 'Nueva Cotización CPQ';
-      const company = document.getElementById('dealCompany').value.trim() || 'Empresa Demo SAS';
-      const value = Number(document.getElementById('dealValue').value) || 25;
-      const stage = document.getElementById('dealStage').value;
-      state.deals.unshift({ id: Date.now(), title, company, stage, value, prob: 40 });
-      closeNewDealModal();
-      renderPipeline();
-      showToast(`Oportunidad "${title}" creada por $${value}M COP.`, 'success');
+    async function createNewDeal() {
+      const title = document.getElementById('dealTitle').value.trim();
+      if (!title) { showToast('Escribe el titulo de la oportunidad.', 'error'); return; }
+      const company = document.getElementById('dealCompany').value.trim();
+      const valueM = Number(document.getElementById('dealValue').value) || 0;
+      const stageName = document.getElementById('dealStage').value;
+      const idx = state.stages.indexOf(stageName);
+      const etapaId = (state.stageIds || [])[idx];
+      if (!state.datosReales || !state.embudoId || !etapaId) {
+        showToast('Primero carga tus datos reales del pipeline.', 'error');
+        return;
+      }
+      try {
+        let empresaId = null;
+        if (company) {
+          try {
+            const emp = await apiReal('/api/v1/empresas', { metodo: 'POST', cuerpo: { nombre: company } });
+            empresaId = emp?.empresa?.id || null;
+          } catch { empresaId = null; }
+        }
+        await apiReal('/api/v1/negocios', {
+          metodo: 'POST',
+          cuerpo: {
+            titulo: title,
+            embudo_id: state.embudoId,
+            etapa_id: etapaId,
+            valor_cents: Math.round(valueM * 1000000 * 100),
+            moneda: 'COP',
+            ...(empresaId ? { empresa_id: empresaId } : {}),
+          },
+        });
+        closeNewDealModal();
+        await cargarDatosReales();
+        showToast(`Oportunidad "${title}" creada por $${valueM}M COP.`, 'success');
+      } catch (error) {
+        showToast(`No se pudo crear: ${error.message}`, 'error');
+      }
     }
 
     // ---------- OMNICANAL ----------
@@ -2421,6 +2566,7 @@
       initCharts();
       switchTab('dashboard');
       lucide.createIcons();
+      void cargarDatosReales();
     });
   </script>
 
